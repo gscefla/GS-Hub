@@ -138,7 +138,7 @@ export default {
           <select class="form-control" name="tipo" aria-label="Tipo">${tipi}</select>
           <input class="form-control" name="commessa" list="dash-elenco-commesse" placeholder="Commessa" autocomplete="off" value="${esc(r.commessa || "")}" aria-label="Commessa">
           <button class="btn btn-primary" type="submit">Salva</button>
-          <div class="dash-chips">${[ORE, ORE / 2].map((o) => `<button type="button" class="btn btn-sm" data-ore="${o}">${fmtOre(o)}h</button>`).join("")}
+          <div class="dash-chips">${[8.25, 7].map((o) => `<button type="button" class="btn btn-sm" data-ore="${o}">${fmtOre(o)}h</button>`).join("")}
             <button type="button" class="btn btn-sm" data-copia>Come ieri</button></div>
         </form>`;
       const f = $("#dash-oggi-form");
