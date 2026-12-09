@@ -33,9 +33,7 @@ function renderUser(user) {
   const avatar = `<a class="avatar" href="#/profilo" title="Profilo di ${esc(nome)}">${monogramma(nome, 30)}</a>`;
   userArea.innerHTML = `
     ${store.mode === "local" ? '<span class="Label Label--attention">Modalità locale</span>' : ""}
-    ${avatar}
-    ${store.mode === "firebase" ? `<button class="btn btn-sm" id="logout" title="Esci">${icons.signOut}<span class="hide-sm">Esci</span></button>` : ""}`;
-  userArea.querySelector("#logout")?.addEventListener("click", () => store.signOut());
+    ${avatar}`;
 }
 
 // Chiamata dal modulo Profilo dopo il salvataggio
