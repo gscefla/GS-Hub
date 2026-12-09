@@ -84,4 +84,4 @@ Firebase Storage non è usato perché richiede il piano a pagamento: i file vann
 
 ## Pubblicazione
 - GitHub Pages pubblica il branch `main` (cartella principale): ogni push è online in un paio di minuti.
-- Ogni modifica pubblicata aggiorna il numero in `js/version.js` (mostrato in fondo alla pagina). Le release con tag `vX.Y.Z` si creano a parte, quando serve.
+- Ogni modifica pubblicata aggiorna la versione con `python3 tools/versione.py X.Y.Z`: scrive `js/version.js` (mostrata in fondo alla pagina) e aggiunge `?v=X.Y.Z` a CSS e moduli JS in `index.html`, così i browser non usano file vecchi dalla cache. Le release con tag `vX.Y.Z` si creano a parte, quando serve.

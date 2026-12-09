@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Imposta la versione di GS Hub e aggiorna il cache-busting.
+
+Uso:  python3 tools/versione.py 1.1.6
+
+- scrive la versione in js/version.js (mostrata in fondo alla pagina);
+- in index.html aggiunge ?v=<versione> al CSS e rigenera l'import map che aggiunge ?v=<versione> a ogni
+  file JS, così browser e web app su iPhone scaricano subito i file nuovi.
+"""
+import json, pathlib, re, sys
+
+root = pathlib.Path(__file__).resolve().parent.parent
+v = sys.argv[1] if len(sys.argv) > 1 else None
+if not v or not re.fullmatch(r"\d+\.\d+\.\d+", v):
+    sys.exit("Uso: python3 tools/versione.py X.Y.Z")
+
+vf = root / "js/version.js"
+vf.write_text(re.sub(r'VERSIONE = "[^"]*"', f'VERSIONE = "{v}"', vf.read_text()))
+
+files = sorted(p.relative_to(root).as_posix() for p in (root / "js").rglob("*.js"))
+mappa = {f"./{f}": f"./{f}?v={v}" for f in files}
+blocco = ('  <script type="importmap">\n'
+          + "  " + json.dumps({"imports": mappa}, indent=2).replace("\n", "\n  ")
+          + '\n  </script>\n'
+          + f'  <script type="module" src="js/app.js?v={v}"></script>\n')
+
+html = (root / "index.html").read_text()
+html = re.sub(r'  <script type="importmap">.*?</script>\n', "", html, flags=re.S)
+html = re.sub(r'  <script type="module" src="js/app\.js[^"]*"></script>\n', blocco, html)
+html = re.sub(r'href="css/app\.css[^"]*"', f'href="css/app.css?v={v}"', html)
+(root / "index.html").write_text(html)
+print(f"Versione {v}: {len(files)} file JS con ?v={v}")
