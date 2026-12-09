@@ -86,16 +86,23 @@ async function route() {
 }
 
 // Menu a scomparsa su smartphone (pulsante ☰)
-const menuToggle = document.getElementById("menu-toggle");
+// Menu su smartphone: si apre toccando il logo (su desktop il logo porta alla Dashboard)
+const logo = document.querySelector(".AppHeader-logo");
+const TELEFONO = matchMedia("(max-width: 700px)");
 function apriMenu(aperto) {
   nav.classList.toggle("is-open", aperto);
-  menuToggle.setAttribute("aria-expanded", String(aperto));
+  logo.setAttribute("aria-expanded", String(aperto));
 }
-menuToggle.addEventListener("click", () => apriMenu(!nav.classList.contains("is-open")));
+logo.addEventListener("click", (e) => {
+  if (!TELEFONO.matches) return;
+  e.preventDefault();
+  apriMenu(!nav.classList.contains("is-open"));
+});
 nav.addEventListener("click", (e) => { if (e.target.closest("a")) apriMenu(false); });
 document.addEventListener("click", (e) => {
-  if (nav.classList.contains("is-open") && !e.target.closest("#module-nav, #menu-toggle")) apriMenu(false);
+  if (nav.classList.contains("is-open") && !e.target.closest("#module-nav, .AppHeader-logo")) apriMenu(false);
 });
+TELEFONO.addEventListener("change", () => apriMenu(false));
 
 async function start() {
   try {

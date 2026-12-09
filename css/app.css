@@ -574,3 +574,9 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   .UnderlineNav-item { height: 52px; font-size: 17px; gap: 12px; padding: 0 14px; }
   .UnderlineNav-item svg { width: 20px; height: 20px; }
 }
+/* Smartphone: niente pulsante ☰, il menu si apre dal logo */
+@media (max-width: 700px) {
+  .AppHeader-menu { display: none !important; }
+  .AppHeader-logo { border-radius: 10px; -webkit-tap-highlight-color: transparent; }
+  .AppHeader-logo[aria-expanded="true"] svg.logo { outline: 2px solid var(--accent-fg); outline-offset: 2px; border-radius: 9px; }
+}
