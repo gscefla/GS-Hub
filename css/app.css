@@ -478,11 +478,6 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .table td.col-giorno { white-space: nowrap; }
 .table td.col-giorno .Label { margin-left: 4px; vertical-align: 1px; }
 
-/* Web app a schermo intero (iPhone): l'intestazione riempie anche la barra di stato */
-.AppHeader { padding-top: calc(16px + env(safe-area-inset-top)); padding-left: calc(24px + env(safe-area-inset-left)); padding-right: calc(24px + env(safe-area-inset-right)); }
-@media (max-width: 700px) { .AppHeader { padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left)); } }
-body { padding-bottom: env(safe-area-inset-bottom); }
-
 /* Profilo: uscita in fondo alla pagina */
 .profilo-esci { max-width: 720px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 32px; padding: 16px; border: 1px solid var(--border-default); border-radius: var(--radius); }
 .profilo-esci .btn svg { vertical-align: text-bottom; }
