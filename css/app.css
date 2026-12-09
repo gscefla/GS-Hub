@@ -567,6 +567,9 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 @media (max-width: 700px) {
   .AppHeader-menu { width: 44px; height: 44px; padding: 0; justify-content: center; align-items: center; }
   .AppHeader-menu svg { width: 22px; height: 22px; }
+  .AppHeader-logo svg.logo { width: 44px; height: 44px; }
+  .AppHeader-context { font-size: 20px; }
+  .AppHeader-right .monogramma { width: 40px; height: 40px; }
   .UnderlineNav { padding: 6px 8px 10px; }
   .UnderlineNav-item { height: 52px; font-size: 17px; gap: 12px; padding: 0 14px; }
   .UnderlineNav-item svg { width: 20px; height: 20px; }
