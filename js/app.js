@@ -69,7 +69,11 @@ async function route() {
   if (typeof cleanup === "function") cleanup();
   app.innerHTML = "";
   try {
-    cleanup = await mod.render(app, { store, user: store.user, profilo, aggiornaProfilo, params: new URLSearchParams(location.hash.split("?")[1] || "") });
+    // Ogni apertura di un modulo usa un contenitore nuovo: così gli eventi
+    // registrati dalla visita precedente spariscono con il vecchio contenitore.
+    const contenitore = document.createElement("div");
+    app.appendChild(contenitore);
+    cleanup = await mod.render(contenitore, { store, user: store.user, profilo, aggiornaProfilo, params: new URLSearchParams(location.hash.split("?")[1] || "") });
   } catch (e) {
     console.error(e);
     app.innerHTML = `<div class="flash flash-error flash-inline">Errore nel modulo “${esc(mod.title)}”: ${esc(e.message)}</div>`;
