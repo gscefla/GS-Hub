@@ -32,6 +32,11 @@ python3 -m http.server 8000
 ```
 Poi apri http://localhost:8000. Finché `firebaseConfig` è `null` l'app usa la **modalità locale** (dati solo nel browser).
 
+## Database: Realtime Database (scelta attuale)
+Se in `js/firebase-config.js` c'è `databaseURL`, l'app usa **Realtime Database** con le regole di `database.rules.json`;
+senza `databaseURL` usa Firestore (`firestore.rules`). Nel dicembre 2026 la pubblicazione delle regole Firestore
+falliva con "Request contains an invalid argument" su progetti nuovi, per questo si usa Realtime Database.
+
 ## Collegare Firebase
 1. Vai su https://console.firebase.google.com e crea un progetto.
 2. **Authentication** → Inizia → Metodo di accesso → abilita **Google**.

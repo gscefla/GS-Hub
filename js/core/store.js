@@ -9,7 +9,64 @@ const FIREBASE_VERSION = "13.4.0";
 const CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
 
 export async function createStore() {
-  return firebaseConfig ? createFirebaseStore(firebaseConfig) : createLocalStore();
+  if (!firebaseConfig) return createLocalStore();
+  // Se la config ha databaseURL usa Realtime Database, altrimenti Firestore.
+  return firebaseConfig.databaseURL ? createRtdbStore(firebaseConfig) : createFirebaseStore(firebaseConfig);
+}
+
+/* ---------- Auth comune ---------- */
+function authApi(authMod, auth, setUser) {
+  return {
+    onAuth(cb) {
+      return authMod.onAuthStateChanged(auth, (u) => {
+        const user = u ? { uid: u.uid, name: u.displayName, email: u.email, photo: u.photoURL } : null;
+        setUser(user);
+        cb(user);
+      });
+    },
+    async signIn() {
+      await authMod.signInWithPopup(auth, new authMod.GoogleAuthProvider());
+    },
+    signOut: () => authMod.signOut(auth),
+  };
+}
+
+/* ---------- Firebase Realtime Database ---------- */
+async function createRtdbStore(config) {
+  const [{ initializeApp }, authMod, rt] = await Promise.all([
+    import(`${CDN}/firebase-app.js`),
+    import(`${CDN}/firebase-auth.js`),
+    import(`${CDN}/firebase-database.js`),
+  ]);
+  const app = initializeApp(config);
+  const auth = authMod.getAuth(app);
+  const db = rt.getDatabase(app);
+  let user = null;
+  const path = (...p) => rt.ref(db, ["users", user.uid, ...p].join("/"));
+  const toList = (snap) => {
+    const out = [];
+    snap.forEach((c) => { out.push({ id: c.key, ...c.val() }); });
+    return out;
+  };
+
+  return {
+    mode: "firebase",
+    get user() { return user; },
+    ...authApi(authMod, auth, (u) => { user = u; }),
+    async listRange(name, field, from, to) {
+      const q = rt.query(path(name), rt.orderByChild(field), rt.startAt(from), rt.endAt(to));
+      return toList(await rt.get(q));
+    },
+    async list(name) {
+      return toList(await rt.get(path(name)));
+    },
+    async set(name, id, data) {
+      await rt.set(path(name, id), { ...data, aggiornato: rt.serverTimestamp() });
+    },
+    async remove(name, id) {
+      await rt.remove(path(name, id));
+    },
+  };
 }
 
 /* ---------- Firebase ---------- */
