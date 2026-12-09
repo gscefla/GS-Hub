@@ -129,7 +129,6 @@ export default {
 
   async render(root, { store, user, profilo }) {
     ORE_STANDARD = oreStandard(profilo);
-    const nome = nomeCompleto(profilo, user);
     const now = new Date();
     const state = { anno: now.getFullYear(), mese: now.getMonth(), records: {}, annoCaricato: null, vista: localStorage.getItem("presenze:vista") || "anno" };
 
@@ -217,15 +216,7 @@ export default {
       const s = statistiche(state.records, `${state.anno}-01-01`, `${state.anno}-12-31`);
       const oggi = oggiIso();
       const rOggi = state.records[oggi] || {};
-      const avatar = `<a class="avatar-lg" href="#/profilo" title="Apri il profilo">${monogramma(nome, 64)}</a>`;
       $("#side").innerHTML = `
-        <div class="profile p-profilo">
-          ${avatar}
-          <div style="min-width:0">
-            <div class="profile-name">${esc(nome)}</div>
-            <div class="profile-sub">${esc(profilo?.ruolo || profilo?.email || user.email || "")}</div>
-          </div>
-        </div>
         <div class="Box p-oggi">
           <div class="Box-header"><span class="Box-title">${icons.clock} Oggi</span>
             <span class="text-muted text-small">${new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}</span></div>

@@ -1,5 +1,5 @@
 // Dashboard: riepilogo di presenze, to-do e commesse, con azioni veloci.
-import { h, esc, flash, icons } from "../core/ui.js";
+import { h, esc, flash, icons, monogramma } from "../core/ui.js";
 import { nomeCompleto, oreStandard } from "../core/profilo.js";
 import { caricaCommesse, registraCommessa } from "../core/commesse.js";
 import {
@@ -83,9 +83,12 @@ export default {
       <div class="dash">
         <datalist id="dash-elenco-commesse">${commesse.map((c) => `<option value="${esc(c)}"></option>`).join("")}</datalist>
         <div class="dash-head">
-          <div>
-            <h2 class="dash-title">${saluto()}${nome ? `, ${esc(nome)}` : ""}</h2>
-            <div class="text-muted" style="text-transform:capitalize">${now.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · W${settimanaIso(now)}</div>
+          <div class="dash-utente">
+            <a class="avatar-lg" href="#/profilo" title="Apri il profilo">${monogramma(nomeCompleto(profilo, user), 56)}</a>
+            <div style="min-width:0">
+              <h2 class="dash-title">${saluto()}${nome ? `, ${esc(nome)}` : ""}</h2>
+              <div class="text-muted">${profilo?.ruolo ? `${esc(profilo.ruolo)} · ` : ""}<span style="text-transform:capitalize">${now.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}</span> · W${settimanaIso(now)}</div>
+            </div>
           </div>
           <div class="dash-azioni">
             <a class="btn" href="#/presenze">${icons.calendar}<span>Presenze</span></a>
@@ -212,10 +215,15 @@ export default {
             <span class="Label ${sc ? "Label--danger" : og ? "Label--attention" : "Label--secondary"}">${sc ? "Scaduta " + fmtData(t.scadenza) : og ? "Oggi" : fmtData(t.scadenza)}</span>
           </div>`;
         }).join("") : `<div class="Box-body text-muted text-small">Nessuna attività scaduta o in scadenza nei prossimi 7 giorni.${altre > 0 ? ` Hai altre ${altre} attività aperte.` : ""}</div>`}
-        <form class="todo-row todo-inline" id="dash-todo-form">
-          <span class="todo-plus" aria-hidden="true">+</span>
-          <input class="todo-inline-input" name="titolo" placeholder="Nuova attività veloce…" autocomplete="off">
+        <form class="dash-todo-new" id="dash-todo-form">
+          <input class="form-control" name="titolo" placeholder="Nuova attività veloce…" autocomplete="off" aria-label="Nuova attività" required>
+          <input class="form-control" name="commessa" list="dash-elenco-commesse" placeholder="Commessa" autocomplete="off" aria-label="Commessa">
+          <label class="campo-data is-vuoto"><span class="campo-data-ph" aria-hidden="true">Scadenza</span><input class="form-control" name="scadenza" type="date" aria-label="Scadenza"></label>
+          <button class="btn" type="submit">${ic.plus}<span>Aggiungi</span></button>
         </form>`;
+      const fScad = $("#dash-todo-form [name=scadenza]");
+      const segna = () => fScad.closest(".campo-data").classList.toggle("is-vuoto", !fScad.value);
+      fScad.addEventListener("input", segna); fScad.addEventListener("change", segna);
       $("#dash-todo").querySelectorAll(".todo-check").forEach((cb) => cb.addEventListener("change", async () => {
         const id = cb.closest("[data-id]").dataset.id;
         const t = todo.find((x) => x.id === id);
@@ -224,11 +232,19 @@ export default {
       }));
       $("#dash-todo-form").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const titolo = e.target.titolo.value.trim();
+        const f = e.target;
+        const titolo = f.titolo.value.trim();
         if (!titolo) return;
-        const t = { titolo, commessa: "", scadenza: "", fatto: false, creato: Date.now() };
+        const t = { titolo, commessa: f.commessa.value.trim(), scadenza: f.scadenza.value || "", fatto: false, creato: Date.now() };
         const id = nuovoId();
-        try { await store.set("todo", id, t); todo.push({ id, ...t }); flash("Attività aggiunta.", "success"); renderTodo(); $("#dash-todo-form [name=titolo]").focus(); }
+        try {
+          await store.set("todo", id, t);
+          if (t.commessa) registraCommessa(store, t.commessa);
+          todo.push({ id, ...t });
+          flash("Attività aggiunta.", "success");
+          renderTodo(); renderCommesse();
+          $("#dash-todo-form [name=titolo]").focus();
+        }
         catch (err) { console.error(err); flash("Salvataggio non riuscito.", "error"); }
       });
     }
