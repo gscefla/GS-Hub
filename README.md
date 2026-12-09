@@ -6,7 +6,12 @@ Il mio assistente per il lavoro: web app personale pubblicata su GitHub Pages, c
 
 ## Moduli
 
-### Presenze
+### Dashboard
+- Pagina iniziale (anche cliccando il logo): monogramma, ruolo, ore di oggi, settimana, mese e saldo.
+- Azioni veloci: registra le ore di oggi (8,25h, 7h, Come ieri), nuova attività con commessa e scadenza, nuova commessa.
+- Settimana a colonne, giorni da compilare, attività in scadenza, ore per commessa del mese.
+
+### Timesheet (presenze)
 - Tabella del mese: ore (accetta `8`, `7,5`, `7:30`), tipo (Ufficio, Smart working, Trasferta, Permesso, Ferie, Malattia, Festivo), commessa e note. Salvataggio automatico a ogni modifica.
 - Box **Oggi** per l'inserimento rapido, con suggerimento delle commesse già usate.
 - Mappa stile "contributi" di GitHub, in vista annuale o mensile, con le settimane (W01…W53).
@@ -24,11 +29,11 @@ Il mio assistente per il lavoro: web app personale pubblicata su GitHub Pages, c
 - Rinominare una commessa aggiorna anche presenze e to-do collegate.
 
 ### Profilo
-- Dati personali e di lavoro, ore standard giornaliere (usate dalle Presenze).
+- Dati personali e di lavoro, ore standard giornaliere (usate dal Timesheet).
 - Monogramma con le iniziali di nome e cognome. Il pulsante **Esci** è in fondo a questa pagina.
 
 ### Smartphone
-- Menu a scomparsa (☰), Presenze e To-do impaginate per lo schermo del telefono.
+- Menu a scomparsa (☰), Timesheet e To-do impaginate per lo schermo del telefono.
 - Installabile sulla schermata Home (icona, `manifest.webmanifest`, modalità a schermo intero).
 
 ## Struttura
@@ -46,7 +51,7 @@ js/core/ui.js              helper comuni (messaggi, icone, monogramma)
 js/core/commesse.js        elenco e anagrafica commesse condivisi tra i moduli
 js/core/profilo.js         campi e lettura del profilo
 js/core/drive.js           caricamento e cestino su Google Drive
-js/modules/*.js            moduli: presenze, todo, commesse, profilo
+js/modules/*.js            moduli: dashboard, presenze (Timesheet), todo, commesse, profilo
 database.rules.json        regole di sicurezza di Realtime Database
 firestore.rules            regole Firestore (non usate)
 ```

@@ -101,7 +101,7 @@ export default {
               <div class="text-small text-muted">${[c.cliente, c.referente?.nome && "Referente: " + c.referente.nome].filter(Boolean).map(esc).join(" · ") || "Nessun dettaglio"}</div>
             </div>
             <div class="commessa-meta text-small text-muted">
-              <span title="Ore registrate nelle presenze">${fmtOre(s.ore)} h</span>
+              <span title="Ore registrate nel timesheet">${fmtOre(s.ore)} h</span>
               <span title="To-do aperti">${s.todoAperti.length} to-do</span>
               <span title="Allegati">${ic.paperclip} ${nAll}</span>
             </div>

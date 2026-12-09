@@ -1,4 +1,4 @@
-// Modulo Presenze: ore lavorate giorno per giorno.
+// Modulo Timesheet (presenze): ore lavorate giorno per giorno.
 // Dati: users/{uid}/presenze/{YYYY-MM-DD} = { data, ore, tipo, commessa, note, aggiornato }
 // Elenco commesse usate: users/{uid}/commesse/{chiave} = { nome, ultimoUso }
 
@@ -124,7 +124,7 @@ function livello(r) {
 /* ---------- Modulo ---------- */
 export default {
   id: "presenze",
-  title: "Presenze",
+  title: "Timesheet",
   icon: icons.calendar,
 
   async render(root, { store, user, profilo }) {

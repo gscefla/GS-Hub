@@ -91,7 +91,7 @@ export default {
             </div>
           </div>
           <div class="dash-azioni">
-            <a class="btn" href="#/presenze">${icons.calendar}<span>Presenze</span></a>
+            <a class="btn" href="#/presenze">${icons.calendar}<span>Timesheet</span></a>
             <a class="btn" href="#/commesse?modo=nuova">${ic.plus}<span>Nuova commessa</span></a>
           </div>
         </div>
@@ -172,7 +172,7 @@ export default {
       const giorni = [...Array(7)].map((_, i) => new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + i));
       const max = Math.max(ORE, ...giorni.map((d) => Number(records[iso(d)]?.ore) || 0));
       $("#dash-settimana").innerHTML = `
-        <div class="Box-header"><span class="Box-title">Questa settimana</span><span class="spacer"></span><a class="text-small" href="#/presenze">Apri le presenze</a></div>
+        <div class="Box-header"><span class="Box-title">Questa settimana</span><span class="spacer"></span><a class="text-small" href="#/presenze">Apri il timesheet</a></div>
         <div class="Box-body dash-week">
           ${giorni.map((d) => {
             const k = iso(d), r = records[k], o = Number(r?.ore) || 0;

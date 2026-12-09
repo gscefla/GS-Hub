@@ -19,7 +19,7 @@ export const CAMPI_PROFILO = [
   { id: "sede", label: "Sede di lavoro" },
   { id: "responsabile", label: "Responsabile" },
   { sezione: "Orario" },
-  { id: "oreGiornaliere", label: "Ore standard giornaliere", type: "number", step: "0.25", min: "0", max: "24", nota: "Usate per calcolare ore previste e saldo nelle Presenze." },
+  { id: "oreGiornaliere", label: "Ore standard giornaliere", type: "number", step: "0.25", min: "0", max: "24", nota: "Usate per calcolare ore previste e saldo nel Timesheet." },
 ];
 
 export const ORE_DEFAULT = 8;
