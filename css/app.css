@@ -278,13 +278,13 @@ textarea.form-control { height: auto; min-height: 64px; resize: vertical; }
 .hm-month-grid .hm-wk { font-size: 11px; color: var(--fg-muted); text-align: right; padding-right: 4px; }
 .hm-month-grid .hm-dow { font-size: 12px; color: var(--fg-muted); text-align: center; }
 .hm-month-grid .hm-cell {
-  width: auto; height: auto; aspect-ratio: 1.5; border-radius: 5px; padding: 3px 5px;
+  width: auto; height: 38px; box-sizing: border-box; overflow: hidden; border-radius: 5px; padding: 3px 5px; line-height: 14px;
   display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--fg-default);
 }
 .hm-month-grid .hm-cell[data-l="3"], .hm-month-grid .hm-cell[data-l="4"] { color: #fff; }
 .hm-month-grid .hm-num { font-weight: 600; }
-.hm-month-grid .hm-num.is-today { color: var(--accent-fg); }
-.hm-month-grid small { font-size: 10px; align-self: flex-end; }
+.hm-month-grid .hm-cell:has(.is-today) { outline: 2px solid var(--accent-fg); outline-offset: 1px; }
+.hm-month-grid small { line-height: 12px; font-size: 10px; align-self: flex-end; }
 .heatmap-legend { display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--fg-muted); justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
 .heatmap-legend span.sq { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
 
