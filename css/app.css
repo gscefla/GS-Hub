@@ -553,3 +553,17 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   .dash-todo-new { grid-template-columns: 1fr 1fr; padding: 10px 12px; }
   .dash-todo-new [name=titolo], .dash-todo-new .btn { grid-column: 1 / -1; justify-content: center; }
 }
+
+/* Smartphone: intestazione fissa in alto durante lo scorrimento */
+@media (max-width: 700px) {
+  .AppTop { position: sticky; top: 0; z-index: 50; }
+  .AppTop .UnderlineNav.is-open { position: absolute; left: 0; right: 0; }
+}
+/* Web app dalla Home su iPhone: fascia nera più alta, così logo, titolo e pulsanti
+   stanno sotto la sfumatura del Liquid Glass (la barra di stato è "black", quindi nera piena) */
+@media (max-width: 700px) and (display-mode: standalone) {
+  .AppHeader { padding-top: 40px; }
+}
+@media (max-width: 700px) and (display-mode: standalone) and (prefers-color-scheme: dark) {
+  .AppHeader, .AppTop .UnderlineNav { background: #000; }
+}
