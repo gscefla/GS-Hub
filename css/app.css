@@ -268,16 +268,19 @@ textarea.form-control { height: auto; min-height: 64px; resize: vertical; }
 .hm-months span { white-space: nowrap; overflow: visible; width: 11px; }
 .hm-days { grid-column: 1; grid-row: 2; display: grid; grid-template-rows: repeat(7, 11px); row-gap: 3px; }
 .hm-grid { grid-column: 2; grid-row: 2; display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 11px); grid-auto-columns: 11px; gap: 3px; }
-.hm-month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 520px; margin: 0 auto; }
+.hm-weeks { grid-column: 2; grid-row: 3; display: grid; grid-template-columns: repeat(var(--weeks), 11px); column-gap: 3px; margin-top: 4px; }
+.hm-weeks span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 9px; line-height: 11px; text-align: left; }
+.hm-month-grid { display: grid; grid-template-columns: 32px repeat(7, minmax(0, 1fr)); gap: 3px; max-width: 400px; margin: 0 auto; align-items: center; }
+.hm-month-grid .hm-wk { font-size: 11px; color: var(--fg-muted); text-align: right; padding-right: 4px; }
 .hm-month-grid .hm-dow { font-size: 12px; color: var(--fg-muted); text-align: center; }
 .hm-month-grid .hm-cell {
-  width: auto; height: auto; aspect-ratio: 1.6; border-radius: 6px; padding: 4px 6px;
-  display: flex; flex-direction: column; justify-content: space-between; font-size: 12px; color: var(--fg-default);
+  width: auto; height: auto; aspect-ratio: 1.5; border-radius: 5px; padding: 3px 5px;
+  display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--fg-default);
 }
 .hm-month-grid .hm-cell[data-l="3"], .hm-month-grid .hm-cell[data-l="4"] { color: #fff; }
 .hm-month-grid .hm-num { font-weight: 600; }
 .hm-month-grid .hm-num.is-today { color: var(--accent-fg); }
-.hm-month-grid small { font-size: 11px; align-self: flex-end; }
+.hm-month-grid small { font-size: 10px; align-self: flex-end; }
 .heatmap-legend { display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--fg-muted); justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
 .heatmap-legend span.sq { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
 

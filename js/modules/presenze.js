@@ -52,6 +52,14 @@ function festivita(y) {
   return (festivitaCache[y] = f);
 }
 
+// Numero settimana ISO 8601 (settimana che inizia di lunedì)
+function settimanaIso(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  const inizioAnno = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t - inizioAnno) / 864e5 + 1) / 7);
+}
+
 const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6;
 
 /* ---------- Ore ---------- */
@@ -233,7 +241,7 @@ export default {
       const k = iso(d), r = state.records[k];
       const tipo = r?.tipo;
       const cls = tipo === "ferie" ? "ferie" : tipo === "malattia" ? "malattia" : "";
-      const testo = `${d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" })}: ` +
+      const testo = `W${settimanaIso(d)} · ${d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" })}: ` +
         (r && !recordVuoto(r) ? `${fmtOre(r.ore) || 0} ore${tipo ? " · " + TIPI[tipo]?.label : ""}` : fest[k] || "nessun dato");
       return `<div class="hm-cell ${cls}" data-l="${livello(r)}" data-giorno="${k}" title="${esc(testo)}">${extra}</div>`;
     }
@@ -269,6 +277,10 @@ export default {
         }
         mesi += `<span>${label}</span>`;
       }
+      let sett = "";
+      for (let w = 0; w < settimane; w++) {
+        sett += `<span>W${pad(settimanaIso(new Date(anno, 0, 1 - offset + w * 7)))}</span>`;
+      }
       let celle = "";
       for (let w = 0; w < settimane; w++) {
         for (let g = 0; g < 7; g++) {
@@ -282,6 +294,7 @@ export default {
           <div class="hm-months">${mesi}</div>
           <div class="hm-days"><span>lun</span><span></span><span>mer</span><span></span><span>ven</span><span></span><span></span></div>
           <div class="hm-grid">${celle}</div>
+          <div class="hm-weeks">${sett}</div>
         </div>${legenda()}`;
     }
 
@@ -292,14 +305,19 @@ export default {
       const s = statistiche(state.records, `${anno}-${pad(mese + 1)}-01`, `${anno}-${pad(mese + 1)}-${pad(n)}`);
       $("#hm-title").textContent = `${fmtOre(s.ore)} ore lavorate a ${MESI[mese]} ${anno}`;
       const offset = (new Date(anno, mese, 1).getDay() + 6) % 7;
-      let celle = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"].map((g) => `<span class="hm-dow">${g}</span>`).join("");
-      celle += '<div class="hm-cell empty"></div>'.repeat(offset);
+      let celle = ["", "lun", "mar", "mer", "gio", "ven", "sab", "dom"].map((g) => `<span class="hm-dow">${g}</span>`).join("");
       const oggi = oggiIso();
-      for (let g = 1; g <= n; g++) {
-        const d = new Date(anno, mese, g);
-        const r = state.records[iso(d)];
-        const ore = r && Number(r.ore) > 0 ? `<small>${fmtOre(r.ore)}h</small>` : "";
-        celle += cella(d, fest, `<span class="hm-num ${iso(d) === oggi ? "is-today" : ""}">${g}</span>${ore}`);
+      const settimane = Math.ceil((offset + n) / 7);
+      for (let w = 0; w < settimane; w++) {
+        const lun = new Date(anno, mese, 1 - offset + w * 7);
+        celle += `<span class="hm-wk">W${pad(settimanaIso(lun))}</span>`;
+        for (let g = 0; g < 7; g++) {
+          const d = new Date(anno, mese, 1 - offset + w * 7 + g);
+          if (d.getMonth() !== mese) { celle += '<div class="hm-cell empty"></div>'; continue; }
+          const r = state.records[iso(d)];
+          const ore = r && Number(r.ore) > 0 ? `<small>${fmtOre(r.ore)}h</small>` : "";
+          celle += cella(d, fest, `<span class="hm-num ${iso(d) === oggi ? "is-today" : ""}">${d.getDate()}</span>${ore}`);
+        }
       }
       $("#heatmap").innerHTML = `<div class="hm-month-grid">${celle}</div>${legenda()}`;
     }
