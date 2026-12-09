@@ -299,34 +299,29 @@ export default {
       const primo = new Date(anno, 0, 1 - offset);
       const settimane = Math.ceil((offset + Math.round((new Date(anno, 11, 31) - inizio) / 864e5) + 1) / 7);
 
-      let mesi = "";
+      // Griglia unica riga per riga: mesi, 7 giorni (lun→dom), numeri settimana
+      const giornoDi = (w, g) => new Date(anno, 0, 1 - offset + w * 7 + g);
+      let html = '<span class="hm-lbl"></span>';
       for (let w = 0; w < settimane; w++) {
         let label = "";
         for (let g = 0; g < 7; g++) {
-          const d = new Date(anno, 0, 1 - offset + w * 7 + g);
+          const d = giornoDi(w, g);
           if (d.getFullYear() === anno && d.getDate() === 1) label = MESI[d.getMonth()].slice(0, 3);
         }
-        mesi += `<span>${label}</span>`;
+        html += `<span class="hm-mese">${label}</span>`;
       }
-      let sett = "";
-      for (let w = 0; w < settimane; w++) {
-        sett += `<span>W${pad(settimanaIso(new Date(anno, 0, 1 - offset + w * 7)))}</span>`;
-      }
-      let celle = "";
-      for (let w = 0; w < settimane; w++) {
-        for (let g = 0; g < 7; g++) {
-          const d = new Date(anno, 0, 1 - offset + w * 7 + g);
-          celle += d.getFullYear() !== anno ? '<div class="hm-cell empty"></div>' : cella(d, fest);
+      const etichette = ["lun", "", "mer", "", "ven", "", ""];
+      for (let g = 0; g < 7; g++) {
+        html += `<span class="hm-lbl">${etichette[g]}</span>`;
+        for (let w = 0; w < settimane; w++) {
+          const d = giornoDi(w, g);
+          html += d.getFullYear() !== anno ? '<div class="hm-cell empty"></div>' : cella(d, fest);
         }
       }
+      html += '<span class="hm-lbl"></span>';
+      for (let w = 0; w < settimane; w++) html += `<span class="hm-sett">W${pad(settimanaIso(giornoDi(w, 0)))}</span>`;
       void primo;
-      $("#heatmap").innerHTML = `
-        <div class="hm-year" style="--weeks:${settimane}">
-          <div class="hm-months">${mesi}</div>
-          <div class="hm-days"><span>lun</span><span></span><span>mer</span><span></span><span>ven</span><span></span><span></span></div>
-          <div class="hm-grid">${celle}</div>
-          <div class="hm-weeks">${sett}</div>
-        </div>${legenda()}`;
+      $("#heatmap").innerHTML = `<div class="hm-year" style="--weeks:${settimane}">${html}</div>${legenda()}`;
     }
 
     function renderHeatmapMese() {
