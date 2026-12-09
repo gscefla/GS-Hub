@@ -42,6 +42,14 @@ Poi apri http://localhost:8000. Finché `firebaseConfig` è `null` l'app usa la 
    Non sono dati segreti: non servono password né chiavi private.
 6. Authentication → Impostazioni → **Domini autorizzati** → aggiungi `<tuo-utente>.github.io`.
 
+### Pubblicare le regole da riga di comando (alternativa alla Console)
+Serve Node.js (https://nodejs.org, versione LTS). Dalla cartella del repository:
+```
+npx firebase-tools login
+npx firebase-tools deploy --only firestore:rules
+```
+Il progetto (`gs-hub-c4596`) è già impostato in `.firebaserc`.
+
 ## Pubblicare su GitHub Pages
 1. Crea un repository e carica il contenuto di questa cartella.
 2. Repository → Settings → Pages → Source: *Deploy from a branch* → `main` / root.
