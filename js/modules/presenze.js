@@ -1,9 +1,13 @@
 // Modulo Presenze: ore lavorate giorno per giorno.
-// Dati: users/{uid}/presenze/{YYYY-MM-DD} = { data, ore, tipo, note, aggiornato }
+// Dati: users/{uid}/presenze/{YYYY-MM-DD} = { data, ore, tipo, commessa, note, aggiornato }
+// Elenco commesse usate: users/{uid}/commesse/{chiave} = { nome, ultimoUso }
 
 import { h, esc, flash, icons } from "../core/ui.js";
 
 const COLLEZIONE = "presenze";
+const COLL_COMMESSE = "commesse";
+// Chiave sicura per Realtime Database (niente . # $ [ ] /)
+const chiaveCommessa = (nome) => encodeURIComponent(nome.trim().toLowerCase()).replace(/\./g, "%2E");
 const ORE_STANDARD = 8; // ore previste per un giorno feriale
 
 export const TIPI = {
@@ -102,7 +106,7 @@ function statistiche(records, daIso, aIso, limiteOggi = true) {
 }
 
 function recordVuoto(r) {
-  return !r || (!(Number(r.ore) > 0) && !r.tipo && !r.note);
+  return !r || (!(Number(r.ore) > 0) && !r.tipo && !r.note && !r.commessa);
 }
 
 function livello(r) {
@@ -126,6 +130,7 @@ export default {
 
     root.appendChild(h(`
       <div class="layout">
+        <datalist id="elenco-commesse"></datalist>
         <aside class="stack" id="side"></aside>
         <section class="stack">
           <div class="Box">
@@ -160,7 +165,7 @@ export default {
             </div>
             <div class="stats" id="stats-mese"></div>
             <table class="table">
-              <thead><tr><th colspan="2">Giorno</th><th>Ore</th><th>Tipo</th><th class="col-note">Note</th></tr></thead>
+              <thead><tr><th colspan="2">Giorno</th><th>Ore</th><th>Tipo</th><th class="col-commessa">Commessa</th><th class="col-note">Note</th></tr></thead>
               <tbody id="righe"></tbody>
             </table>
           </div>
@@ -170,11 +175,33 @@ export default {
     const $ = (s) => root.querySelector(s);
     const statoEl = $("#stato-salvataggio");
 
+    // Commesse: elenco salvato + quelle trovate nelle registrazioni caricate
+    const commesse = new Map();
+    function aggiungiCommessaLocale(nome) {
+      const k = nome.trim().toLowerCase();
+      if (k && !commesse.has(k)) commesse.set(k, nome.trim());
+    }
+    function aggiornaDatalist() {
+      for (const r of Object.values(state.records)) if (r.commessa) aggiungiCommessaLocale(r.commessa);
+      const nomi = [...commesse.values()].sort((a, b) => a.localeCompare(b, "it"));
+      $("#elenco-commesse").innerHTML = nomi.map((n) => `<option value="${esc(n)}"></option>`).join("");
+    }
+    async function registraCommessa(nome) {
+      const k = nome.trim().toLowerCase();
+      const nuova = !commesse.has(k);
+      aggiungiCommessaLocale(nome);
+      try { await store.set(COLL_COMMESSE, chiaveCommessa(nome), { nome: nome.trim() }); } catch (e) { console.warn(e); }
+      if (nuova) aggiornaDatalist();
+    }
+    try { (await store.list(COLL_COMMESSE)).forEach((c) => c.nome && aggiungiCommessaLocale(c.nome)); }
+    catch (e) { console.warn("Commesse non caricate", e); }
+
     async function caricaAnno(anno) {
       if (state.annoCaricato === anno) return;
       const lista = await store.listRange(COLLEZIONE, "data", `${anno}-01-01`, `${anno}-12-31`);
       state.records = Object.fromEntries(lista.map((r) => [r.data, r]));
       state.annoCaricato = anno;
+      aggiornaDatalist();
     }
 
     /* --- Sidebar --- */
@@ -206,6 +233,10 @@ export default {
               <label for="tipo-oggi">Tipo</label>
               <select class="form-control" id="tipo-oggi">${opzioniTipo(rOggi.tipo || "lavoro")}</select>
             </div>
+            <div class="form-group">
+              <label for="commessa-oggi">Commessa</label>
+              <input class="form-control" id="commessa-oggi" list="elenco-commesse" autocomplete="off" placeholder="es. Cliente Rossi" value="${esc(rOggi.commessa)}">
+            </div>
             <button class="btn btn-primary" type="submit" style="width:100%">Salva</button>
           </form>
         </div>
@@ -225,7 +256,7 @@ export default {
         const ore = parseOre($("#ore-oggi").value);
         if (Number.isNaN(ore)) return flash("Ore non valide: usa un numero tra 0 e 24 (es. 7,5 o 7:30).", "error");
         const prec = state.records[oggi] || {};
-        await salva(oggi, { ore, tipo: $("#tipo-oggi").value, note: prec.note || "" });
+        await salva(oggi, { ore, tipo: $("#tipo-oggi").value, commessa: $("#commessa-oggi").value.trim(), note: prec.note || "" });
         flash("Presenza di oggi salvata.", "success");
         renderAll();
       });
@@ -341,6 +372,7 @@ export default {
           <td style="width:90px">${GIORNI[d.getDay()]}${fe ? ` <span class="Label Label--secondary" title="${esc(fe)}">festa</span>` : ""}</td>
           <td class="col-ore"><input class="form-control form-control-sm" name="ore" inputmode="decimal" value="${esc(fmtOre(r.ore))}" aria-label="Ore del ${g}"></td>
           <td class="col-tipo"><select class="form-control form-control-sm" name="tipo" aria-label="Tipo del ${g}">${opzioniTipo(r.tipo || "")}</select></td>
+          <td class="col-commessa"><input class="form-control form-control-sm" name="commessa" list="elenco-commesse" autocomplete="off" value="${esc(r.commessa)}" aria-label="Commessa del ${g}"></td>
           <td class="col-note"><input class="form-control form-control-sm" name="note" value="${esc(r.note)}" aria-label="Note del ${g}"></td>
         </tr>`;
       }
@@ -362,16 +394,17 @@ export default {
     function renderAll() { renderSide(); renderHeatmap(); renderMese(); }
 
     /* --- Salvataggio --- */
-    async function salva(giorno, { ore, tipo, note }) {
-      const vuoto = recordVuoto({ ore, tipo, note });
+    async function salva(giorno, { ore, tipo, commessa, note }) {
+      const vuoto = recordVuoto({ ore, tipo, commessa, note });
       statoEl.textContent = "Salvataggio…";
       try {
         if (vuoto) {
           await store.remove(COLLEZIONE, giorno);
           delete state.records[giorno];
         } else {
-          const rec = { data: giorno, ore: ore ?? 0, tipo: tipo || "", note: note || "" };
+          const rec = { data: giorno, ore: ore ?? 0, tipo: tipo || "", commessa: commessa || "", note: note || "" };
           await store.set(COLLEZIONE, giorno, rec);
+          if (rec.commessa) await registraCommessa(rec.commessa);
           state.records[giorno] = rec;
         }
         statoEl.textContent = "Salvato";
@@ -394,7 +427,7 @@ export default {
       // Se inserisco ore senza tipo, il tipo predefinito è "Ufficio"
       if (e.target === oreInput && ore > 0 && !tipoSel.value) tipoSel.value = "lavoro";
       try {
-        await salva(giorno, { ore, tipo: tipoSel.value, note: tr.querySelector('[name="note"]').value.trim() });
+        await salva(giorno, { ore, tipo: tipoSel.value, commessa: tr.querySelector('[name="commessa"]').value.trim(), note: tr.querySelector('[name="note"]').value.trim() });
         oreInput.value = fmtOre(state.records[giorno]?.ore || null) || "";
         renderSide(); renderHeatmap(); renderStatsMese();
       } catch { /* già segnalato */ }
@@ -439,10 +472,10 @@ export default {
     function esportaCsv() {
       const { anno, mese } = state;
       const n = giorniNelMese(anno, mese);
-      const righe = [["Data", "Giorno", "Ore", "Tipo", "Note"]];
+      const righe = [["Data", "Giorno", "Ore", "Tipo", "Commessa", "Note"]];
       for (let g = 1; g <= n; g++) {
         const d = new Date(anno, mese, g), k = iso(d), r = state.records[k] || {};
-        righe.push([k, GIORNI[d.getDay()], fmtOre(r.ore), r.tipo ? TIPI[r.tipo]?.label : "", r.note || ""]);
+        righe.push([k, GIORNI[d.getDay()], fmtOre(r.ore), r.tipo ? TIPI[r.tipo]?.label : "", r.commessa || "", r.note || ""]);
       }
       const csv = "﻿" + righe.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
       const a = document.createElement("a");

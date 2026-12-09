@@ -243,11 +243,13 @@ textarea.form-control { height: auto; min-height: 64px; resize: vertical; }
 .table tr.is-today { box-shadow: inset 3px 0 0 var(--accent-emphasis); }
 .table td.col-ore { width: 110px; }
 .table td.col-tipo { width: 160px; }
+.table td.col-commessa { width: 200px; }
 .table input.form-control-sm, .table select.form-control-sm { width: 100%; }
 .table .day-num { font-family: var(--font-mono); font-weight: 600; width: 32px; }
 @media (max-width: 700px) {
   .table th, .table td { padding: 6px 8px; }
   .table .col-note { display: none; }
+  .table td.col-commessa { width: 120px; }
 }
 
 /* Heatmap (contributi) */
