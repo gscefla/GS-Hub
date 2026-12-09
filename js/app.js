@@ -34,7 +34,7 @@ function renderUser(user) {
   userArea.innerHTML = `
     ${store.mode === "local" ? '<span class="Label Label--attention">Modalità locale</span>' : ""}
     ${avatar}
-    ${store.mode === "firebase" ? `<button class="btn btn-sm" id="logout" title="Esci">${icons.signOut}<span>Esci</span></button>` : ""}`;
+    ${store.mode === "firebase" ? `<button class="btn btn-sm" id="logout" title="Esci">${icons.signOut}<span class="hide-sm">Esci</span></button>` : ""}`;
   userArea.querySelector("#logout")?.addEventListener("click", () => store.signOut());
 }
 
@@ -80,6 +80,18 @@ async function route() {
     app.innerHTML = `<div class="flash flash-error flash-inline">Errore nel modulo “${esc(mod.title)}”: ${esc(e.message)}</div>`;
   }
 }
+
+// Menu a scomparsa su smartphone (pulsante ☰)
+const menuToggle = document.getElementById("menu-toggle");
+function apriMenu(aperto) {
+  nav.classList.toggle("is-open", aperto);
+  menuToggle.setAttribute("aria-expanded", String(aperto));
+}
+menuToggle.addEventListener("click", () => apriMenu(!nav.classList.contains("is-open")));
+nav.addEventListener("click", (e) => { if (e.target.closest("a")) apriMenu(false); });
+document.addEventListener("click", (e) => {
+  if (nav.classList.contains("is-open") && !e.target.closest("#module-nav, #menu-toggle")) apriMenu(false);
+});
 
 async function start() {
   try {

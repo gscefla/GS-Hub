@@ -9,6 +9,8 @@ const COLLEZIONE = "presenze";
 const COLL_COMMESSE = "commesse";
 // Chiave sicura per Realtime Database (niente . # $ [ ] /)
 const chiaveCommessa = (nome) => encodeURIComponent(nome.trim().toLowerCase()).replace(/\./g, "%2E");
+// Su schermi stretti la mappa usa sempre la vista mensile
+const TELEFONO = matchMedia("(max-width: 700px)");
 let ORE_STANDARD = 8; // ore previste per un giorno feriale (dal Profilo)
 
 export const TIPI = {
@@ -132,11 +134,11 @@ export default {
     const state = { anno: now.getFullYear(), mese: now.getMonth(), records: {}, annoCaricato: null, vista: localStorage.getItem("presenze:vista") || "anno" };
 
     root.appendChild(h(`
-      <div class="layout">
+      <div class="layout presenze-layout">
         <datalist id="elenco-commesse"></datalist>
         <aside class="stack" id="side"></aside>
         <section class="stack">
-          <div class="Box">
+          <div class="Box p-mappa">
             <div class="Box-header">
               <span class="Box-title" id="hm-title"></span>
               <span class="spacer"></span>
@@ -154,7 +156,7 @@ export default {
             </div>
           </div>
 
-          <div class="Box">
+          <div class="Box p-mese">
             <div class="Box-header">
               <div class="BtnGroup">
                 <button class="btn btn-sm btn-icon" data-mese="-1" aria-label="Mese precedente">${icons.chevronLeft}</button>
@@ -167,10 +169,13 @@ export default {
               <button class="btn btn-sm" id="export">${icons.download}<span>CSV</span></button>
             </div>
             <div class="stats" id="stats-mese"></div>
-            <table class="table">
+            <table class="table tabella-presenze" id="tabella-presenze">
               <thead><tr><th colspan="2">Giorno</th><th>Ore</th><th>Tipo</th><th class="col-commessa">Commessa</th><th class="col-note">Note</th></tr></thead>
               <tbody id="righe"></tbody>
             </table>
+            <div class="solo-mobile Box-footer" style="text-align:center">
+              <button class="btn btn-sm btn-invisible" id="mostra-festivi" type="button">Mostra sabati, domeniche e festivi</button>
+            </div>
           </div>
         </section>
       </div>`));
@@ -214,14 +219,14 @@ export default {
       const rOggi = state.records[oggi] || {};
       const avatar = `<a class="avatar-lg" href="#/profilo" title="Apri il profilo">${monogramma(nome, 64)}</a>`;
       $("#side").innerHTML = `
-        <div class="profile">
+        <div class="profile p-profilo">
           ${avatar}
           <div style="min-width:0">
             <div class="profile-name">${esc(nome)}</div>
             <div class="profile-sub">${esc(profilo?.ruolo || profilo?.email || user.email || "")}</div>
           </div>
         </div>
-        <div class="Box">
+        <div class="Box p-oggi">
           <div class="Box-header"><span class="Box-title">${icons.clock} Oggi</span>
             <span class="text-muted text-small">${new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}</span></div>
           <form class="Box-body" id="form-oggi">
@@ -240,7 +245,7 @@ export default {
             <button class="btn btn-primary" type="submit" style="width:100%">Salva</button>
           </form>
         </div>
-        <div>
+        <div class="p-riepilogo">
           <h3 style="font-size:16px;margin-bottom:8px">Riepilogo ${state.anno}</h3>
           <ul class="side-list">
             <li><span class="text-muted">Ore lavorate</span><strong>${fmtOre(s.ore)}</strong></li>
@@ -289,7 +294,7 @@ export default {
 
     function renderHeatmap() {
       root.querySelectorAll("[data-vista]").forEach((b) => b.setAttribute("aria-current", b.dataset.vista === state.vista ? "true" : "false"));
-      if (state.vista === "mese") return renderHeatmapMese();
+      if (state.vista === "mese" || TELEFONO.matches) return renderHeatmapMese();
       const anno = state.anno;
       const fest = festivita(anno);
       const s = statistiche(state.records, `${anno}-01-01`, `${anno}-12-31`);
@@ -362,13 +367,14 @@ export default {
         const d = new Date(anno, mese, g);
         const k = iso(d), r = state.records[k] || {};
         const we = isWeekend(d), fe = fest[k];
-        html += `<tr data-giorno="${k}" class="${we || fe ? "is-weekend" : ""} ${k === oggi ? "is-today" : ""}">
+        const vuotoFestivo = (we || fe) && recordVuoto(state.records[k]);
+        html += `<tr data-giorno="${k}" class="${we || fe ? "is-weekend" : ""} ${vuotoFestivo ? "is-festivo-vuoto" : ""} ${k === oggi ? "is-today" : ""}">
           <td class="day-num">${g}</td>
-          <td style="width:90px">${GIORNI[d.getDay()]}${fe ? ` <span class="Label Label--secondary" title="${esc(fe)}">festa</span>` : ""}</td>
+          <td class="col-giorno" style="width:90px">${GIORNI[d.getDay()]}${fe ? ` <span class="Label Label--secondary" title="${esc(fe)}">festa</span>` : ""}</td>
           <td class="col-ore"><input class="form-control form-control-sm" name="ore" inputmode="decimal" value="${esc(fmtOre(r.ore))}" aria-label="Ore del ${g}"></td>
           <td class="col-tipo"><select class="form-control form-control-sm" name="tipo" aria-label="Tipo del ${g}">${opzioniTipo(r.tipo || "")}</select></td>
-          <td class="col-commessa"><input class="form-control form-control-sm" name="commessa" list="elenco-commesse" autocomplete="off" value="${esc(r.commessa)}" aria-label="Commessa del ${g}"></td>
-          <td class="col-note"><input class="form-control form-control-sm" name="note" value="${esc(r.note)}" aria-label="Note del ${g}"></td>
+          <td class="col-commessa"><input class="form-control form-control-sm" name="commessa" list="elenco-commesse" autocomplete="off" value="${esc(r.commessa)}" placeholder="Commessa" aria-label="Commessa del ${g}"></td>
+          <td class="col-note"><input class="form-control form-control-sm" name="note" value="${esc(r.note)}" placeholder="Note" aria-label="Note del ${g}"></td>
         </tr>`;
       }
       $("#righe").innerHTML = html;
@@ -454,6 +460,10 @@ export default {
         renderHeatmap();
       } else if (b?.id === "vai-oggi") {
         const t = new Date(); vaiA(t.getFullYear(), t.getMonth(), oggiIso());
+      } else if (b?.id === "mostra-festivi") {
+        const t = $("#tabella-presenze");
+        t.classList.toggle("mostra-festivi");
+        b.textContent = t.classList.contains("mostra-festivi") ? "Nascondi sabati, domeniche e festivi vuoti" : "Mostra sabati, domeniche e festivi";
       } else if (b?.id === "export") {
         esportaCsv();
       }
@@ -481,5 +491,10 @@ export default {
     }
 
     await vaiA(state.anno, state.mese);
+
+    // Passando da telefono a schermo largo (o ruotando) ridisegna la mappa
+    const alCambio = () => renderHeatmap();
+    TELEFONO.addEventListener("change", alCambio);
+    return () => TELEFONO.removeEventListener("change", alCambio);
   },
 };
