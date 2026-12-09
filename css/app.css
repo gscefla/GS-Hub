@@ -488,7 +488,11 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 .profilo-esci .btn svg { vertical-align: text-bottom; }
 /* Web app dalla Home (iOS 26): il bordo alto viene sfumato dal sistema, quindi abbassiamo il contenuto dell'intestazione */
 @media (display-mode: standalone) {
-  .AppHeader { padding-top: calc(env(safe-area-inset-top) + 36px); }
+  .AppHeader { padding-top: calc(env(safe-area-inset-top) + 12px); }
+}
+/* iOS sfuma la fascia alta verso il nero: con l'intestazione nera la sfumatura non si vede */
+@media (display-mode: standalone) and (prefers-color-scheme: dark) {
+  :root { --header-bg: #000; }
 }
 
 /* Footer */
