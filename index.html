@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it" data-color-mode="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GS Hub</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%231f883d'/><path d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="AppHeader">
+    <div class="AppHeader-left">
+      <a href="#/presenze" class="AppHeader-logo" aria-label="Home">
+        <svg viewBox="0 0 16 16" width="28" height="28" aria-hidden="true"><rect width="16" height="16" rx="4" fill="#1f883d"/><path d="M4 8.5l2.5 2.5L12 5.5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <span class="AppHeader-context"><strong>GS Hub</strong> <span class="text-muted">· il tuo assistente di lavoro</span></span>
+    </div>
+    <div class="AppHeader-right" id="user-area"></div>
+  </header>
+
+  <nav class="UnderlineNav" id="module-nav" aria-label="Moduli"></nav>
+
+  <main class="container" id="app">
+    <div class="blankslate"><p>Caricamento…</p></div>
+  </main>
+
+  <div id="flash-area" class="flash-area" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

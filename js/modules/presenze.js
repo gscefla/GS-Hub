@@ -1,0 +1,393 @@
+// Modulo Presenze: ore lavorate giorno per giorno.
+// Dati: users/{uid}/presenze/{YYYY-MM-DD} = { data, ore, tipo, note, aggiornato }
+
+import { h, esc, flash, icons } from "../core/ui.js";
+
+const COLLEZIONE = "presenze";
+const ORE_STANDARD = 8; // ore previste per un giorno feriale
+
+export const TIPI = {
+  lavoro:   { label: "Ufficio",       cls: "Label--success" },
+  smart:    { label: "Smart working", cls: "Label--accent" },
+  trasferta:{ label: "Trasferta",     cls: "Label--accent" },
+  permesso: { label: "Permesso",      cls: "Label--attention" },
+  ferie:    { label: "Ferie",         cls: "Label--done" },
+  malattia: { label: "Malattia",      cls: "Label--danger" },
+  festivo:  { label: "Festivo",       cls: "Label--secondary" },
+};
+const TIPI_LAVORATIVI = ["lavoro", "smart", "trasferta", "permesso"];
+const TIPI_ASSENZA = ["ferie", "malattia", "festivo"];
+
+const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+const GIORNI = ["dom","lun","mar","mer","gio","ven","sab"];
+
+/* ---------- Date ---------- */
+const pad = (n) => String(n).padStart(2, "0");
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const oggiIso = () => iso(new Date());
+const giorniNelMese = (y, m) => new Date(y, m + 1, 0).getDate();
+
+function pasqua(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const hh = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - hh - k) % 7, m = Math.floor((a + 11 * hh + 22 * l) / 451);
+  const mese = Math.floor((hh + l - 7 * m + 114) / 31), giorno = ((hh + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, mese - 1, giorno);
+}
+
+const festivitaCache = {};
+function festivita(y) {
+  if (festivitaCache[y]) return festivitaCache[y];
+  const f = {
+    [`${y}-01-01`]: "Capodanno", [`${y}-01-06`]: "Epifania", [`${y}-04-25`]: "Liberazione",
+    [`${y}-05-01`]: "Festa del lavoro", [`${y}-06-02`]: "Festa della Repubblica",
+    [`${y}-08-15`]: "Ferragosto", [`${y}-11-01`]: "Ognissanti", [`${y}-12-08`]: "Immacolata",
+    [`${y}-12-25`]: "Natale", [`${y}-12-26`]: "Santo Stefano",
+  };
+  const p = pasqua(y);
+  f[iso(p)] = "Pasqua";
+  const lun = new Date(p); lun.setDate(p.getDate() + 1);
+  f[iso(lun)] = "Lunedì dell'Angelo";
+  return (festivitaCache[y] = f);
+}
+
+const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6;
+
+/* ---------- Ore ---------- */
+// Accetta "7", "7,5", "7.5", "7:30"
+function parseOre(s) {
+  s = String(s || "").trim();
+  if (!s) return null;
+  const hm = s.match(/^(\d{1,2}):(\d{1,2})$/);
+  const n = hm ? Number(hm[1]) + Number(hm[2]) / 60 : Number(s.replace(",", "."));
+  if (!Number.isFinite(n) || n < 0 || n > 24) return NaN;
+  return Math.round(n * 100) / 100;
+}
+const fmtOre = (n) => (n == null || n === "" ? "" : Number(n).toLocaleString("it-IT", { maximumFractionDigits: 2 }));
+const fmtSaldo = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + fmtOre(Math.abs(n));
+
+/* ---------- Calcoli ---------- */
+function statistiche(records, daIso, aIso, limiteOggi = true) {
+  const oggi = oggiIso();
+  // Le ore previste si contano solo dal primo giorno registrato (inizio uso dell'app)
+  const inizio = Object.keys(records).sort()[0] || oggi;
+  let ore = 0, giorni = 0, ferie = 0, malattia = 0, previste = 0;
+  const d = new Date(daIso + "T00:00:00"), fine = new Date(aIso + "T00:00:00");
+  for (; d <= fine; d.setDate(d.getDate() + 1)) {
+    const k = iso(d);
+    const r = records[k];
+    if (r) {
+      ore += Number(r.ore) || 0;
+      if ((Number(r.ore) || 0) > 0 && (!r.tipo || TIPI_LAVORATIVI.includes(r.tipo))) giorni++;
+      if (r.tipo === "ferie") ferie++;
+      if (r.tipo === "malattia") malattia++;
+    }
+    const feriale = !isWeekend(d) && !festivita(d.getFullYear())[k] && !(r && TIPI_ASSENZA.includes(r.tipo));
+    if (feriale && k >= inizio && (!limiteOggi || k <= oggi)) previste += ORE_STANDARD;
+  }
+  return { ore, giorni, ferie, malattia, previste, saldo: ore - previste, media: giorni ? ore / giorni : 0 };
+}
+
+function livello(r) {
+  const o = Number(r?.ore) || 0;
+  if (!o) return 0;
+  if (o < 4) return 1;
+  if (o < ORE_STANDARD) return 2;
+  if (o <= ORE_STANDARD) return 3;
+  return 4;
+}
+
+/* ---------- Modulo ---------- */
+export default {
+  id: "presenze",
+  title: "Presenze",
+  icon: icons.calendar,
+
+  async render(root, { store, user }) {
+    const now = new Date();
+    const state = { anno: now.getFullYear(), mese: now.getMonth(), records: {}, annoCaricato: null };
+
+    root.appendChild(h(`
+      <div class="layout">
+        <aside class="stack" id="side"></aside>
+        <section class="stack">
+          <div class="Box">
+            <div class="Box-header">
+              <span class="Box-title" id="hm-title"></span>
+              <span class="spacer"></span>
+              <div class="BtnGroup">
+                <button class="btn btn-sm btn-icon" data-anno="-1" aria-label="Anno precedente">${icons.chevronLeft}</button>
+                <button class="btn btn-sm btn-icon" data-anno="1" aria-label="Anno successivo">${icons.chevronRight}</button>
+              </div>
+            </div>
+            <div class="Box-body">
+              <div class="heatmap-wrap" id="heatmap"></div>
+            </div>
+          </div>
+
+          <div class="Box">
+            <div class="Box-header">
+              <div class="BtnGroup">
+                <button class="btn btn-sm btn-icon" data-mese="-1" aria-label="Mese precedente">${icons.chevronLeft}</button>
+                <button class="btn btn-sm btn-icon" data-mese="1" aria-label="Mese successivo">${icons.chevronRight}</button>
+              </div>
+              <span class="Box-title" id="mese-title" style="text-transform:capitalize"></span>
+              <button class="btn btn-sm btn-invisible" id="vai-oggi">Oggi</button>
+              <span class="spacer"></span>
+              <span class="text-small text-muted" id="stato-salvataggio"></span>
+              <button class="btn btn-sm" id="export">${icons.download}<span>CSV</span></button>
+            </div>
+            <div class="stats" id="stats-mese"></div>
+            <table class="table">
+              <thead><tr><th colspan="2">Giorno</th><th>Ore</th><th>Tipo</th><th class="col-note">Note</th></tr></thead>
+              <tbody id="righe"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>`));
+
+    const $ = (s) => root.querySelector(s);
+    const statoEl = $("#stato-salvataggio");
+
+    async function caricaAnno(anno) {
+      if (state.annoCaricato === anno) return;
+      const lista = await store.listRange(COLLEZIONE, "data", `${anno}-01-01`, `${anno}-12-31`);
+      state.records = Object.fromEntries(lista.map((r) => [r.data, r]));
+      state.annoCaricato = anno;
+    }
+
+    /* --- Sidebar --- */
+    function renderSide() {
+      const s = statistiche(state.records, `${state.anno}-01-01`, `${state.anno}-12-31`);
+      const oggi = oggiIso();
+      const rOggi = state.records[oggi] || {};
+      const iniziali = (user.name || "?").split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+      const avatar = user.photo
+        ? `<img class="avatar-lg" src="${esc(user.photo)}" alt="" referrerpolicy="no-referrer">`
+        : `<div class="avatar-lg" style="display:flex;align-items:center;justify-content:center;font-size:64px;color:var(--fg-muted);background:var(--canvas-subtle)">${esc(iniziali)}</div>`;
+      $("#side").innerHTML = `
+        <div>${avatar}</div>
+        <div>
+          <div class="profile-name">${esc(user.name || "")}</div>
+          <div class="profile-sub">${esc(user.email || "")}</div>
+        </div>
+        <div class="Box">
+          <div class="Box-header"><span class="Box-title">${icons.clock} Oggi</span>
+            <span class="text-muted text-small">${new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}</span></div>
+          <form class="Box-body" id="form-oggi">
+            <div class="form-group">
+              <label for="ore-oggi">Ore lavorate</label>
+              <input class="form-control" id="ore-oggi" inputmode="decimal" placeholder="es. 8 oppure 7:30" value="${esc(fmtOre(rOggi.ore))}">
+            </div>
+            <div class="form-group">
+              <label for="tipo-oggi">Tipo</label>
+              <select class="form-control" id="tipo-oggi">${opzioniTipo(rOggi.tipo || "lavoro")}</select>
+            </div>
+            <button class="btn btn-primary" type="submit" style="width:100%">Salva</button>
+          </form>
+        </div>
+        <div>
+          <h3 style="font-size:16px;margin-bottom:8px">Riepilogo ${state.anno}</h3>
+          <ul class="side-list">
+            <li><span class="text-muted">Ore lavorate</span><strong>${fmtOre(s.ore)}</strong></li>
+            <li><span class="text-muted">Giorni lavorati</span><strong>${s.giorni}</strong></li>
+            <li><span class="text-muted">Media ore/giorno</span><strong>${fmtOre(s.media.toFixed(2))}</strong></li>
+            <li><span class="text-muted">Saldo ore</span><strong>${fmtSaldo(s.saldo)}</strong></li>
+            <li><span class="text-muted">Giorni di ferie</span><strong>${s.ferie}</strong></li>
+            <li><span class="text-muted">Giorni di malattia</span><strong>${s.malattia}</strong></li>
+          </ul>
+        </div>`;
+      $("#form-oggi").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const ore = parseOre($("#ore-oggi").value);
+        if (Number.isNaN(ore)) return flash("Ore non valide: usa un numero tra 0 e 24 (es. 7,5 o 7:30).", "error");
+        const prec = state.records[oggi] || {};
+        await salva(oggi, { ore, tipo: $("#tipo-oggi").value, note: prec.note || "" });
+        flash("Presenza di oggi salvata.", "success");
+        renderAll();
+      });
+    }
+
+    function opzioniTipo(sel) {
+      return `<option value="">—</option>` + Object.entries(TIPI)
+        .map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${v.label}</option>`).join("");
+    }
+
+    /* --- Heatmap stile GitHub --- */
+    function renderHeatmap() {
+      const anno = state.anno;
+      const fest = festivita(anno);
+      const s = statistiche(state.records, `${anno}-01-01`, `${anno}-12-31`);
+      $("#hm-title").textContent = `${fmtOre(s.ore)} ore lavorate nel ${anno}`;
+      const inizio = new Date(anno, 0, 1);
+      const offset = (inizio.getDay() + 6) % 7; // lunedì = 0
+      const primo = new Date(anno, 0, 1 - offset);
+      const settimane = Math.ceil((offset + (new Date(anno, 11, 31) - inizio) / 864e5 + 1) / 7);
+
+      // Etichette mesi
+      let mesiRow = '<tr><td class="hm-label"></td>';
+      for (let w = 0; w < settimane; w++) {
+        let label = "";
+        for (let g = 0; g < 7; g++) {
+          const d = new Date(primo); d.setDate(primo.getDate() + w * 7 + g);
+          if (d.getFullYear() === anno && d.getDate() === 1) label = MESI[d.getMonth()].slice(0, 3);
+        }
+        mesiRow += `<td class="hm-label hm-month"><span>${label}</span></td>`;
+      }
+      mesiRow += "</tr>";
+
+      let righe = "";
+      const etichette = ["lun", "", "mer", "", "ven", "", ""];
+      for (let g = 0; g < 7; g++) {
+        righe += `<tr><td class="hm-label">${etichette[g]}</td>`;
+        for (let w = 0; w < settimane; w++) {
+          const d = new Date(primo); d.setDate(primo.getDate() + w * 7 + g);
+          if (d.getFullYear() !== anno) { righe += '<td class="empty"></td>'; continue; }
+          const k = iso(d), r = state.records[k];
+          const tipo = r?.tipo;
+          const cls = tipo === "ferie" ? "ferie" : tipo === "malattia" ? "malattia" : "";
+          const testo = `${d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" })}: ` +
+            (r ? `${fmtOre(r.ore) || 0} ore${tipo ? " · " + TIPI[tipo]?.label : ""}` : fest[k] || "nessun dato");
+          righe += `<td class="clickable ${cls}" data-l="${livello(r)}" data-giorno="${k}" title="${esc(testo)}"></td>`;
+        }
+        righe += "</tr>";
+      }
+      $("#heatmap").innerHTML = `<table class="heatmap"><thead>${mesiRow}</thead><tbody>${righe}</tbody></table>
+        <div class="heatmap-legend">Meno
+          <span class="sq" style="background:var(--heat-0)"></span><span class="sq" style="background:var(--heat-1)"></span>
+          <span class="sq" style="background:var(--heat-2)"></span><span class="sq" style="background:var(--heat-3)"></span>
+          <span class="sq" style="background:var(--heat-4)"></span> Più
+          &nbsp;·&nbsp;<span class="sq" style="background:var(--done-fg);opacity:.6"></span> Ferie
+          <span class="sq" style="background:var(--danger-fg);opacity:.5"></span> Malattia
+        </div>`;
+    }
+
+    /* --- Tabella del mese --- */
+    function renderMese() {
+      const { anno, mese } = state;
+      $("#mese-title").textContent = `${MESI[mese]} ${anno}`;
+      const n = giorniNelMese(anno, mese);
+      const fest = festivita(anno);
+      const oggi = oggiIso();
+      renderStatsMese();
+
+      let html = "";
+      for (let g = 1; g <= n; g++) {
+        const d = new Date(anno, mese, g);
+        const k = iso(d), r = state.records[k] || {};
+        const we = isWeekend(d), fe = fest[k];
+        html += `<tr data-giorno="${k}" class="${we || fe ? "is-weekend" : ""} ${k === oggi ? "is-today" : ""}">
+          <td class="day-num">${g}</td>
+          <td style="width:90px">${GIORNI[d.getDay()]}${fe ? ` <span class="Label Label--secondary" title="${esc(fe)}">festa</span>` : ""}</td>
+          <td class="col-ore"><input class="form-control form-control-sm" name="ore" inputmode="decimal" value="${esc(fmtOre(r.ore))}" placeholder="${we || fe ? "" : "0"}" aria-label="Ore del ${g}"></td>
+          <td class="col-tipo"><select class="form-control form-control-sm" name="tipo" aria-label="Tipo del ${g}">${opzioniTipo(r.tipo || "")}</select></td>
+          <td class="col-note"><input class="form-control form-control-sm" name="note" value="${esc(r.note)}" aria-label="Note del ${g}"></td>
+        </tr>`;
+      }
+      $("#righe").innerHTML = html;
+    }
+
+    function renderStatsMese() {
+      const { anno, mese } = state;
+      const n = giorniNelMese(anno, mese);
+      const s = statistiche(state.records, `${anno}-${pad(mese + 1)}-01`, `${anno}-${pad(mese + 1)}-${pad(n)}`);
+      $("#stats-mese").innerHTML = `
+        <div class="stat"><div class="stat-value">${fmtOre(s.ore)}</div><div class="stat-label">Ore lavorate</div></div>
+        <div class="stat"><div class="stat-value">${s.giorni}</div><div class="stat-label">Giorni lavorati</div></div>
+        <div class="stat"><div class="stat-value">${fmtOre(s.media.toFixed(2))}</div><div class="stat-label">Media ore/giorno</div></div>
+        <div class="stat"><div class="stat-value">${fmtOre(s.previste)}</div><div class="stat-label">Ore previste (${ORE_STANDARD}h/giorno)</div></div>
+        <div class="stat"><div class="stat-value" style="color:${s.saldo < 0 ? "var(--danger-fg)" : "var(--success-fg)"}">${fmtSaldo(s.saldo)}</div><div class="stat-label">Saldo</div></div>`;
+    }
+
+    function renderAll() { renderSide(); renderHeatmap(); renderMese(); }
+
+    /* --- Salvataggio --- */
+    async function salva(giorno, { ore, tipo, note }) {
+      const vuoto = (ore == null || ore === 0) && !tipo && !note;
+      statoEl.textContent = "Salvataggio…";
+      try {
+        if (vuoto) {
+          await store.remove(COLLEZIONE, giorno);
+          delete state.records[giorno];
+        } else {
+          const rec = { data: giorno, ore: ore ?? 0, tipo: tipo || "", note: note || "" };
+          await store.set(COLLEZIONE, giorno, rec);
+          state.records[giorno] = rec;
+        }
+        statoEl.textContent = "Salvato";
+      } catch (e) {
+        console.error(e);
+        statoEl.textContent = "";
+        flash("Errore di salvataggio: " + (e.code || e.message), "error", 6000);
+        throw e;
+      }
+    }
+
+    $("#righe").addEventListener("change", async (e) => {
+      const tr = e.target.closest("tr[data-giorno]");
+      if (!tr) return;
+      const giorno = tr.dataset.giorno;
+      const oreInput = tr.querySelector('[name="ore"]');
+      const tipoSel = tr.querySelector('[name="tipo"]');
+      const ore = parseOre(oreInput.value);
+      if (Number.isNaN(ore)) { flash("Ore non valide: usa un numero tra 0 e 24 (es. 7,5 o 7:30).", "error"); oreInput.focus(); return; }
+      // Se inserisco ore senza tipo, il tipo predefinito è "Ufficio"
+      if (e.target === oreInput && ore > 0 && !tipoSel.value) tipoSel.value = "lavoro";
+      try {
+        await salva(giorno, { ore, tipo: tipoSel.value, note: tr.querySelector('[name="note"]').value.trim() });
+        oreInput.value = fmtOre(state.records[giorno]?.ore || null) || "";
+        renderSide(); renderHeatmap(); renderStatsMese();
+      } catch { /* già segnalato */ }
+    });
+
+    /* --- Navigazione --- */
+    async function vaiA(anno, mese, giornoDaEvidenziare) {
+      state.anno = anno; state.mese = mese;
+      await caricaAnno(anno);
+      renderAll();
+      if (giornoDaEvidenziare) {
+        const tr = root.querySelector(`tr[data-giorno="${giornoDaEvidenziare}"]`);
+        tr?.scrollIntoView({ block: "center", behavior: "smooth" });
+        tr?.querySelector('[name="ore"]')?.focus();
+      }
+    }
+
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (b?.dataset.mese) {
+        const d = new Date(state.anno, state.mese + Number(b.dataset.mese), 1);
+        vaiA(d.getFullYear(), d.getMonth());
+      } else if (b?.dataset.anno) {
+        vaiA(state.anno + Number(b.dataset.anno), state.mese);
+      } else if (b?.id === "vai-oggi") {
+        const t = new Date(); vaiA(t.getFullYear(), t.getMonth(), oggiIso());
+      } else if (b?.id === "export") {
+        esportaCsv();
+      }
+      const cella = e.target.closest(".heatmap td[data-giorno]");
+      if (cella) {
+        const [y, m] = cella.dataset.giorno.split("-").map(Number);
+        vaiA(y, m - 1, cella.dataset.giorno);
+      }
+    });
+
+    function esportaCsv() {
+      const { anno, mese } = state;
+      const n = giorniNelMese(anno, mese);
+      const righe = [["Data", "Giorno", "Ore", "Tipo", "Note"]];
+      for (let g = 1; g <= n; g++) {
+        const d = new Date(anno, mese, g), k = iso(d), r = state.records[k] || {};
+        righe.push([k, GIORNI[d.getDay()], fmtOre(r.ore), r.tipo ? TIPI[r.tipo]?.label : "", r.note || ""]);
+      }
+      const csv = "﻿" + righe.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      a.download = `presenze-${anno}-${pad(mese + 1)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    await vaiA(state.anno, state.mese);
+  },
+};

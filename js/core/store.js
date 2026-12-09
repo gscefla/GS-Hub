@@ -1,0 +1,97 @@
+// Livello dati comune a tutti i moduli.
+// Ogni modulo usa una "collezione" (es. "presenze") e documenti con un id.
+// Su Firebase i dati stanno in: users/{uid}/{collezione}/{id}
+// In modalità locale stanno in localStorage con la stessa struttura.
+
+import { firebaseConfig } from "../firebase-config.js";
+
+const FIREBASE_VERSION = "13.4.0";
+const CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
+
+export async function createStore() {
+  return firebaseConfig ? createFirebaseStore(firebaseConfig) : createLocalStore();
+}
+
+/* ---------- Firebase ---------- */
+async function createFirebaseStore(config) {
+  const [{ initializeApp }, authMod, fs] = await Promise.all([
+    import(`${CDN}/firebase-app.js`),
+    import(`${CDN}/firebase-auth.js`),
+    import(`${CDN}/firebase-firestore.js`),
+  ]);
+  const app = initializeApp(config);
+  const auth = authMod.getAuth(app);
+  const db = fs.initializeFirestore(app, {
+    localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }),
+  });
+  let user = null;
+
+  const col = (name) => fs.collection(db, "users", user.uid, name);
+
+  return {
+    mode: "firebase",
+    get user() { return user; },
+    onAuth(cb) {
+      return authMod.onAuthStateChanged(auth, (u) => {
+        user = u ? { uid: u.uid, name: u.displayName, email: u.email, photo: u.photoURL } : null;
+        cb(user);
+      });
+    },
+    async signIn() {
+      const provider = new authMod.GoogleAuthProvider();
+      await authMod.signInWithPopup(auth, provider);
+    },
+    signOut: () => authMod.signOut(auth),
+
+    /** Documenti con campo `field` tra from e to (inclusi). */
+    async listRange(name, field, from, to) {
+      const q = fs.query(col(name), fs.where(field, ">=", from), fs.where(field, "<=", to));
+      const snap = await fs.getDocs(q);
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    },
+    async list(name) {
+      const snap = await fs.getDocs(col(name));
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    },
+    async set(name, id, data) {
+      await fs.setDoc(fs.doc(col(name), id), { ...data, aggiornato: fs.serverTimestamp() });
+    },
+    async remove(name, id) {
+      await fs.deleteDoc(fs.doc(col(name), id));
+    },
+  };
+}
+
+/* ---------- Locale (localStorage) ---------- */
+function createLocalStore() {
+  const KEY = "gestionale:local";
+  const read = () => JSON.parse(localStorage.getItem(KEY) || "{}");
+  const write = (d) => localStorage.setItem(KEY, JSON.stringify(d));
+  const user = { uid: "locale", name: "Utente locale", email: "", photo: "" };
+
+  return {
+    mode: "local",
+    user,
+    onAuth(cb) { setTimeout(() => cb(user), 0); return () => {}; },
+    async signIn() {},
+    async signOut() {},
+    async listRange(name, field, from, to) {
+      return (await this.list(name)).filter((d) => d[field] >= from && d[field] <= to);
+    },
+    async list(name) {
+      const c = read()[name] || {};
+      return Object.entries(c).map(([id, v]) => ({ id, ...v }));
+    },
+    async set(name, id, data) {
+      const all = read();
+      all[name] = all[name] || {};
+      all[name][id] = { ...data, aggiornato: new Date().toISOString() };
+      write(all);
+    },
+    async remove(name, id) {
+      const all = read();
+      if (all[name]) delete all[name][id];
+      write(all);
+    },
+  };
+}
