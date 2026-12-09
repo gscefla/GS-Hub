@@ -463,3 +463,15 @@ a.avatar:hover .monogramma, a.avatar-lg:hover .monogramma { filter: brightness(1
 @media (hover: none) {
   .todo-del, .todo-edit-btn { visibility: visible; }
 }
+
+/* Campi data: su iOS hanno larghezza e altezza native */
+input[type=date].form-control { min-width: 0; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; text-align: left; }
+input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.campo-data { position: relative; display: block; min-width: 0; margin: 0; font-weight: 400; }
+.campo-data input { width: 100%; }
+.campo-data-ph { display: none; position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--fg-muted); pointer-events: none; }
+@media (hover: none) {
+  .campo-data.is-vuoto .campo-data-ph { display: block; }
+  .campo-data.is-vuoto input:not(:focus)::-webkit-datetime-edit, .campo-data.is-vuoto input:not(:focus)::-webkit-date-and-time-value { color: transparent; }
+}
+@media (max-width: 700px) { .campo-data-ph { font-size: 16px; } }

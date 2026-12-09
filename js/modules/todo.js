@@ -36,7 +36,7 @@ export default {
           <div class="Box-body todo-new-row">
             <input class="form-control" name="titolo" placeholder="Nuova attività…" autocomplete="off" required>
             <input class="form-control" name="commessa" list="elenco-commesse-todo" placeholder="Commessa" autocomplete="off">
-            <input class="form-control" name="scadenza" type="date" title="Scadenza (facoltativa)">
+            <label class="campo-data is-vuoto"><span class="campo-data-ph" aria-hidden="true">Scadenza</span><input class="form-control" name="scadenza" type="date" title="Scadenza (facoltativa)" aria-label="Scadenza"></label>
             <button class="btn btn-primary" type="submit">Aggiungi</button>
           </div>
         </form>
@@ -142,11 +142,17 @@ export default {
       }
     }
 
+    // Segnaposto "Scadenza" per il campo data vuoto (iOS non ne mostra uno)
+    const campoScad = $("#todo-form [name=scadenza]");
+    const segnaDataVuota = () => campoScad.closest(".campo-data").classList.toggle("is-vuoto", !campoScad.value);
+    campoScad.addEventListener("input", segnaDataVuota);
+    campoScad.addEventListener("change", segnaDataVuota);
+
     $("#todo-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const f = e.target;
       if (await aggiungi({ titolo: f.titolo.value, commessa: f.commessa.value, scadenza: f.scadenza.value })) {
-        f.titolo.value = ""; f.scadenza.value = "";
+        f.titolo.value = ""; f.scadenza.value = ""; segnaDataVuota();
         f.titolo.focus();
       }
     });
