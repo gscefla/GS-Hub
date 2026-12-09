@@ -486,3 +486,7 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 /* Profilo: uscita in fondo alla pagina */
 .profilo-esci { max-width: 720px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 32px; padding: 16px; border: 1px solid var(--border-default); border-radius: var(--radius); }
 .profilo-esci .btn svg { vertical-align: text-bottom; }
+/* Web app dalla Home (iOS 26): il bordo alto viene sfumato dal sistema, quindi abbassiamo il contenuto dell'intestazione */
+@media (display-mode: standalone) {
+  .AppHeader { padding-top: calc(env(safe-area-inset-top) + 36px); }
+}
