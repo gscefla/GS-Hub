@@ -100,22 +100,18 @@ export default {
               <button class="btn btn-sm btn-invisible btn-icon todo-del" title="Elimina" aria-label="Elimina">${ic.trash}</button>
             </div>`;
           }).join("")}
+          ${state.filtro === "aperte" ? `<form class="todo-row todo-inline" data-commessa="${esc(nome === SENZA ? "" : nome)}">
+            <span class="todo-plus" aria-hidden="true">+</span>
+            <input class="todo-inline-input" name="titolo" placeholder="Aggiungi un'attività a ${esc(nome)}…" autocomplete="off">
+            <input class="todo-inline-date" name="scadenza" type="date" title="Scadenza (facoltativa)">
+          </form>` : ""}
         </div>`;
       }).join("");
     }
 
-    $("#todo-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const f = e.target;
-      const t = {
-        id: nuovoId(),
-        titolo: f.titolo.value.trim(),
-        commessa: f.commessa.value.trim(),
-        scadenza: f.scadenza.value || "",
-        fatto: false,
-        creato: Date.now(),
-      };
-      if (!t.titolo) return;
+    async function aggiungi({ titolo, commessa, scadenza }) {
+      const t = { id: nuovoId(), titolo: titolo.trim(), commessa: (commessa || "").trim(), scadenza: scadenza || "", fatto: false, creato: Date.now() };
+      if (!t.titolo) return false;
       try {
         const { id, ...dati } = t;
         await store.set(COLLEZIONE, id, dati);
@@ -126,12 +122,35 @@ export default {
           renderCommesse();
         }
         registraCommessa(store, t.commessa);
-        f.titolo.value = ""; f.scadenza.value = "";
-        f.titolo.focus();
         state.filtro = "aperte";
         render();
+        return true;
       } catch (err) {
         flash("Errore di salvataggio: " + (err.code || err.message), "error", 6000);
+        return false;
+      }
+    }
+
+    $("#todo-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      if (await aggiungi({ titolo: f.titolo.value, commessa: f.commessa.value, scadenza: f.scadenza.value })) {
+        f.titolo.value = ""; f.scadenza.value = "";
+        f.titolo.focus();
+      }
+    });
+
+    // Riga "+ Aggiungi" dentro ogni gruppo: Invio salva nella commessa del gruppo
+    root.addEventListener("submit", (e) => { if (e.target.closest(".todo-inline")) e.preventDefault(); });
+    root.addEventListener("keydown", async (e) => {
+      const f = e.target.closest(".todo-inline");
+      if (!f || e.key !== "Enter") return;
+      e.preventDefault();
+      const commessa = f.dataset.commessa;
+      if (await aggiungi({ titolo: f.titolo.value, commessa, scadenza: f.scadenza.value })) {
+        // rimetti il cursore nella riga vuota dello stesso gruppo
+        const nuovo = [...root.querySelectorAll(".todo-inline")].find((x) => x.dataset.commessa === commessa);
+        nuovo?.querySelector(".todo-inline-input").focus();
       }
     });
 

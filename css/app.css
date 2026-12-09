@@ -338,3 +338,10 @@ a.avatar:hover .monogramma, a.avatar-lg:hover .monogramma { filter: brightness(1
 .todo-del { color: var(--fg-muted); visibility: hidden; }
 .todo-row:hover .todo-del, .todo-del:focus { visibility: visible; }
 .todo-del:hover { color: var(--danger-fg); }
+.todo-inline { color: var(--fg-muted); }
+.todo-inline .todo-plus { width: 16px; text-align: center; font-size: 16px; font-weight: 600; flex: none; }
+.todo-inline-input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: var(--fg-default); padding: 2px 0; outline: none; }
+.todo-inline-input::placeholder { color: var(--fg-muted); }
+.todo-inline-date { border: 0; background: transparent; font: inherit; font-size: 12px; color: var(--fg-muted); visibility: hidden; color-scheme: light dark; }
+.todo-inline:focus-within .todo-inline-date { visibility: visible; }
+.todo-inline:focus-within { background: var(--row-hover); color: var(--fg-default); }
