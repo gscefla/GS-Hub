@@ -114,7 +114,7 @@ export default {
 
   async render(root, { store, user }) {
     const now = new Date();
-    const state = { anno: now.getFullYear(), mese: now.getMonth(), records: {}, annoCaricato: null };
+    const state = { anno: now.getFullYear(), mese: now.getMonth(), records: {}, annoCaricato: null, vista: localStorage.getItem("presenze:vista") || "anno" };
 
     root.appendChild(h(`
       <div class="layout">
@@ -124,9 +124,13 @@ export default {
             <div class="Box-header">
               <span class="Box-title" id="hm-title"></span>
               <span class="spacer"></span>
+              <div class="SegmentedControl" role="group" aria-label="Vista">
+                <button class="SegmentedControl-item" data-vista="anno">Anno</button>
+                <button class="SegmentedControl-item" data-vista="mese">Mese</button>
+              </div>
               <div class="BtnGroup">
-                <button class="btn btn-sm btn-icon" data-anno="-1" aria-label="Anno precedente">${icons.chevronLeft}</button>
-                <button class="btn btn-sm btn-icon" data-anno="1" aria-label="Anno successivo">${icons.chevronRight}</button>
+                <button class="btn btn-sm btn-icon" data-hm="-1" aria-label="Precedente">${icons.chevronLeft}</button>
+                <button class="btn btn-sm btn-icon" data-hm="1" aria-label="Successivo">${icons.chevronRight}</button>
               </div>
             </div>
             <div class="Box-body">
@@ -172,13 +176,15 @@ export default {
       const rOggi = state.records[oggi] || {};
       const iniziali = (user.name || "?").split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
       const avatar = user.photo
-        ? `<img class="avatar-lg" src="${esc(user.photo)}" alt="" referrerpolicy="no-referrer">`
-        : `<div class="avatar-lg" style="display:flex;align-items:center;justify-content:center;font-size:64px;color:var(--fg-muted);background:var(--canvas-subtle)">${esc(iniziali)}</div>`;
+        ? `<img class="avatar-lg" src="${esc(user.photo.replace(/=s\d+(-c)?$/, "=s160-c"))}" alt="" referrerpolicy="no-referrer">`
+        : `<div class="avatar-lg" style="display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--fg-muted);background:var(--canvas-subtle)">${esc(iniziali)}</div>`;
       $("#side").innerHTML = `
-        <div>${avatar}</div>
-        <div>
-          <div class="profile-name">${esc(user.name || "")}</div>
-          <div class="profile-sub">${esc(user.email || "")}</div>
+        <div class="profile">
+          ${avatar}
+          <div style="min-width:0">
+            <div class="profile-name">${esc(user.name || "")}</div>
+            <div class="profile-sub">${esc(user.email || "")}</div>
+          </div>
         </div>
         <div class="Box">
           <div class="Box-header"><span class="Box-title">${icons.clock} Oggi</span>
@@ -223,7 +229,28 @@ export default {
     }
 
     /* --- Heatmap stile GitHub --- */
+    function cella(d, fest, extra = "") {
+      const k = iso(d), r = state.records[k];
+      const tipo = r?.tipo;
+      const cls = tipo === "ferie" ? "ferie" : tipo === "malattia" ? "malattia" : "";
+      const testo = `${d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" })}: ` +
+        (r && !recordVuoto(r) ? `${fmtOre(r.ore) || 0} ore${tipo ? " · " + TIPI[tipo]?.label : ""}` : fest[k] || "nessun dato");
+      return `<div class="hm-cell ${cls}" data-l="${livello(r)}" data-giorno="${k}" title="${esc(testo)}">${extra}</div>`;
+    }
+
+    function legenda() {
+      return `<div class="heatmap-legend">Meno
+          <span class="sq" style="background:var(--heat-0)"></span><span class="sq" style="background:var(--heat-1)"></span>
+          <span class="sq" style="background:var(--heat-2)"></span><span class="sq" style="background:var(--heat-3)"></span>
+          <span class="sq" style="background:var(--heat-4)"></span> Più
+          &nbsp;·&nbsp;<span class="sq" style="background:var(--done-fg);opacity:.6"></span> Ferie
+          <span class="sq" style="background:var(--danger-fg);opacity:.5"></span> Malattia
+        </div>`;
+    }
+
     function renderHeatmap() {
+      root.querySelectorAll("[data-vista]").forEach((b) => b.setAttribute("aria-current", b.dataset.vista === state.vista ? "true" : "false"));
+      if (state.vista === "mese") return renderHeatmapMese();
       const anno = state.anno;
       const fest = festivita(anno);
       const s = statistiche(state.records, `${anno}-01-01`, `${anno}-12-31`);
@@ -231,44 +258,50 @@ export default {
       const inizio = new Date(anno, 0, 1);
       const offset = (inizio.getDay() + 6) % 7; // lunedì = 0
       const primo = new Date(anno, 0, 1 - offset);
-      const settimane = Math.ceil((offset + (new Date(anno, 11, 31) - inizio) / 864e5 + 1) / 7);
+      const settimane = Math.ceil((offset + Math.round((new Date(anno, 11, 31) - inizio) / 864e5) + 1) / 7);
 
-      // Etichette mesi
-      let mesiRow = '<tr><td class="hm-label"></td>';
+      let mesi = "";
       for (let w = 0; w < settimane; w++) {
         let label = "";
         for (let g = 0; g < 7; g++) {
-          const d = new Date(primo); d.setDate(primo.getDate() + w * 7 + g);
+          const d = new Date(anno, 0, 1 - offset + w * 7 + g);
           if (d.getFullYear() === anno && d.getDate() === 1) label = MESI[d.getMonth()].slice(0, 3);
         }
-        mesiRow += `<td class="hm-label hm-month"><span>${label}</span></td>`;
+        mesi += `<span>${label}</span>`;
       }
-      mesiRow += "</tr>";
-
-      let righe = "";
-      const etichette = ["lun", "", "mer", "", "ven", "", ""];
-      for (let g = 0; g < 7; g++) {
-        righe += `<tr><td class="hm-label">${etichette[g]}</td>`;
-        for (let w = 0; w < settimane; w++) {
-          const d = new Date(primo); d.setDate(primo.getDate() + w * 7 + g);
-          if (d.getFullYear() !== anno) { righe += '<td class="empty"></td>'; continue; }
-          const k = iso(d), r = state.records[k];
-          const tipo = r?.tipo;
-          const cls = tipo === "ferie" ? "ferie" : tipo === "malattia" ? "malattia" : "";
-          const testo = `${d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" })}: ` +
-            (r ? `${fmtOre(r.ore) || 0} ore${tipo ? " · " + TIPI[tipo]?.label : ""}` : fest[k] || "nessun dato");
-          righe += `<td class="clickable ${cls}" data-l="${livello(r)}" data-giorno="${k}" title="${esc(testo)}"></td>`;
+      let celle = "";
+      for (let w = 0; w < settimane; w++) {
+        for (let g = 0; g < 7; g++) {
+          const d = new Date(anno, 0, 1 - offset + w * 7 + g);
+          celle += d.getFullYear() !== anno ? '<div class="hm-cell empty"></div>' : cella(d, fest);
         }
-        righe += "</tr>";
       }
-      $("#heatmap").innerHTML = `<table class="heatmap"><thead>${mesiRow}</thead><tbody>${righe}</tbody></table>
-        <div class="heatmap-legend">Meno
-          <span class="sq" style="background:var(--heat-0)"></span><span class="sq" style="background:var(--heat-1)"></span>
-          <span class="sq" style="background:var(--heat-2)"></span><span class="sq" style="background:var(--heat-3)"></span>
-          <span class="sq" style="background:var(--heat-4)"></span> Più
-          &nbsp;·&nbsp;<span class="sq" style="background:var(--done-fg);opacity:.6"></span> Ferie
-          <span class="sq" style="background:var(--danger-fg);opacity:.5"></span> Malattia
-        </div>`;
+      void primo;
+      $("#heatmap").innerHTML = `
+        <div class="hm-year" style="--weeks:${settimane}">
+          <div class="hm-months">${mesi}</div>
+          <div class="hm-days"><span>lun</span><span></span><span>mer</span><span></span><span>ven</span><span></span><span></span></div>
+          <div class="hm-grid">${celle}</div>
+        </div>${legenda()}`;
+    }
+
+    function renderHeatmapMese() {
+      const { anno, mese } = state;
+      const fest = festivita(anno);
+      const n = giorniNelMese(anno, mese);
+      const s = statistiche(state.records, `${anno}-${pad(mese + 1)}-01`, `${anno}-${pad(mese + 1)}-${pad(n)}`);
+      $("#hm-title").textContent = `${fmtOre(s.ore)} ore lavorate a ${MESI[mese]} ${anno}`;
+      const offset = (new Date(anno, mese, 1).getDay() + 6) % 7;
+      let celle = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"].map((g) => `<span class="hm-dow">${g}</span>`).join("");
+      celle += '<div class="hm-cell empty"></div>'.repeat(offset);
+      const oggi = oggiIso();
+      for (let g = 1; g <= n; g++) {
+        const d = new Date(anno, mese, g);
+        const r = state.records[iso(d)];
+        const ore = r && Number(r.ore) > 0 ? `<small>${fmtOre(r.ore)}h</small>` : "";
+        celle += cella(d, fest, `<span class="hm-num ${iso(d) === oggi ? "is-today" : ""}">${g}</span>${ore}`);
+      }
+      $("#heatmap").innerHTML = `<div class="hm-month-grid">${celle}</div>${legenda()}`;
     }
 
     /* --- Tabella del mese --- */
@@ -366,17 +399,22 @@ export default {
       if (b?.dataset.mese) {
         const d = new Date(state.anno, state.mese + Number(b.dataset.mese), 1);
         vaiA(d.getFullYear(), d.getMonth());
-      } else if (b?.dataset.anno) {
-        vaiA(state.anno + Number(b.dataset.anno), state.mese);
+      } else if (b?.dataset.hm) {
+        if (state.vista === "anno") vaiA(state.anno + Number(b.dataset.hm), state.mese);
+        else { const d = new Date(state.anno, state.mese + Number(b.dataset.hm), 1); vaiA(d.getFullYear(), d.getMonth()); }
+      } else if (b?.dataset.vista) {
+        state.vista = b.dataset.vista;
+        localStorage.setItem("presenze:vista", state.vista);
+        renderHeatmap();
       } else if (b?.id === "vai-oggi") {
         const t = new Date(); vaiA(t.getFullYear(), t.getMonth(), oggiIso());
       } else if (b?.id === "export") {
         esportaCsv();
       }
-      const cella = e.target.closest(".heatmap td[data-giorno]");
-      if (cella) {
-        const [y, m] = cella.dataset.giorno.split("-").map(Number);
-        vaiA(y, m - 1, cella.dataset.giorno);
+      const c = e.target.closest(".hm-cell[data-giorno]");
+      if (c) {
+        const [y, m] = c.dataset.giorno.split("-").map(Number);
+        vaiA(y, m - 1, c.dataset.giorno);
       }
     });
 
