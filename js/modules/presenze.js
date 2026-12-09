@@ -2,7 +2,7 @@
 // Dati: users/{uid}/presenze/{YYYY-MM-DD} = { data, ore, tipo, commessa, note, aggiornato }
 // Elenco commesse usate: users/{uid}/commesse/{chiave} = { nome, ultimoUso }
 
-import { h, esc, flash, icons } from "../core/ui.js";
+import { h, esc, flash, icons, monogramma } from "../core/ui.js";
 
 const COLLEZIONE = "presenze";
 const COLL_COMMESSE = "commesse";
@@ -209,10 +209,7 @@ export default {
       const s = statistiche(state.records, `${state.anno}-01-01`, `${state.anno}-12-31`);
       const oggi = oggiIso();
       const rOggi = state.records[oggi] || {};
-      const iniziali = (user.name || "?").split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
-      const avatar = user.photo
-        ? `<img class="avatar-lg" src="${esc(user.photo.replace(/=s\d+(-c)?$/, "=s160-c"))}" alt="" referrerpolicy="no-referrer">`
-        : `<div class="avatar-lg" style="display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--fg-muted);background:var(--canvas-subtle)">${esc(iniziali)}</div>`;
+      const avatar = `<span class="avatar-lg">${monogramma(user.name, 64)}</span>`;
       $("#side").innerHTML = `
         <div class="profile">
           ${avatar}

@@ -3,7 +3,7 @@
 // { id, title, icon, render(container, ctx) } e aggiungilo all'elenco MODULES.
 
 import { createStore } from "./core/store.js";
-import { h, esc, flash, icons } from "./core/ui.js";
+import { h, esc, flash, icons, monogramma } from "./core/ui.js";
 import presenze from "./modules/presenze.js";
 
 const MODULES = [presenze];
@@ -24,9 +24,7 @@ function renderNav(current) {
 
 function renderUser(user) {
   if (!user) { userArea.innerHTML = ""; return; }
-  const avatar = user.photo
-    ? `<img class="avatar" src="${esc(user.photo)}" alt="" referrerpolicy="no-referrer">`
-    : "";
+  const avatar = `<span class="avatar" title="${esc(user.name || "")}">${monogramma(user.name, 30)}</span>`;
   userArea.innerHTML = `
     ${store.mode === "local" ? '<span class="Label Label--attention">Modalità locale</span>' : ""}
     ${avatar}

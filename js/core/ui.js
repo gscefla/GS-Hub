@@ -17,6 +17,28 @@ export function flash(msg, type = "info", ms = 3500) {
   setTimeout(() => el.remove(), ms);
 }
 
+// Monogramma esagonale dell'utente: iniziali di nome e cognome.
+export function iniziali(nome) {
+  const parti = String(nome || "").trim().split(/\s+/).filter(Boolean);
+  if (!parti.length) return "?";
+  const prima = parti[0][0], ultima = parti.length > 1 ? parti[parti.length - 1][0] : (parti[0][1] || "");
+  return (prima + ultima).toUpperCase();
+}
+
+let idMono = 0;
+export function monogramma(nome, size = 32) {
+  const id = `mono-${++idMono}`;
+  const testo = iniziali(nome);
+  const fs = testo.length > 1 ? 11.5 : 14;
+  return `<svg class="monogramma" width="${size}" height="${size}" viewBox="0 0 32 32" role="img" aria-label="${esc(nome || "Utente")}">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="var(--mono-1)"/><stop offset="1" stop-color="var(--mono-2)"/></linearGradient></defs>
+    <path d="M16 1.5 28.6 8.75v14.5L16 30.5 3.4 23.25V8.75Z" fill="url(#${id})" stroke="var(--mono-bordo)" stroke-width="1"/>
+    <text x="16" y="20.2" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
+      font-size="${fs}" font-weight="700" letter-spacing="-.2" fill="#fff">${esc(testo)}</text>
+  </svg>`;
+}
+
 // Icone Octicons (MIT, GitHub) usate nell'app.
 export const icons = {
   calendar: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M4.75 0a.75.75 0 0 1 .75.75V2h5V.75a.75.75 0 0 1 1.5 0V2h1.25c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 13.25 16H2.75A1.75 1.75 0 0 1 1 14.25V3.75C1 2.784 1.784 2 2.75 2H4V.75A.75.75 0 0 1 4.75 0ZM2.5 7.5v6.75c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25V7.5Zm10.75-4H2.75a.25.25 0 0 0-.25.25V6h11V3.75a.25.25 0 0 0-.25-.25Z"/></svg>',
