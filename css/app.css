@@ -475,3 +475,5 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   .campo-data.is-vuoto input:not(:focus)::-webkit-datetime-edit, .campo-data.is-vuoto input:not(:focus)::-webkit-date-and-time-value { color: transparent; }
 }
 @media (max-width: 700px) { .campo-data-ph { font-size: 16px; } }
+.table td.col-giorno { white-space: nowrap; }
+.table td.col-giorno .Label { margin-left: 4px; vertical-align: 1px; }
