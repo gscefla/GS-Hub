@@ -17,7 +17,7 @@ export function flash(msg, type = "info", ms = 3500) {
   setTimeout(() => el.remove(), ms);
 }
 
-// Monogramma esagonale dell'utente: iniziali di nome e cognome.
+// Monogramma circolare dell'utente: iniziali di nome e cognome.
 export function iniziali(nome) {
   const parti = String(nome || "").trim().split(/\s+/).filter(Boolean);
   if (!parti.length) return "?";
@@ -29,12 +29,12 @@ let idMono = 0;
 export function monogramma(nome, size = 32) {
   const id = `mono-${++idMono}`;
   const testo = iniziali(nome);
-  const fs = testo.length > 1 ? 11.5 : 14;
+  const fs = testo.length > 1 ? 12.5 : 15;
   return `<svg class="monogramma" width="${size}" height="${size}" viewBox="0 0 32 32" role="img" aria-label="${esc(nome || "Utente")}">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="var(--mono-1)"/><stop offset="1" stop-color="var(--mono-2)"/></linearGradient></defs>
-    <path d="M16 1.5 28.6 8.75v14.5L16 30.5 3.4 23.25V8.75Z" fill="url(#${id})" stroke="var(--mono-bordo)" stroke-width="1"/>
-    <text x="16" y="20.2" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
+    <circle cx="16" cy="16" r="16" fill="url(#${id})"/>
+    <text x="16" y="${testo.length > 1 ? 20.4 : 21.2}" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
       font-size="${fs}" font-weight="700" letter-spacing="-.2" fill="#fff">${esc(testo)}</text>
   </svg>`;
 }
