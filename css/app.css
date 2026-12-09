@@ -486,3 +486,59 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .AppFooter a { color: var(--fg-muted); }
 .AppFooter a:hover { color: var(--accent-fg); }
 @media (max-width: 700px) { .AppFooter { margin: 0 12px; padding: 16px 0 calc(24px + env(safe-area-inset-bottom)); } }
+
+/* Dashboard */
+.dash { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.dash-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.dash-title { font-size: 24px; font-weight: 600; margin: 0 0 2px; }
+.dash-azioni { display: flex; gap: 8px; flex-wrap: wrap; }
+.dash-azioni .btn svg { fill: var(--fg-muted); }
+.dash-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.dash-card { padding: 14px 16px; }
+.dash-card-label { font-size: 12px; color: var(--fg-muted); font-weight: 600; }
+.dash-card-val { font-size: 28px; font-weight: 600; line-height: 1.2; margin-top: 4px; }
+.dash-card-sub { font-size: 12px; color: var(--fg-muted); }
+.dash-card.is-warn .dash-card-val, .dash-card.is-warn .dash-card-sub { color: var(--attention-fg); }
+.dash-card.is-neg .dash-card-val { color: var(--danger-fg); }
+.dash-card.is-pos .dash-card-val { color: var(--success-fg); }
+.dash-bar { height: 6px; border-radius: 3px; background: var(--heat-0); margin-top: 8px; overflow: hidden; }
+.dash-bar span { display: block; height: 100%; background: var(--success-emphasis, #2da44e); border-radius: 3px; }
+.dash-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.dash-oggi-form { display: grid; grid-template-columns: 110px 1fr 1fr auto; gap: 8px; }
+.dash-chips { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.dash-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.dash-day { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dash-day-val { font-size: 12px; font-weight: 600; height: 16px; }
+.dash-day-col { width: 100%; max-width: 34px; height: 90px; background: var(--heat-0); border-radius: 6px; display: flex; align-items: flex-end; overflow: hidden; }
+.dash-day-col span { display: block; width: 100%; background: var(--heat-3); border-radius: 6px; }
+.dash-day-col span.is-extra { background: var(--heat-4); }
+.dash-day-col span.is-assenza { background: color-mix(in srgb, var(--done-fg) 55%, transparent); }
+.dash-day-lbl { font-size: 12px; color: var(--fg-muted); text-align: center; line-height: 1.3; }
+.dash-day-lbl strong { color: var(--fg-default); }
+.dash-day.is-off .dash-day-col { opacity: .5; }
+.dash-day.is-today .dash-day-lbl strong { color: #fff; background: var(--accent-emphasis); border-radius: 10px; padding: 0 6px; }
+.dash-mancanti { display: flex; gap: 10px; align-items: flex-start; margin: 0; }
+.dash-mancanti svg { fill: var(--attention-fg); flex: none; margin-top: 2px; }
+.dash-comm { display: block; padding: 10px 16px; border-top: 1px solid var(--border-muted); color: inherit; }
+.dash-comm:hover { background: var(--row-hover); text-decoration: none; }
+.dash-comm-top { display: flex; align-items: center; gap: 8px; }
+.dash-comm-nome { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-comm .dash-bar { margin-top: 6px; height: 5px; }
+.dash-comm .dash-bar span { background: var(--accent-emphasis); }
+@media (max-width: 900px) { .dash-grid { grid-template-columns: 1fr; } .dash-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .dash { gap: 12px; }
+  .dash-title { font-size: 20px; }
+  .dash-head { align-items: stretch; flex-direction: column; gap: 10px; }
+  .dash-azioni .btn { flex: 1; justify-content: center; }
+  .dash-kpi { gap: 8px; }
+  .dash-card { padding: 10px 12px; }
+  .dash-card-val { font-size: 22px; }
+  .dash-oggi-form { grid-template-columns: 90px 1fr; }
+  .dash-oggi-form [name=commessa], .dash-oggi-form button[type=submit] { grid-column: 1 / -1; }
+  .dash-week { gap: 4px; }
+  .dash-day-col { height: 70px; }
+}
+.dash-todo-comm { font-size: 12px; color: var(--fg-muted); margin-left: 6px; }
+.dash-todo-comm::before { content: "· "; }
+@media (max-width: 700px) { .dash-todo-comm { display: block; margin-left: 0; } .dash-todo-comm::before { content: none; } }

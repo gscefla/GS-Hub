@@ -4,6 +4,7 @@
 
 import { createStore } from "./core/store.js";
 import { h, esc, flash, icons, monogramma } from "./core/ui.js";
+import dashboard from "./modules/dashboard.js";
 import presenze from "./modules/presenze.js";
 import profiloMod from "./modules/profilo.js";
 import todo from "./modules/todo.js";
@@ -15,7 +16,7 @@ const versioneEl = document.getElementById("versione");
 versioneEl.textContent = `v${VERSIONE}`;
 versioneEl.href = `https://github.com/gscefla/GS-Hub/releases/tag/v${VERSIONE}`;
 
-const MODULES = [presenze, todo, commesse, profiloMod];
+const MODULES = [dashboard, presenze, todo, commesse, profiloMod];
 
 const app = document.getElementById("app");
 const nav = document.getElementById("module-nav");

@@ -1,0 +1,260 @@
+// Dashboard: riepilogo di presenze, to-do e commesse, con azioni veloci.
+import { h, esc, flash, icons } from "../core/ui.js";
+import { nomeCompleto, oreStandard } from "../core/profilo.js";
+import { caricaCommesse, registraCommessa } from "../core/commesse.js";
+import {
+  TIPI, TIPI_LAVORATIVI, TIPI_ASSENZA, iso, oggiIso, festivita, settimanaIso, isWeekend,
+  parseOre, fmtOre, fmtSaldo, recordVuoto,
+} from "./presenze.js";
+
+const ic = {
+  home: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M6.906.664a1.749 1.749 0 0 1 2.187 0l5.25 4.2c.415.332.657.835.657 1.367v7.019A1.75 1.75 0 0 1 13.25 15h-3.5a.75.75 0 0 1-.75-.75V9H7v5.25a.75.75 0 0 1-.75.75h-3.5A1.75 1.75 0 0 1 1 13.25V6.23c0-.531.242-1.034.657-1.366l5.25-4.2Zm1.25 1.171a.25.25 0 0 0-.312 0l-5.25 4.2a.25.25 0 0 0-.094.196v7.019c0 .138.112.25.25.25H5.5V8.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v5.25h2.75a.25.25 0 0 0 .25-.25V6.23a.25.25 0 0 0-.094-.195Z"/></svg>',
+  plus: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>',
+  alert: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>',
+};
+
+const GIORNI = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const fmtData = (k) => new Date(k + "T00:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "short" });
+
+function saluto(d = new Date()) {
+  const o = d.getHours();
+  return o < 13 ? "Buongiorno" : o < 18 ? "Buon pomeriggio" : "Buonasera";
+}
+
+export default {
+  id: "dashboard",
+  title: "Dashboard",
+  icon: ic.home,
+
+  async render(root, { store, user, profilo }) {
+    const ORE = oreStandard(profilo);
+    const nome = (profilo?.nome || nomeCompleto(profilo, user).split(" ")[0] || "").trim();
+    const oggi = oggiIso();
+    const now = new Date();
+    const anno = now.getFullYear(), mese = now.getMonth();
+
+    // Lunedì della settimana corrente
+    const lun = new Date(now); lun.setHours(0, 0, 0, 0); lun.setDate(lun.getDate() - ((lun.getDay() + 6) % 7));
+    const da = iso(new Date(Math.min(lun, new Date(anno, mese, 1))));
+
+    let records = {}, todo = [], commesse = [];
+    try {
+      const [pres, td, cm] = await Promise.all([
+        store.listRange("presenze", "data", `${anno - 1}-12-01`, `${anno}-12-31`),
+        store.list("todo"),
+        caricaCommesse(store),
+      ]);
+      records = Object.fromEntries(pres.map((r) => [r.data, r]));
+      todo = td; commesse = cm;
+    } catch (e) {
+      console.error(e);
+      flash("Impossibile caricare i dati della dashboard.", "error");
+    }
+    const primoCompilato = Object.keys(records).filter((k) => !recordVuoto(records[k])).sort()[0];
+
+    // Ore e ore previste tra due date (fino a oggi compreso se compilato)
+    function conteggio(daIso, aIso) {
+      let ore = 0, previste = 0;
+      const d = new Date(daIso + "T00:00:00"), fine = new Date(aIso + "T00:00:00");
+      for (; d <= fine; d.setDate(d.getDate() + 1)) {
+        const k = iso(d), r = records[k];
+        if (r) ore += Number(r.ore) || 0;
+        const feriale = !isWeekend(d) && !festivita(d.getFullYear())[k] && !(r && TIPI_ASSENZA.includes(r.tipo));
+        const passato = k < oggi || (k === oggi && r && !recordVuoto(r));
+        if (feriale && primoCompilato && k >= primoCompilato && passato) previste += ORE;
+      }
+      return { ore, previste, saldo: ore - previste };
+    }
+
+    function giorniDaCompilare() {
+      const out = [];
+      const d = new Date(anno, mese, 1);
+      for (; iso(d) < oggi; d.setDate(d.getDate() + 1)) {
+        const k = iso(d);
+        if (isWeekend(d) || festivita(anno)[k] || !recordVuoto(records[k])) continue;
+        if (primoCompilato && k >= primoCompilato) out.push(k);
+      }
+      return out;
+    }
+
+    root.appendChild(h(`
+      <div class="dash">
+        <datalist id="dash-elenco-commesse">${commesse.map((c) => `<option value="${esc(c)}"></option>`).join("")}</datalist>
+        <div class="dash-head">
+          <div>
+            <h2 class="dash-title">${saluto()}${nome ? `, ${esc(nome)}` : ""}</h2>
+            <div class="text-muted" style="text-transform:capitalize">${now.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · W${settimanaIso(now)}</div>
+          </div>
+          <div class="dash-azioni">
+            <a class="btn" href="#/presenze">${icons.calendar}<span>Presenze</span></a>
+            <a class="btn" href="#/commesse?modo=nuova">${ic.plus}<span>Nuova commessa</span></a>
+          </div>
+        </div>
+        <div class="dash-kpi" id="dash-kpi"></div>
+        <div class="dash-grid">
+          <div class="stack">
+            <div class="Box dash-oggi" id="dash-oggi"></div>
+            <div class="Box" id="dash-settimana"></div>
+            <div id="dash-mancanti"></div>
+          </div>
+          <div class="stack">
+            <div class="Box" id="dash-todo"></div>
+            <div class="Box" id="dash-commesse"></div>
+          </div>
+        </div>
+      </div>`));
+    const $ = (s) => root.querySelector(s);
+
+    function renderKpi() {
+      const sett = conteggio(iso(lun), iso(new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + 6)));
+      const m = conteggio(`${anno}-${String(mese + 1).padStart(2, "0")}-01`, iso(new Date(anno, mese + 1, 0)));
+      const rOggi = records[oggi];
+      const oreOggi = Number(rOggi?.ore) || 0;
+      const kpi = [
+        { label: "Oggi", val: recordVuoto(rOggi) ? "—" : `${fmtOre(oreOggi)}h`, sub: recordVuoto(rOggi) ? "da registrare" : (TIPI[rOggi.tipo]?.label || ""), cls: recordVuoto(rOggi) ? "is-warn" : "" },
+        { label: `Settimana W${settimanaIso(now)}`, val: `${fmtOre(sett.ore)}h`, sub: `su ${fmtOre(sett.previste)}h previste`, bar: sett.previste ? Math.min(100, (sett.ore / sett.previste) * 100) : 0 },
+        { label: MESI[mese][0].toUpperCase() + MESI[mese].slice(1), val: `${fmtOre(m.ore)}h`, sub: `su ${fmtOre(m.previste)}h previste`, bar: m.previste ? Math.min(100, (m.ore / m.previste) * 100) : 0 },
+        { label: "Saldo del mese", val: fmtSaldo(m.saldo), sub: m.saldo >= 0 ? "ore in più" : "ore da recuperare", cls: m.saldo < 0 ? "is-neg" : m.saldo > 0 ? "is-pos" : "" },
+      ];
+      $("#dash-kpi").innerHTML = kpi.map((k) => `
+        <div class="Box dash-card ${k.cls || ""}">
+          <div class="dash-card-label">${esc(k.label)}</div>
+          <div class="dash-card-val">${esc(k.val)}</div>
+          <div class="dash-card-sub">${esc(k.sub)}</div>
+          ${k.bar != null ? `<div class="dash-bar"><span style="width:${k.bar.toFixed(0)}%"></span></div>` : ""}
+        </div>`).join("");
+    }
+
+    function renderOggi() {
+      const r = records[oggi] || {};
+      const tipi = Object.entries(TIPI).map(([k, t]) => `<option value="${k}" ${k === (r.tipo || "lavoro") ? "selected" : ""}>${t.label}</option>`).join("");
+      $("#dash-oggi").innerHTML = `
+        <div class="Box-header"><span class="Box-title">${icons.clock} Registra oggi</span>
+          ${recordVuoto(records[oggi]) ? '<span class="Label Label--attention">Da fare</span>' : '<span class="Label Label--success">Registrato</span>'}</div>
+        <form class="Box-body dash-oggi-form" id="dash-oggi-form">
+          <input class="form-control" name="ore" inputmode="decimal" placeholder="Ore (es. 8)" value="${esc(fmtOre(r.ore))}" aria-label="Ore lavorate oggi">
+          <select class="form-control" name="tipo" aria-label="Tipo">${tipi}</select>
+          <input class="form-control" name="commessa" list="dash-elenco-commesse" placeholder="Commessa" autocomplete="off" value="${esc(r.commessa || "")}" aria-label="Commessa">
+          <button class="btn btn-primary" type="submit">Salva</button>
+          <div class="dash-chips">${[ORE, ORE / 2].map((o) => `<button type="button" class="btn btn-sm" data-ore="${o}">${fmtOre(o)}h</button>`).join("")}
+            <button type="button" class="btn btn-sm" data-copia>Come ieri</button></div>
+        </form>`;
+      const f = $("#dash-oggi-form");
+      f.querySelectorAll("[data-ore]").forEach((b) => b.addEventListener("click", () => { f.ore.value = fmtOre(Number(b.dataset.ore)); }));
+      f.querySelector("[data-copia]").addEventListener("click", () => {
+        const prec = Object.keys(records).filter((k) => k < oggi && !recordVuoto(records[k])).sort().pop();
+        if (!prec) return flash("Nessun giorno precedente da copiare.", "warn");
+        const p = records[prec];
+        f.ore.value = fmtOre(p.ore); f.tipo.value = p.tipo || "lavoro"; f.commessa.value = p.commessa || "";
+      });
+      f.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const ore = parseOre(f.ore.value);
+        if (Number.isNaN(ore)) return flash("Ore non valide: usa un numero tra 0 e 24 (es. 7,5 o 7:30).", "error");
+        const rec = { ...(records[oggi] || {}), data: oggi, ore: ore ?? 0, tipo: f.tipo.value, commessa: f.commessa.value.trim() };
+        rec.note = rec.note || "";
+        try {
+          await store.set("presenze", oggi, rec);
+          if (rec.commessa) registraCommessa(store, rec.commessa);
+          records[oggi] = rec;
+          flash("Ore di oggi salvate.", "success");
+          aggiornaTutto();
+        } catch (err) { console.error(err); flash("Salvataggio non riuscito.", "error"); }
+      });
+    }
+
+    function renderSettimana() {
+      const giorni = [...Array(7)].map((_, i) => new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + i));
+      const max = Math.max(ORE, ...giorni.map((d) => Number(records[iso(d)]?.ore) || 0));
+      $("#dash-settimana").innerHTML = `
+        <div class="Box-header"><span class="Box-title">Questa settimana</span><span class="spacer"></span><a class="text-small" href="#/presenze">Apri le presenze</a></div>
+        <div class="Box-body dash-week">
+          ${giorni.map((d) => {
+            const k = iso(d), r = records[k], o = Number(r?.ore) || 0;
+            const festa = isWeekend(d) || festivita(d.getFullYear())[k];
+            const assenza = r && TIPI_ASSENZA.includes(r.tipo);
+            return `<div class="dash-day ${k === oggi ? "is-today" : ""} ${festa ? "is-off" : ""}">
+              <div class="dash-day-val">${o ? fmtOre(o) : assenza ? esc(TIPI[r.tipo].label.slice(0, 3)) : ""}</div>
+              <div class="dash-day-col"><span class="${assenza ? "is-assenza" : o > ORE ? "is-extra" : ""}" style="height:${assenza ? 100 : ((o / max) * 100).toFixed(0)}%"></span></div>
+              <div class="dash-day-lbl">${GIORNI[d.getDay()]}<br><strong>${d.getDate()}</strong></div>
+            </div>`;
+          }).join("")}
+        </div>`;
+    }
+
+    function renderMancanti() {
+      const m = giorniDaCompilare();
+      $("#dash-mancanti").innerHTML = m.length ? `
+        <div class="flash flash-warn flash-inline dash-mancanti">
+          ${ic.alert} <div><strong>${m.length === 1 ? "1 giorno da compilare" : `${m.length} giorni da compilare`}</strong> a ${MESI[mese]}:
+          ${m.slice(0, 8).map((k) => `<a href="#/presenze">${fmtData(k)}</a>`).join(", ")}${m.length > 8 ? "…" : ""}</div>
+        </div>` : "";
+    }
+
+    function renderTodo() {
+      const aperte = todo.filter((t) => !t.fatto);
+      const tra7 = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7));
+      const scadute = aperte.filter((t) => t.scadenza && t.scadenza < oggi);
+      const prossime = aperte.filter((t) => t.scadenza && t.scadenza >= oggi && t.scadenza <= tra7);
+      const lista = [...scadute, ...prossime].sort((a, b) => a.scadenza.localeCompare(b.scadenza)).slice(0, 6);
+      const altre = aperte.length - lista.length;
+      $("#dash-todo").innerHTML = `
+        <div class="Box-header"><span class="Box-title">Attività in scadenza</span>
+          ${scadute.length ? `<span class="Label Label--danger">${scadute.length} scadut${scadute.length === 1 ? "a" : "e"}</span>` : ""}
+          <span class="spacer"></span><a class="text-small" href="#/todo">Tutte (${aperte.length})</a></div>
+        ${lista.length ? lista.map((t) => {
+          const sc = t.scadenza < oggi, og = t.scadenza === oggi;
+          return `<div class="todo-row" data-id="${esc(t.id)}">
+            <input type="checkbox" class="todo-check" aria-label="Completata">
+            <span class="todo-title">${esc(t.titolo)}${t.commessa ? `<span class="dash-todo-comm">${esc(t.commessa)}</span>` : ""}</span>
+            <span class="Label ${sc ? "Label--danger" : og ? "Label--attention" : "Label--secondary"}">${sc ? "Scaduta " + fmtData(t.scadenza) : og ? "Oggi" : fmtData(t.scadenza)}</span>
+          </div>`;
+        }).join("") : `<div class="Box-body text-muted text-small">Nessuna attività scaduta o in scadenza nei prossimi 7 giorni.${altre > 0 ? ` Hai altre ${altre} attività aperte.` : ""}</div>`}
+        <form class="todo-row todo-inline" id="dash-todo-form">
+          <span class="todo-plus" aria-hidden="true">+</span>
+          <input class="todo-inline-input" name="titolo" placeholder="Nuova attività veloce…" autocomplete="off">
+        </form>`;
+      $("#dash-todo").querySelectorAll(".todo-check").forEach((cb) => cb.addEventListener("change", async () => {
+        const id = cb.closest("[data-id]").dataset.id;
+        const t = todo.find((x) => x.id === id);
+        try { await store.update("todo", id, { fatto: true, completato: Date.now() }); t.fatto = true; flash("Attività completata.", "success"); renderTodo(); }
+        catch (e) { console.error(e); cb.checked = false; flash("Aggiornamento non riuscito.", "error"); }
+      }));
+      $("#dash-todo-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const titolo = e.target.titolo.value.trim();
+        if (!titolo) return;
+        const t = { titolo, commessa: "", scadenza: "", fatto: false, creato: Date.now() };
+        const id = nuovoId();
+        try { await store.set("todo", id, t); todo.push({ id, ...t }); flash("Attività aggiunta.", "success"); renderTodo(); $("#dash-todo-form [name=titolo]").focus(); }
+        catch (err) { console.error(err); flash("Salvataggio non riuscito.", "error"); }
+      });
+    }
+
+    function renderCommesse() {
+      const daM = `${anno}-${String(mese + 1).padStart(2, "0")}-01`;
+      const perC = {};
+      for (const r of Object.values(records)) {
+        if (r.data < daM || r.data > oggi || !r.commessa || !(Number(r.ore) > 0)) continue;
+        perC[r.commessa] = (perC[r.commessa] || 0) + Number(r.ore);
+      }
+      const righe = Object.entries(perC).sort((a, b) => b[1] - a[1]);
+      const tot = righe.reduce((s, [, o]) => s + o, 0);
+      const aperte = (c) => todo.filter((t) => !t.fatto && (t.commessa || "").toLowerCase() === c.toLowerCase()).length;
+      $("#dash-commesse").innerHTML = `
+        <div class="Box-header"><span class="Box-title">Ore per commessa · ${MESI[mese]}</span><span class="spacer"></span><a class="text-small" href="#/commesse">Commesse</a></div>
+        ${righe.length ? righe.slice(0, 6).map(([c, o]) => `
+          <a class="dash-comm" href="#/commesse?c=${encodeURIComponent(encodeURIComponent(c.trim().toLowerCase()).replace(/\./g, "%2E"))}">
+            <div class="dash-comm-top"><span class="dash-comm-nome">${esc(c)}</span>
+              ${aperte(c) ? `<span class="Counter" title="Attività aperte">${aperte(c)}</span>` : ""}
+              <span class="spacer"></span><strong>${fmtOre(o)}h</strong></div>
+            <div class="dash-bar"><span style="width:${((o / tot) * 100).toFixed(0)}%"></span></div>
+          </a>`).join("") : `<div class="Box-body text-muted text-small">Nessuna ora assegnata a una commessa questo mese.</div>`}`;
+    }
+
+    function aggiornaTutto() { renderKpi(); renderOggi(); renderSettimana(); renderMancanti(); renderTodo(); renderCommesse(); }
+    aggiornaTutto();
+  },
+};

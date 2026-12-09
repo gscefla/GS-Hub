@@ -22,16 +22,16 @@ export const TIPI = {
   malattia: { label: "Malattia",      cls: "Label--danger" },
   festivo:  { label: "Festivo",       cls: "Label--secondary" },
 };
-const TIPI_LAVORATIVI = ["lavoro", "smart", "trasferta", "permesso"];
-const TIPI_ASSENZA = ["ferie", "malattia", "festivo"];
+export const TIPI_LAVORATIVI = ["lavoro", "smart", "trasferta", "permesso"];
+export const TIPI_ASSENZA = ["ferie", "malattia", "festivo"];
 
 const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GIORNI = ["dom","lun","mar","mer","gio","ven","sab"];
 
 /* ---------- Date ---------- */
 const pad = (n) => String(n).padStart(2, "0");
-const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const oggiIso = () => iso(new Date());
+export const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const oggiIso = () => iso(new Date());
 const giorniNelMese = (y, m) => new Date(y, m + 1, 0).getDate();
 
 function pasqua(y) {
@@ -44,7 +44,7 @@ function pasqua(y) {
 }
 
 const festivitaCache = {};
-function festivita(y) {
+export function festivita(y) {
   if (festivitaCache[y]) return festivitaCache[y];
   const f = {
     [`${y}-01-01`]: "Capodanno", [`${y}-01-06`]: "Epifania", [`${y}-04-25`]: "Liberazione",
@@ -60,18 +60,18 @@ function festivita(y) {
 }
 
 // Numero settimana ISO 8601 (settimana che inizia di lunedì)
-function settimanaIso(d) {
+export function settimanaIso(d) {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
   t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
   const inizioAnno = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
   return Math.ceil(((t - inizioAnno) / 864e5 + 1) / 7);
 }
 
-const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6;
+export const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6;
 
 /* ---------- Ore ---------- */
 // Accetta "7", "7,5", "7.5", "7:30"
-function parseOre(s) {
+export function parseOre(s) {
   s = String(s || "").trim();
   if (!s) return null;
   const hm = s.match(/^(\d{1,2}):(\d{1,2})$/);
@@ -79,8 +79,8 @@ function parseOre(s) {
   if (!Number.isFinite(n) || n < 0 || n > 24) return NaN;
   return Math.round(n * 100) / 100;
 }
-const fmtOre = (n) => (n == null || n === "" ? "" : Number(n).toLocaleString("it-IT", { maximumFractionDigits: 2 }));
-const fmtSaldo = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + fmtOre(Math.abs(n));
+export const fmtOre = (n) => (n == null || n === "" ? "" : Number(n).toLocaleString("it-IT", { maximumFractionDigits: 2 }));
+export const fmtSaldo = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + fmtOre(Math.abs(n));
 
 /* ---------- Calcoli ---------- */
 function statistiche(records, daIso, aIso, limiteOggi = true) {
@@ -108,7 +108,7 @@ function statistiche(records, daIso, aIso, limiteOggi = true) {
   return { ore, giorni, ferie, malattia, previste, saldo: ore - previste, media: giorni ? ore / giorni : 0 };
 }
 
-function recordVuoto(r) {
+export function recordVuoto(r) {
   return !r || (!(Number(r.ore) > 0) && !r.tipo && !r.note && !r.commessa);
 }
 
