@@ -9,6 +9,11 @@ import profiloMod from "./modules/profilo.js";
 import todo from "./modules/todo.js";
 import commesse from "./modules/commesse.js";
 import { caricaProfilo, nomeCompleto } from "./core/profilo.js";
+import { VERSIONE } from "./version.js";
+
+const versioneEl = document.getElementById("versione");
+versioneEl.textContent = `v${VERSIONE}`;
+versioneEl.href = `https://github.com/gscefla/GS-Hub/releases/tag/v${VERSIONE}`;
 
 const MODULES = [presenze, todo, commesse, profiloMod];
 
