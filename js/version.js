@@ -1,2 +1,3 @@
-// Versione dell'app: aggiornala a ogni release (e crea il tag vX.Y.Z corrispondente)
-export const VERSIONE = "1.0.0";
+// Versione dell'app: si aggiorna a ogni modifica pubblicata (patch per correzioni, minor per novità).
+// Le release (tag vX.Y.Z) si creano solo quando Giulio lo chiede.
+export const VERSIONE = "1.1.5";

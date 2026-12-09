@@ -84,4 +84,4 @@ Firebase Storage non è usato perché richiede il piano a pagamento: i file vann
 
 ## Pubblicazione
 - GitHub Pages pubblica il branch `main` (cartella principale): ogni push è online in un paio di minuti.
-- Per una nuova versione: aggiorna `js/version.js`, fai il push e crea la release con il tag `vX.Y.Z`.
+- Ogni modifica pubblicata aggiorna il numero in `js/version.js` (mostrato in fondo alla pagina). Le release con tag `vX.Y.Z` si creano a parte, quando serve.

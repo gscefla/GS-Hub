@@ -14,7 +14,7 @@ import { VERSIONE } from "./version.js";
 
 const versioneEl = document.getElementById("versione");
 versioneEl.textContent = `v${VERSIONE}`;
-versioneEl.href = `https://github.com/gscefla/GS-Hub/releases/tag/v${VERSIONE}`;
+versioneEl.href = "https://github.com/gscefla/GS-Hub/releases";
 
 const MODULES = [dashboard, presenze, todo, commesse, profiloMod];
 
