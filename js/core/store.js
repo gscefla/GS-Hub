@@ -27,9 +27,32 @@ function authApi(authMod, auth, setUser) {
     async signIn() {
       await authMod.signInWithPopup(auth, new authMod.GoogleAuthProvider());
     },
-    signOut: () => authMod.signOut(auth),
+    signOut: () => { sessionStorage.removeItem(DRIVE_KEY); return authMod.signOut(auth); },
+
+    /** Token Google valido per Drive (o null se serve ricollegarsi). */
+    driveTokenSalvato() {
+      try {
+        const t = JSON.parse(sessionStorage.getItem(DRIVE_KEY) || "null");
+        return t && t.uid === auth.currentUser?.uid && t.scade > Date.now() ? t.token : null;
+      } catch { return null; }
+    },
+    /** Apre il popup Google per dare all'app accesso ai SOLI file che crea su Drive. Va chiamata da un clic. */
+    async collegaDrive() {
+      const p = new authMod.GoogleAuthProvider();
+      p.addScope(DRIVE_SCOPE);
+      if (auth.currentUser?.email) p.setCustomParameters({ login_hint: auth.currentUser.email });
+      const res = await authMod.reauthenticateWithPopup(auth.currentUser, p);
+      const cred = authMod.GoogleAuthProvider.credentialFromResult(res);
+      if (!cred?.accessToken) throw new Error("Google non ha restituito l'accesso a Drive");
+      sessionStorage.setItem(DRIVE_KEY, JSON.stringify({ uid: auth.currentUser.uid, token: cred.accessToken, scade: Date.now() + 50 * 60e3 }));
+      return cred.accessToken;
+    },
+    dimenticaDrive() { sessionStorage.removeItem(DRIVE_KEY); },
   };
 }
+
+const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+const DRIVE_KEY = "gshub:drive";
 
 /* ---------- Firebase Realtime Database ---------- */
 async function createRtdbStore(config) {

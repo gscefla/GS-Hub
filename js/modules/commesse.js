@@ -3,6 +3,7 @@
 //       users/{uid}/allegati/{id}     = { nome, tipo, dimensione, dati (base64) }  ← solo file caricati
 
 import { h, esc, flash } from "../core/ui.js";
+import { caricaFile, cartellaCommessa, cestinaFile, DriveScaduto } from "../core/drive.js";
 import { COLL_COMMESSE, STATI, chiaveCommessa, caricaCommesseComplete, rinominaCommessa } from "../core/commesse.js";
 
 const COLL_FILE = "allegati";
@@ -16,6 +17,7 @@ const ic = {
   paperclip: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M12.212 3.02a1.753 1.753 0 0 0-2.478.003l-5.83 5.83a3.007 3.007 0 0 0-.88 2.127c0 .795.315 1.551.88 2.116.567.567 1.333.89 2.126.89.79 0 1.548-.321 2.116-.89l5.48-5.48a.75.75 0 0 1 1.061 1.06l-5.48 5.48a4.492 4.492 0 0 1-3.177 1.33c-1.2 0-2.345-.487-3.187-1.33a4.483 4.483 0 0 1-1.32-3.177c0-1.195.475-2.341 1.32-3.186l5.83-5.83a3.25 3.25 0 0 1 5.553 2.297c0 .863-.343 1.691-.953 2.301L7.439 12.39c-.375.377-.884.59-1.416.593a1.998 1.998 0 0 1-1.412-.585 2.002 2.002 0 0 1 0-2.828l5.48-5.48a.75.75 0 0 1 1.06 1.06l-5.48 5.48a.5.5 0 0 0 0 .707.499.499 0 0 0 .707 0l5.48-5.48c.33-.33.513-.772.513-1.236a1.75 1.75 0 0 0-.513-1.24Z"/></svg>',
   link: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"/></svg>',
   file: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg>',
+  drive: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M5.6 1.5h4.8l4.9 8.4-2.4 4.1H3.1L.7 9.9Zm.9 1.5L2.4 9.9h3.3L9.6 3Zm4.6.8L8.8 7l2.9 4.9h1.9l.8-1.4Zm-2.9 5.7L6.4 12.5h5.5L10 9.5Z"/></svg>',
   trash: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M11 1.75V3h2.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H5V1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75ZM4.496 6.675l.66 6.6a.25.25 0 0 0 .249.225h5.19a.25.25 0 0 0 .249-.225l.66-6.6a.75.75 0 0 1 1.492.149l-.66 6.6A1.748 1.748 0 0 1 10.595 15h-5.19a1.75 1.75 0 0 1-1.741-1.575l-.66-6.6a.75.75 0 1 1 1.492-.15ZM6.5 1.75V3h3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25Z"/></svg>',
   mail: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M1.75 2h12.5c.966 0 1.75.784 1.75 1.75v8.5A1.75 1.75 0 0 1 14.25 14H1.75A1.75 1.75 0 0 1 0 12.25v-8.5C0 2.784.784 2 1.75 2ZM1.5 12.251c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V5.809L8.38 9.397a.75.75 0 0 1-.76 0L1.5 5.809v6.442Zm13-8.181v-.32a.25.25 0 0 0-.25-.25H1.75a.25.25 0 0 0-.25.25v.32L8 7.88Z"/></svg>',
   phone: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M1.5 3.75C1.5 2.784 2.284 2 3.25 2h1.522a1.75 1.75 0 0 1 1.682 1.268l.477 1.67a1.75 1.75 0 0 1-.538 1.82l-.684.586a.25.25 0 0 0-.066.287 7.034 7.034 0 0 0 3.226 3.226.25.25 0 0 0 .287-.066l.585-.684a1.75 1.75 0 0 1 1.82-.538l1.67.477A1.75 1.75 0 0 1 14.5 11.73v1.52A1.75 1.75 0 0 1 12.75 15h-.25C6.425 15 1.5 10.075 1.5 4v-.25Z"/></svg>',
@@ -23,7 +25,7 @@ const ic = {
 };
 
 const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const fmtKB = (b) => (b >= 1024 * 1024 ? (b / 1024 / 1024).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB");
+const fmtKB = (b) => (b >= 1024 * 1024 ? (b / 1024 / 1024).toLocaleString("it-IT", { maximumFractionDigits: 1 }) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB");
 const fmtOre = (n) => Number(n || 0).toLocaleString("it-IT", { maximumFractionDigits: 2 });
 const stessa = (a, b) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
 const labelStato = (s) => { const st = STATI[s] || STATI.attiva; return `<span class="Label ${st.cls}">${st.label}</span>`; };
@@ -134,7 +136,8 @@ export default {
                 <div class="Box-header"><span class="Box-title">${ic.paperclip} Allegati</span><span class="Counter" id="a-count">${Object.keys(c.allegati || {}).length}</span>
                   <span class="spacer"></span>
                   <button class="btn btn-sm" id="a-link">${ic.link} Aggiungi link</button>
-                  <label class="btn btn-sm">${ic.file} Carica file<input type="file" id="a-file" hidden></label>
+                  <button class="btn btn-sm" id="a-carica">${ic.file} <span id="a-carica-lbl">Carica file</span></button>
+                  <input type="file" id="a-file" hidden>
                 </div>
                 <form class="Box-body hidden" id="a-form-link">
                   <div class="row">
@@ -176,14 +179,15 @@ export default {
       const disegnaAllegati = () => {
         const voci = Object.entries(allegati).sort((a, b) => (b[1].creato || 0) - (a[1].creato || 0));
         root.querySelector("#a-count").textContent = voci.length;
+        aggiornaPulsanteCarica();
         root.querySelector("#a-lista").innerHTML = voci.length ? voci.map(([id, a]) => `
           <div class="Box-row allegato" data-id="${esc(id)}">
-            <span class="text-muted">${a.url ? ic.link : ic.file}</span>
+            <span class="text-muted">${a.driveId ? ic.drive : a.url ? ic.link : ic.file}</span>
             ${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.nome)}</a>` : `<a href="#" class="a-scarica">${esc(a.nome)}</a>`}
-            <span class="text-small text-muted">${a.url ? esc(new URL(a.url).hostname) : fmtKB(a.dimensione || 0)}</span>
+            <span class="text-small text-muted">${a.driveId ? "Google Drive · " + fmtKB(a.dimensione || 0) : a.url ? esc(new URL(a.url).hostname) : fmtKB(a.dimensione || 0)}</span>
             <span class="spacer"></span>
             <button class="btn btn-sm btn-invisible btn-icon a-elimina" title="Elimina" aria-label="Elimina">${ic.trash}</button>
-          </div>`).join("") : '<div class="Box-body text-muted">Nessun allegato. Aggiungi un link a un file su Drive/OneDrive oppure carica un file piccolo (max 700 KB).</div>';
+          </div>`).join("") : `<div class="Box-body text-muted">Nessun allegato. ${usaDrive ? "Carica un file: finisce nel tuo Google Drive, nella cartella GS Hub / " + esc(c.nome) + "." : "Carica un file piccolo (max 700 KB)"} Oppure aggiungi il link a un file che hai già online.</div>`;
       };
       const salvaAllegati = () => store.update(COLL_COMMESSE, c.id, { allegati });
 
@@ -202,10 +206,54 @@ export default {
         try { await salvaAllegati(); f.reset(); f.classList.add("hidden"); disegnaAllegati(); flash("Link aggiunto.", "success"); }
         catch (err) { delete allegati[id]; flash("Errore: " + (err.code || err.message), "error"); }
       });
+      // Con Firebase i file vanno su Google Drive; in modalità locale restano nel database (max 700 KB)
+      const usaDrive = typeof store.collegaDrive === "function";
+      function aggiornaPulsanteCarica() {
+        const lbl = root.querySelector("#a-carica-lbl");
+        if (!lbl) return;
+        lbl.textContent = !usaDrive ? "Carica file" : store.driveTokenSalvato() ? "Carica su Drive" : "Collega Drive e carica";
+      }
+      root.querySelector("#a-carica").addEventListener("click", async () => {
+        const input = root.querySelector("#a-file");
+        if (!usaDrive || store.driveTokenSalvato()) { input.click(); return; }
+        try {
+          await store.collegaDrive();
+          aggiornaPulsanteCarica();
+          flash("Google Drive collegato. Scegli il file da caricare.", "success");
+          input.click(); // alcuni browser lo bloccano dopo il popup: in quel caso basta ricliccare
+        } catch (err) {
+          if (err.code !== "auth/popup-closed-by-user" && err.code !== "auth/cancelled-popup-request")
+            flash("Collegamento a Drive non riuscito: " + (err.code || err.message), "error", 7000);
+        }
+      });
+
+      async function caricaSuDrive(file) {
+        const id = nuovoId();
+        const riga = h(`<div class="Box-row allegato"><span class="text-muted">${ic.drive}</span><span>${esc(file.name)}</span>
+          <span class="text-small text-muted a-progress">Caricamento su Drive… 0%</span></div>`);
+        root.querySelector("#a-lista").prepend(riga);
+        try {
+          const token = store.driveTokenSalvato();
+          if (!token) throw new DriveScaduto();
+          const cartella = await cartellaCommessa(token, c.nome, c.driveCartella);
+          if (cartella !== c.driveCartella) { c.driveCartella = cartella; await store.update(COLL_COMMESSE, c.id, { driveCartella: cartella }); }
+          const f = await caricaFile(token, file, cartella, (p) => { riga.querySelector(".a-progress").textContent = `Caricamento su Drive… ${Math.round(p * 100)}%`; });
+          allegati[id] = { nome: f.name, url: f.webViewLink, driveId: f.id, dimensione: Number(f.size) || file.size, tipo: file.type, creato: Date.now() };
+          await salvaAllegati();
+          flash("File caricato su Google Drive.", "success");
+        } catch (err) {
+          delete allegati[id];
+          if (err instanceof DriveScaduto) { store.dimenticaDrive(); flash("L'accesso a Drive è scaduto: premi \"Collega Drive e carica\" e riprova.", "warn", 7000); }
+          else flash("Caricamento non riuscito: " + err.message, "error", 7000);
+        }
+        disegnaAllegati();
+      }
+
       root.querySelector("#a-file").addEventListener("change", async (e) => {
         const file = e.target.files[0];
         e.target.value = "";
         if (!file) return;
+        if (usaDrive) return caricaSuDrive(file);
         if (file.size > MAX_FILE) {
           flash(`"${file.name}" pesa ${fmtKB(file.size)}: il limite è 700 KB. Per file più grandi usa "Aggiungi link".`, "warn", 7000);
           return;
@@ -237,7 +285,13 @@ export default {
             await salvaAllegati();
             if (!vecchio.url) await store.remove(COLL_FILE, id);
             disegnaAllegati();
-            flash(`Allegato eliminato: ${vecchio.nome}`);
+            let nota = "";
+            if (vecchio.driveId) {
+              const token = store.driveTokenSalvato?.();
+              try { if (!token) throw new DriveScaduto(); await cestinaFile(token, vecchio.driveId); nota = " (spostato nel cestino di Drive)"; }
+              catch { nota = " (il file resta nel tuo Drive)"; }
+            }
+            flash(`Allegato eliminato: ${vecchio.nome}${nota}`);
           } catch (err) { allegati[id] = vecchio; flash("Errore: " + (err.code || err.message), "error"); }
         }
       });
@@ -279,7 +333,7 @@ export default {
           ${nuova ? "" : `
           <div class="Box danger-zone">
             <div class="Box-row row">
-              <div><strong>Elimina questa commessa</strong><div class="text-small text-muted">Cancella la scheda e i suoi allegati. Le ore e i to-do già registrati restano, con il nome della commessa.</div></div>
+              <div><strong>Elimina questa commessa</strong><div class="text-small text-muted">Cancella la scheda. Le ore e i to-do già registrati restano, con il nome della commessa; i file caricati su Drive restano nella cartella GS Hub.</div></div>
               <span class="spacer"></span>
               <button class="btn btn-danger" id="c-elimina">Elimina commessa</button>
             </div>
