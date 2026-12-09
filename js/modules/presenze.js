@@ -452,7 +452,7 @@ export default {
         const d = new Date(state.anno, state.mese + Number(b.dataset.mese), 1);
         vaiA(d.getFullYear(), d.getMonth());
       } else if (b?.dataset.hm) {
-        if (state.vista === "anno") vaiA(state.anno + Number(b.dataset.hm), state.mese);
+        if (state.vista === "anno" && !TELEFONO.matches) vaiA(state.anno + Number(b.dataset.hm), state.mese);
         else { const d = new Date(state.anno, state.mese + Number(b.dataset.hm), 1); vaiA(d.getFullYear(), d.getMonth()); }
       } else if (b?.dataset.vista) {
         state.vista = b.dataset.vista;

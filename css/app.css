@@ -421,11 +421,11 @@ a.avatar:hover .monogramma, a.avatar-lg:hover .monogramma { filter: brightness(1
   .p-mese .Box-header { gap: 6px; }
   #stato-salvataggio { display: none; }
   #export span { display: none; }
-  .stats { grid-template-columns: repeat(3, 1fr); }
-  .stat { padding: 8px 10px; }
+  .stats { grid-template-columns: repeat(6, 1fr); }
+  .stat { grid-column: span 2; padding: 8px 10px; border-left: 1px solid var(--border-muted); }
+  .stat:nth-child(n+4) { grid-column: span 3; border-top: 1px solid var(--border-muted); }
+  .stat:nth-child(1), .stat:nth-child(4) { border-left: 0; }
   .stat-value { font-size: 18px; }
-  .stat:nth-child(3n+1) { border-left: 0; }
-  .stat:nth-child(n+4) { border-top: 1px solid var(--border-muted); }
 
   /* Tabella → schede giorno */
   .tabella-presenze thead { display: none; }
