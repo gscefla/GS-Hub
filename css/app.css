@@ -486,15 +486,6 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 /* Profilo: uscita in fondo alla pagina */
 .profilo-esci { max-width: 720px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 32px; padding: 16px; border: 1px solid var(--border-default); border-radius: var(--radius); }
 .profilo-esci .btn svg { vertical-align: text-bottom; }
-/* Web app dalla Home (iOS 26): il bordo alto viene sfumato dal sistema, quindi abbassiamo il contenuto dell'intestazione */
-@media (display-mode: standalone) {
-  .AppHeader { padding-top: calc(env(safe-area-inset-top) + 12px); }
-}
-/* iOS sfuma la fascia alta verso il nero: con l'intestazione nera la sfumatura non si vede */
-@media (display-mode: standalone) and (prefers-color-scheme: dark) {
-  :root { --header-bg: #000; }
-}
-
 /* Footer */
 .AppFooter { max-width: 1280px; margin: 0 auto; padding: 24px 24px 32px; display: flex; justify-content: center; gap: 16px; font-size: 12px; color: var(--fg-muted); border-top: 1px solid var(--border-muted); }
 .AppFooter a { color: var(--fg-muted); }
