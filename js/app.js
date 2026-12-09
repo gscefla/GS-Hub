@@ -5,8 +5,10 @@
 import { createStore } from "./core/store.js";
 import { h, esc, flash, icons, monogramma } from "./core/ui.js";
 import presenze from "./modules/presenze.js";
+import profiloMod from "./modules/profilo.js";
+import { caricaProfilo, nomeCompleto } from "./core/profilo.js";
 
-const MODULES = [presenze];
+const MODULES = [presenze, profiloMod];
 
 const app = document.getElementById("app");
 const nav = document.getElementById("module-nav");
@@ -14,6 +16,7 @@ const userArea = document.getElementById("user-area");
 
 let store;
 let cleanup = null;
+let profilo = null;
 
 function renderNav(current) {
   nav.innerHTML = MODULES.map((m) => `
@@ -24,12 +27,19 @@ function renderNav(current) {
 
 function renderUser(user) {
   if (!user) { userArea.innerHTML = ""; return; }
-  const avatar = `<span class="avatar" title="${esc(user.name || "")}">${monogramma(user.name, 30)}</span>`;
+  const nome = nomeCompleto(profilo, user);
+  const avatar = `<a class="avatar" href="#/profilo" title="Profilo di ${esc(nome)}">${monogramma(nome, 30)}</a>`;
   userArea.innerHTML = `
     ${store.mode === "local" ? '<span class="Label Label--attention">Modalità locale</span>' : ""}
     ${avatar}
     ${store.mode === "firebase" ? `<button class="btn btn-sm" id="logout" title="Esci">${icons.signOut}<span>Esci</span></button>` : ""}`;
   userArea.querySelector("#logout")?.addEventListener("click", () => store.signOut());
+}
+
+// Chiamata dal modulo Profilo dopo il salvataggio
+function aggiornaProfilo(nuovo) {
+  profilo = nuovo;
+  renderUser(store.user);
 }
 
 function renderLogin() {
@@ -58,7 +68,7 @@ async function route() {
   if (typeof cleanup === "function") cleanup();
   app.innerHTML = "";
   try {
-    cleanup = await mod.render(app, { store, user: store.user, params: new URLSearchParams(location.hash.split("?")[1] || "") });
+    cleanup = await mod.render(app, { store, user: store.user, profilo, aggiornaProfilo, params: new URLSearchParams(location.hash.split("?")[1] || "") });
   } catch (e) {
     console.error(e);
     app.innerHTML = `<div class="flash flash-error flash-inline">Errore nel modulo “${esc(mod.title)}”: ${esc(e.message)}</div>`;
@@ -73,7 +83,11 @@ async function start() {
     app.innerHTML = `<div class="flash flash-error flash-inline">Impossibile avviare Firebase: ${esc(e.message)}. Controlla js/firebase-config.js.</div>`;
     return;
   }
-  store.onAuth((user) => { renderUser(user); route(); });
+  store.onAuth(async (user) => {
+    profilo = user ? await caricaProfilo(store, user) : null;
+    renderUser(user);
+    route();
+  });
   window.addEventListener("hashchange", () => { if (store.user) route(); });
 }
 

@@ -3,12 +3,13 @@
 // Elenco commesse usate: users/{uid}/commesse/{chiave} = { nome, ultimoUso }
 
 import { h, esc, flash, icons, monogramma } from "../core/ui.js";
+import { nomeCompleto, oreStandard } from "../core/profilo.js";
 
 const COLLEZIONE = "presenze";
 const COLL_COMMESSE = "commesse";
 // Chiave sicura per Realtime Database (niente . # $ [ ] /)
 const chiaveCommessa = (nome) => encodeURIComponent(nome.trim().toLowerCase()).replace(/\./g, "%2E");
-const ORE_STANDARD = 8; // ore previste per un giorno feriale
+let ORE_STANDARD = 8; // ore previste per un giorno feriale (dal Profilo)
 
 export const TIPI = {
   lavoro:   { label: "Ufficio",       cls: "Label--success" },
@@ -124,7 +125,9 @@ export default {
   title: "Presenze",
   icon: icons.calendar,
 
-  async render(root, { store, user }) {
+  async render(root, { store, user, profilo }) {
+    ORE_STANDARD = oreStandard(profilo);
+    const nome = nomeCompleto(profilo, user);
     const now = new Date();
     const state = { anno: now.getFullYear(), mese: now.getMonth(), records: {}, annoCaricato: null, vista: localStorage.getItem("presenze:vista") || "anno" };
 
@@ -209,13 +212,13 @@ export default {
       const s = statistiche(state.records, `${state.anno}-01-01`, `${state.anno}-12-31`);
       const oggi = oggiIso();
       const rOggi = state.records[oggi] || {};
-      const avatar = `<span class="avatar-lg">${monogramma(user.name, 64)}</span>`;
+      const avatar = `<a class="avatar-lg" href="#/profilo" title="Apri il profilo">${monogramma(nome, 64)}</a>`;
       $("#side").innerHTML = `
         <div class="profile">
           ${avatar}
           <div style="min-width:0">
-            <div class="profile-name">${esc(user.name || "")}</div>
-            <div class="profile-sub">${esc(user.email || "")}</div>
+            <div class="profile-name">${esc(nome)}</div>
+            <div class="profile-sub">${esc(profilo?.ruolo || profilo?.email || user.email || "")}</div>
           </div>
         </div>
         <div class="Box">
@@ -379,7 +382,7 @@ export default {
         <div class="stat"><div class="stat-value">${fmtOre(s.ore)}</div><div class="stat-label">Ore lavorate</div></div>
         <div class="stat"><div class="stat-value">${s.giorni}</div><div class="stat-label">Giorni lavorati</div></div>
         <div class="stat"><div class="stat-value">${fmtOre(s.media.toFixed(2))}</div><div class="stat-label">Media ore/giorno</div></div>
-        <div class="stat"><div class="stat-value">${fmtOre(s.previste)}</div><div class="stat-label">Ore previste (${ORE_STANDARD}h/giorno)</div></div>
+        <div class="stat"><div class="stat-value">${fmtOre(s.previste)}</div><div class="stat-label">Ore previste (${fmtOre(ORE_STANDARD)}h/giorno)</div></div>
         <div class="stat"><div class="stat-value" style="color:${s.saldo < 0 ? "var(--danger-fg)" : "var(--success-fg)"}">${fmtSaldo(s.saldo)}</div><div class="stat-label">Saldo</div></div>`;
     }
 
