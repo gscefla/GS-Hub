@@ -70,8 +70,10 @@ const fmtSaldo = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + fmtOre(Math.abs(n))
 /* ---------- Calcoli ---------- */
 function statistiche(records, daIso, aIso, limiteOggi = true) {
   const oggi = oggiIso();
-  // Le ore previste si contano solo dal primo giorno registrato (inizio uso dell'app)
-  const inizio = Object.keys(records).sort()[0] || oggi;
+  // Le ore previste si contano solo dal primo giorno compilato (inizio uso dell'app).
+  // Nessun dato = nessuna ora prevista, quindi saldo 0.
+  const compilati = Object.keys(records).filter((k) => !recordVuoto(records[k])).sort();
+  const inizio = compilati[0];
   let ore = 0, giorni = 0, ferie = 0, malattia = 0, previste = 0;
   const d = new Date(daIso + "T00:00:00"), fine = new Date(aIso + "T00:00:00");
   for (; d <= fine; d.setDate(d.getDate() + 1)) {
@@ -84,9 +86,15 @@ function statistiche(records, daIso, aIso, limiteOggi = true) {
       if (r.tipo === "malattia") malattia++;
     }
     const feriale = !isWeekend(d) && !festivita(d.getFullYear())[k] && !(r && TIPI_ASSENZA.includes(r.tipo));
-    if (feriale && k >= inizio && (!limiteOggi || k <= oggi)) previste += ORE_STANDARD;
+    // Oggi conta solo se già compilato; i giorni futuri non contano.
+    const passato = !limiteOggi || k < oggi || (k === oggi && r && !recordVuoto(r));
+    if (feriale && inizio && k >= inizio && passato) previste += ORE_STANDARD;
   }
   return { ore, giorni, ferie, malattia, previste, saldo: ore - previste, media: giorni ? ore / giorni : 0 };
+}
+
+function recordVuoto(r) {
+  return !r || (!(Number(r.ore) > 0) && !r.tipo && !r.note);
 }
 
 function livello(r) {
@@ -280,7 +288,7 @@ export default {
         html += `<tr data-giorno="${k}" class="${we || fe ? "is-weekend" : ""} ${k === oggi ? "is-today" : ""}">
           <td class="day-num">${g}</td>
           <td style="width:90px">${GIORNI[d.getDay()]}${fe ? ` <span class="Label Label--secondary" title="${esc(fe)}">festa</span>` : ""}</td>
-          <td class="col-ore"><input class="form-control form-control-sm" name="ore" inputmode="decimal" value="${esc(fmtOre(r.ore))}" placeholder="${we || fe ? "" : "0"}" aria-label="Ore del ${g}"></td>
+          <td class="col-ore"><input class="form-control form-control-sm" name="ore" inputmode="decimal" value="${esc(fmtOre(r.ore))}" aria-label="Ore del ${g}"></td>
           <td class="col-tipo"><select class="form-control form-control-sm" name="tipo" aria-label="Tipo del ${g}">${opzioniTipo(r.tipo || "")}</select></td>
           <td class="col-note"><input class="form-control form-control-sm" name="note" value="${esc(r.note)}" aria-label="Note del ${g}"></td>
         </tr>`;
@@ -304,7 +312,7 @@ export default {
 
     /* --- Salvataggio --- */
     async function salva(giorno, { ore, tipo, note }) {
-      const vuoto = (ore == null || ore === 0) && !tipo && !note;
+      const vuoto = recordVuoto({ ore, tipo, note });
       statoEl.textContent = "Salvataggio…";
       try {
         if (vuoto) {
