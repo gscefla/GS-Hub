@@ -1,21 +1,13 @@
-// Configurazione Firebase (web app).
-// Incolla qui l'oggetto che trovi in:
-//   Console Firebase → ⚙ Impostazioni progetto → Generali → "Le tue app" → App web → Configurazione SDK
+// Configurazione Firebase (web app) del progetto gs-hub-c4596.
 // Questi valori NON sono segreti: sono pensati per stare nel codice del browser.
 // La protezione dei dati la fanno le regole di Firestore (vedi firestore.rules).
-//
-// Finché resta `null`, l'app gira in "modalità locale": i dati restano solo in questo browser
-// (localStorage), utile per provarla prima di collegare Firebase.
+// Se imposti `firebaseConfig = null` l'app gira in "modalità locale" (dati solo nel browser).
 
-export const firebaseConfig = null;
-
-/* Esempio:
 export const firebaseConfig = {
-  apiKey: "AIza...",
-  authDomain: "nome-progetto.firebaseapp.com",
-  projectId: "nome-progetto",
-  storageBucket: "nome-progetto.firebasestorage.app",
-  messagingSenderId: "1234567890",
-  appId: "1:1234567890:web:abcdef123456"
+  apiKey: "AIzaSyAg42jtnaEzft7a71B_72dOiLwcdgd346w",
+  authDomain: "gs-hub-c4596.firebaseapp.com",
+  projectId: "gs-hub-c4596",
+  storageBucket: "gs-hub-c4596.firebasestorage.app",
+  messagingSenderId: "6129170826",
+  appId: "1:6129170826:web:2f95d951957bbc7418f073",
 };
-*/
