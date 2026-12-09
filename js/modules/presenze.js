@@ -206,13 +206,7 @@ export default {
 
     /* --- Sidebar --- */
     function renderSide() {
-      // Il riepilogo segue la vista della mappa: anno intero oppure mese mostrato
-      const mensile = state.vista === "mese";
-      const nGiorni = giorniNelMese(state.anno, state.mese);
-      const s = mensile
-        ? statistiche(state.records, `${state.anno}-${pad(state.mese + 1)}-01`, `${state.anno}-${pad(state.mese + 1)}-${pad(nGiorni)}`)
-        : statistiche(state.records, `${state.anno}-01-01`, `${state.anno}-12-31`);
-      const titoloRiepilogo = mensile ? `${MESI[state.mese]} ${state.anno}` : `${state.anno}`;
+      const s = statistiche(state.records, `${state.anno}-01-01`, `${state.anno}-12-31`);
       const oggi = oggiIso();
       const rOggi = state.records[oggi] || {};
       const iniziali = (user.name || "?").split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
@@ -247,12 +241,11 @@ export default {
           </form>
         </div>
         <div>
-          <h3 style="font-size:16px;margin-bottom:8px">Riepilogo ${titoloRiepilogo}</h3>
+          <h3 style="font-size:16px;margin-bottom:8px">Riepilogo ${state.anno}</h3>
           <ul class="side-list">
             <li><span class="text-muted">Ore lavorate</span><strong>${fmtOre(s.ore)}</strong></li>
             <li><span class="text-muted">Giorni lavorati</span><strong>${s.giorni}</strong></li>
             <li><span class="text-muted">Media ore/giorno</span><strong>${fmtOre(s.media.toFixed(2))}</strong></li>
-            <li><span class="text-muted">Ore previste</span><strong>${fmtOre(s.previste)}</strong></li>
             <li><span class="text-muted">Saldo ore</span><strong>${fmtSaldo(s.saldo)}</strong></li>
             <li><span class="text-muted">Giorni di ferie</span><strong>${s.ferie}</strong></li>
             <li><span class="text-muted">Giorni di malattia</span><strong>${s.malattia}</strong></li>
@@ -463,7 +456,7 @@ export default {
       } else if (b?.dataset.vista) {
         state.vista = b.dataset.vista;
         localStorage.setItem("presenze:vista", state.vista);
-        renderHeatmap(); renderSide();
+        renderHeatmap();
       } else if (b?.id === "vai-oggi") {
         const t = new Date(); vaiA(t.getFullYear(), t.getMonth(), oggiIso());
       } else if (b?.id === "export") {
