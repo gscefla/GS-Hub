@@ -351,3 +351,34 @@ a.avatar:hover .monogramma, a.avatar-lg:hover .monogramma { filter: brightness(1
 .todo-inline-date { border: 0; background: transparent; font: inherit; font-size: 12px; color: var(--fg-muted); visibility: hidden; color-scheme: light dark; }
 .todo-inline:focus-within .todo-inline-date { visibility: visible; }
 .todo-inline:focus-within { background: var(--row-hover); color: var(--fg-default); }
+
+/* Commesse */
+.layout-right { grid-template-columns: 1fr 296px; }
+@media (max-width: 900px) { .layout-right { grid-template-columns: 1fr; } }
+.commessa-row { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-top: 1px solid var(--border-muted); color: var(--fg-default); }
+.commessa-row:first-child { border-top: 0; }
+.commessa-row:hover { background: var(--row-hover); text-decoration: none; }
+.commessa-main { flex: 1; min-width: 0; }
+.commessa-nome { font-size: 16px; font-weight: 600; color: var(--accent-fg); }
+.commessa-row:hover .commessa-nome { text-decoration: underline; }
+.commessa-meta { display: flex; gap: 16px; align-items: center; white-space: nowrap; }
+.commessa-meta svg { fill: var(--fg-muted); }
+.commessa-note { white-space: pre-wrap; }
+.side-h { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.side-h svg { fill: var(--fg-muted); }
+.contatto { padding: 8px 0; border-bottom: 1px solid var(--border-muted); font-size: 14px; }
+.contatto:last-child { border-bottom: 0; }
+.contatto-riga { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
+.contatto-riga svg { fill: var(--fg-muted); flex: none; width: 12px; height: 12px; }
+.allegato { display: flex; align-items: center; gap: 8px; }
+.allegato svg { fill: var(--fg-muted); }
+.allegato .a-elimina { visibility: hidden; color: var(--fg-muted); }
+.allegato:hover .a-elimina { visibility: visible; }
+.allegato .a-elimina:hover { color: var(--danger-fg); }
+.span-2 { grid-column: 1 / -1; }
+.contatto-edit { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 0 8px; align-items: end; padding: 8px 0; border-bottom: 1px dashed var(--border-muted); }
+.contatto-edit .form-group { margin-bottom: 4px; }
+.contatto-edit .c-rimuovi { margin-bottom: 6px; color: var(--fg-muted); }
+@media (max-width: 700px) { .contatto-edit { grid-template-columns: 1fr 1fr; } }
+.danger-zone { border-color: var(--danger-fg); margin-top: 32px; }
+.btn-danger-confirm { color: #fff; background: #cf222e; border-color: #cf222e; }

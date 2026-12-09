@@ -63,6 +63,14 @@ async function createRtdbStore(config) {
     async set(name, id, data) {
       await rt.set(path(name, id), { ...data, aggiornato: rt.serverTimestamp() });
     },
+    /** Aggiorna solo i campi indicati, lasciando gli altri. */
+    async update(name, id, data) {
+      await rt.update(path(name, id), { ...data, aggiornato: rt.serverTimestamp() });
+    },
+    async get(name, id) {
+      const snap = await rt.get(path(name, id));
+      return snap.exists() ? { id, ...snap.val() } : null;
+    },
     async remove(name, id) {
       await rt.remove(path(name, id));
     },
@@ -113,6 +121,13 @@ async function createFirebaseStore(config) {
     async set(name, id, data) {
       await fs.setDoc(fs.doc(col(name), id), { ...data, aggiornato: fs.serverTimestamp() });
     },
+    async update(name, id, data) {
+      await fs.setDoc(fs.doc(col(name), id), { ...data, aggiornato: fs.serverTimestamp() }, { merge: true });
+    },
+    async get(name, id) {
+      const d = await fs.getDoc(fs.doc(col(name), id));
+      return d.exists() ? { id, ...d.data() } : null;
+    },
     async remove(name, id) {
       await fs.deleteDoc(fs.doc(col(name), id));
     },
@@ -144,6 +159,16 @@ function createLocalStore() {
       all[name] = all[name] || {};
       all[name][id] = { ...data, aggiornato: new Date().toISOString() };
       write(all);
+    },
+    async update(name, id, data) {
+      const all = read();
+      all[name] = all[name] || {};
+      all[name][id] = { ...(all[name][id] || {}), ...data, aggiornato: new Date().toISOString() };
+      write(all);
+    },
+    async get(name, id) {
+      const v = (read()[name] || {})[id];
+      return v ? { id, ...v } : null;
     },
     async remove(name, id) {
       const all = read();

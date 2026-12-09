@@ -7,9 +7,10 @@ import { h, esc, flash, icons, monogramma } from "./core/ui.js";
 import presenze from "./modules/presenze.js";
 import profiloMod from "./modules/profilo.js";
 import todo from "./modules/todo.js";
+import commesse from "./modules/commesse.js";
 import { caricaProfilo, nomeCompleto } from "./core/profilo.js";
 
-const MODULES = [presenze, todo, profiloMod];
+const MODULES = [presenze, todo, commesse, profiloMod];
 
 const app = document.getElementById("app");
 const nav = document.getElementById("module-nav");

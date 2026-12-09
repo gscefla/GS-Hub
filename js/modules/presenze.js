@@ -193,7 +193,7 @@ export default {
       const k = nome.trim().toLowerCase();
       const nuova = !commesse.has(k);
       aggiungiCommessaLocale(nome);
-      try { await store.set(COLL_COMMESSE, chiaveCommessa(nome), { nome: nome.trim() }); } catch (e) { console.warn(e); }
+      try { await store.update(COLL_COMMESSE, chiaveCommessa(nome), { nome: nome.trim() }); } catch (e) { console.warn(e); }
       if (nuova) aggiornaDatalist();
     }
     try { (await store.list(COLL_COMMESSE)).forEach((c) => c.nome && aggiungiCommessaLocale(c.nome)); }
