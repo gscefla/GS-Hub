@@ -101,6 +101,8 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 }
 .AppHeader-left, .AppHeader-right { display: flex; align-items: center; gap: 12px; }
 .AppHeader-logo { display: inline-flex; }
+.logo .logo-bg { fill: #1f2328; } .logo .logo-tile { fill: #d1d9e0; } .logo .logo-acc { fill: #2da44e; }
+@media (prefers-color-scheme: dark) { .logo .logo-bg { fill: #21262d; } .logo .logo-tile { fill: #8b949e; } .logo .logo-acc { fill: #3fb950; } }
 .AppHeader-context { font-size: 14px; }
 .avatar { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border-default); }
 
