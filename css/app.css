@@ -335,8 +335,14 @@ a.avatar:hover .monogramma, a.avatar-lg:hover .monogramma { filter: brightness(1
 .todo-row .todo-title { flex: 1; min-width: 0; }
 .todo-row.is-done .todo-title { color: var(--fg-muted); text-decoration: line-through; }
 .todo-check { width: 16px; height: 16px; accent-color: var(--success-emphasis); cursor: pointer; flex: none; }
-.todo-del { color: var(--fg-muted); visibility: hidden; }
-.todo-row:hover .todo-del, .todo-del:focus { visibility: visible; }
+.todo-del, .todo-edit-btn { color: var(--fg-muted); visibility: hidden; }
+.todo-row:hover .todo-del, .todo-del:focus, .todo-row:hover .todo-edit-btn, .todo-edit-btn:focus { visibility: visible; }
+.todo-edit-btn:hover { color: var(--accent-fg); }
+.todo-scad { cursor: pointer; }
+.todo-edit { background: var(--row-hover); flex-wrap: wrap; }
+.todo-edit [name=titolo] { flex: 1 1 260px; }
+.todo-edit [name=commessa] { flex: 0 1 180px; }
+.todo-edit [name=scadenza] { flex: 0 0 140px; }
 .todo-del:hover { color: var(--danger-fg); }
 .todo-inline { color: var(--fg-muted); }
 .todo-inline .todo-plus { width: 16px; text-align: center; font-size: 16px; font-weight: 600; flex: none; }
