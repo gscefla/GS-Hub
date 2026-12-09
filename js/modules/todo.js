@@ -1,0 +1,177 @@
+// Modulo To-do: attività organizzate per commessa.
+// Dati: users/{uid}/todo/{id} = { titolo, commessa, scadenza, fatto, creato, completato }
+
+import { h, esc, flash } from "../core/ui.js";
+import { caricaCommesse, registraCommessa } from "../core/commesse.js";
+
+const COLLEZIONE = "todo";
+const SENZA = "Senza commessa";
+
+const ic = {
+  checklist: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M2.5 1.75v11.5c0 .138.112.25.25.25h3.17a.75.75 0 0 1 0 1.5H2.75A1.75 1.75 0 0 1 1 13.25V1.75C1 .784 1.784 0 2.75 0h8.5C12.216 0 13 .784 13 1.75v7.736a.75.75 0 0 1-1.5 0V1.75a.25.25 0 0 0-.25-.25h-8.5a.25.25 0 0 0-.25.25Zm13.274 9.537v-.001l-4.557 4.45a.75.75 0 0 1-1.055-.008l-1.943-1.95a.75.75 0 0 1 1.062-1.058l1.419 1.425 4.026-3.932a.75.75 0 1 1 1.048 1.074ZM4.75 4h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5ZM4 7.75A.75.75 0 0 1 4.75 7h2a.75.75 0 0 1 0 1.5h-2A.75.75 0 0 1 4 7.75Z"/></svg>',
+  open: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z"/></svg>',
+  done: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm1.5 0a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm10.28-1.72-4.5 4.5a.75.75 0 0 1-1.06 0l-2-2a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l1.47 1.47 3.97-3.97a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z"/></svg>',
+  trash: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M11 1.75V3h2.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H5V1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75ZM4.496 6.675l.66 6.6a.25.25 0 0 0 .249.225h5.19a.25.25 0 0 0 .249-.225l.66-6.6a.75.75 0 0 1 1.492.149l-.66 6.6A1.748 1.748 0 0 1 10.595 15h-5.19a1.75 1.75 0 0 1-1.741-1.575l-.66-6.6a.75.75 0 1 1 1.492-.15ZM6.5 1.75V3h3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25Z"/></svg>',
+  briefcase: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M6.75 0h2.5C10.216 0 11 .784 11 1.75V3h3.25c.966 0 1.75.784 1.75 1.75v8.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25v-8.5C0 3.784.784 3 1.75 3H5V1.75C5 .784 5.784 0 6.75 0ZM3.5 9.5a3.49 3.49 0 0 1-2-.627v4.377c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V8.873a3.49 3.49 0 0 1-2 .627Zm-1.75-5a.25.25 0 0 0-.25.25V6a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V4.75a.25.25 0 0 0-.25-.25H1.75ZM9.5 3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25V3Z"/></svg>',
+};
+
+const oggiIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const fmtData = (iso) => new Date(iso + "T00:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "short" });
+const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+export default {
+  id: "todo",
+  title: "To-do",
+  icon: ic.checklist,
+
+  async render(root, { store }) {
+    const state = { todo: [], commesse: await caricaCommesse(store), filtro: "aperte", cerca: "" };
+    state.todo = (await store.list(COLLEZIONE)).filter((t) => t.titolo);
+
+    root.appendChild(h(`
+      <div class="stack" style="max-width:960px;margin:0 auto">
+        <datalist id="elenco-commesse-todo"></datalist>
+        <form class="Box todo-new" id="todo-form">
+          <div class="Box-body todo-new-row">
+            <input class="form-control" name="titolo" placeholder="Nuova attività…" autocomplete="off" required>
+            <input class="form-control" name="commessa" list="elenco-commesse-todo" placeholder="Commessa" autocomplete="off">
+            <input class="form-control" name="scadenza" type="date" title="Scadenza (facoltativa)">
+            <button class="btn btn-primary" type="submit">Aggiungi</button>
+          </div>
+        </form>
+        <div class="row">
+          <div class="todo-tabs" id="todo-tabs"></div>
+          <span class="spacer"></span>
+          <input class="form-control form-control-sm" id="todo-cerca" placeholder="Cerca attività o commessa" style="max-width:260px">
+        </div>
+        <div class="stack" id="todo-gruppi"></div>
+      </div>`));
+    const $ = (s) => root.querySelector(s);
+
+    const renderCommesse = () => {
+      $("#elenco-commesse-todo").innerHTML = state.commesse.map((c) => `<option value="${esc(c)}"></option>`).join("");
+    };
+
+    function render() {
+      const aperte = state.todo.filter((t) => !t.fatto).length;
+      const chiuse = state.todo.length - aperte;
+      $("#todo-tabs").innerHTML = `
+        <button class="todo-tab" data-filtro="aperte" aria-current="${state.filtro === "aperte"}">${ic.open} Aperte <span class="Counter">${aperte}</span></button>
+        <button class="todo-tab" data-filtro="fatte" aria-current="${state.filtro === "fatte"}">${ic.done} Completate <span class="Counter">${chiuse}</span></button>`;
+
+      const q = state.cerca.toLowerCase();
+      const visibili = state.todo
+        .filter((t) => (state.filtro === "aperte" ? !t.fatto : t.fatto))
+        .filter((t) => !q || t.titolo.toLowerCase().includes(q) || (t.commessa || "").toLowerCase().includes(q));
+
+      const gruppi = new Map();
+      for (const t of visibili) {
+        const k = (t.commessa || "").trim() || SENZA;
+        if (!gruppi.has(k)) gruppi.set(k, []);
+        gruppi.get(k).push(t);
+      }
+      const nomi = [...gruppi.keys()].sort((a, b) => (a === SENZA) - (b === SENZA) || a.localeCompare(b, "it"));
+      const oggi = oggiIso();
+
+      if (!nomi.length) {
+        $("#todo-gruppi").innerHTML = `<div class="Box"><div class="blankslate">
+          <span class="text-muted">${ic.checklist}</span>
+          <h3>${state.filtro === "aperte" ? "Nessuna attività aperta" : "Nessuna attività completata"}</h3>
+          <p>${state.filtro === "aperte" ? "Aggiungi un'attività qui sopra e assegnala a una commessa." : "Le attività spuntate compariranno qui."}</p>
+        </div></div>`;
+        return;
+      }
+
+      $("#todo-gruppi").innerHTML = nomi.map((nome) => {
+        const lista = gruppi.get(nome).sort((a, b) =>
+          (a.scadenza || "9999") .localeCompare(b.scadenza || "9999") || (a.creato || 0) - (b.creato || 0));
+        return `<div class="Box">
+          <div class="Box-header"><span class="Box-title">${ic.briefcase} ${esc(nome)}</span><span class="Counter">${lista.length}</span></div>
+          ${lista.map((t) => {
+            const scaduta = !t.fatto && t.scadenza && t.scadenza < oggi;
+            const oggiScade = !t.fatto && t.scadenza === oggi;
+            const label = t.scadenza
+              ? `<span class="Label ${scaduta ? "Label--danger" : oggiScade ? "Label--attention" : "Label--secondary"}">${scaduta ? "Scaduta " : oggiScade ? "Oggi" : ""}${oggiScade ? "" : fmtData(t.scadenza)}</span>`
+              : "";
+            return `<div class="todo-row ${t.fatto ? "is-done" : ""}" data-id="${esc(t.id)}">
+              <input type="checkbox" class="todo-check" ${t.fatto ? "checked" : ""} aria-label="Completata">
+              <span class="todo-title">${esc(t.titolo)}</span>
+              ${label}
+              <button class="btn btn-sm btn-invisible btn-icon todo-del" title="Elimina" aria-label="Elimina">${ic.trash}</button>
+            </div>`;
+          }).join("")}
+        </div>`;
+      }).join("");
+    }
+
+    $("#todo-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const t = {
+        id: nuovoId(),
+        titolo: f.titolo.value.trim(),
+        commessa: f.commessa.value.trim(),
+        scadenza: f.scadenza.value || "",
+        fatto: false,
+        creato: Date.now(),
+      };
+      if (!t.titolo) return;
+      try {
+        const { id, ...dati } = t;
+        await store.set(COLLEZIONE, id, dati);
+        state.todo.push(t);
+        if (t.commessa && !state.commesse.some((c) => c.toLowerCase() === t.commessa.toLowerCase())) {
+          state.commesse.push(t.commessa);
+          state.commesse.sort((a, b) => a.localeCompare(b, "it"));
+          renderCommesse();
+        }
+        registraCommessa(store, t.commessa);
+        f.titolo.value = ""; f.scadenza.value = "";
+        f.titolo.focus();
+        state.filtro = "aperte";
+        render();
+      } catch (err) {
+        flash("Errore di salvataggio: " + (err.code || err.message), "error", 6000);
+      }
+    });
+
+    root.addEventListener("click", async (e) => {
+      const tab = e.target.closest("[data-filtro]");
+      if (tab) { state.filtro = tab.dataset.filtro; render(); return; }
+      const del = e.target.closest(".todo-del");
+      if (del) {
+        const id = del.closest(".todo-row").dataset.id;
+        const t = state.todo.find((x) => x.id === id);
+        try {
+          await store.remove(COLLEZIONE, id);
+          state.todo = state.todo.filter((x) => x.id !== id);
+          render();
+          flash(`Eliminata: ${t?.titolo || ""}`);
+        } catch (err) { flash("Errore: " + (err.code || err.message), "error"); }
+      }
+    });
+
+    root.addEventListener("change", async (e) => {
+      if (!e.target.classList.contains("todo-check")) return;
+      const id = e.target.closest(".todo-row").dataset.id;
+      const t = state.todo.find((x) => x.id === id);
+      if (!t) return;
+      t.fatto = e.target.checked;
+      t.completato = t.fatto ? Date.now() : null;
+      try {
+        const { id: _, ...dati } = t;
+        await store.set(COLLEZIONE, id, dati);
+        e.target.closest(".todo-row").classList.toggle("is-done", t.fatto);
+        setTimeout(render, 350); // lascia vedere la spunta prima di spostarla
+      } catch (err) {
+        flash("Errore: " + (err.code || err.message), "error");
+        t.fatto = !t.fatto; render();
+      }
+    });
+
+    $("#todo-cerca").addEventListener("input", (e) => { state.cerca = e.target.value; render(); });
+
+    renderCommesse();
+    render();
+  },
+};

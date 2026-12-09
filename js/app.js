@@ -6,9 +6,10 @@ import { createStore } from "./core/store.js";
 import { h, esc, flash, icons, monogramma } from "./core/ui.js";
 import presenze from "./modules/presenze.js";
 import profiloMod from "./modules/profilo.js";
+import todo from "./modules/todo.js";
 import { caricaProfilo, nomeCompleto } from "./core/profilo.js";
 
-const MODULES = [presenze, profiloMod];
+const MODULES = [presenze, todo, profiloMod];
 
 const app = document.getElementById("app");
 const nav = document.getElementById("module-nav");
