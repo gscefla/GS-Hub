@@ -1,4 +1,5 @@
-/* Tema "Grafite" di GS Hub (dal 1.13.0). Si disattiva dal Profilo (Aspetto → Classico): scuro, professionale, non legato a GitHub.
+/* Tema "Grafite" di GS Hub (dal 1.13.0; unico stile dal 1.15.0, con variante Dark e Light scelta dal Profilo → Aspetto).
+   Dark è il predefinito; Light si attiva con <html data-tema="light"> (localStorage gs:tema = "light"), regole in fondo al file.
    Solo presentazione: si carica dopo app.css e ridefinisce colori, font e impaginazione.
    Principi (vedi lo studio):
    - grigi neutri e un po' caldi, mai nero puro né bianco puro;
@@ -72,8 +73,8 @@ h1, h2, h3, .PageHead-title, .dash-title { letter-spacing: -0.02em; }
 .Box-row { border-top-color: var(--border-muted); }
 
 /* ---- Pulsanti e campi ---- */
-.btn { border-radius: 8px; font-weight: 500; background: var(--bg-2); border-color: var(--btn-border); }
-.btn:hover { background: var(--bg-3); }
+.btn { border-radius: 8px; font-weight: 500; background: var(--btn-bg); border-color: var(--btn-border); }
+.btn:hover { background: var(--btn-hover); }
 .btn-primary { background: var(--accent-emphasis); border-color: transparent; color: #fff; }
 .btn-primary:hover { background: #6b80ff; }
 .btn-invisible { background: transparent; border-color: transparent; }
@@ -165,4 +166,88 @@ h1, h2, h3, .PageHead-title, .dash-title { letter-spacing: -0.02em; }
 @media (min-width: 1000px) and (max-width: 1439px) {
   .container { padding: 28px; }
   .layout { grid-template-columns: 260px minmax(0, 1fr); gap: 20px; }
+}
+
+/* =====================================================================
+   Grafite LIGHT (dal 1.15.0): stessa struttura, superfici chiare.
+   Pagina grigio perla, card bianche, testo grafite; accento e verdi un po' più scuri per il contrasto.
+   Ridefinisce TUTTE le variabili, perché app.css applica i colori scuri se il sistema è in modalità scura.
+   ===================================================================== */
+:root:root[data-tema="light"] {
+  color-scheme: light;
+  --bg-0: #f3f3f5;
+  --bg-1: #ffffff;
+  --bg-2: #f1f1f4;
+  --bg-3: #e8e8ec;
+  --fg-default: #1b1c20;
+  --fg-muted: #62636c;
+  --fg-onEmphasis: #ffffff;
+  --canvas-default: var(--bg-1);
+  --canvas-subtle: var(--bg-2);
+  --canvas-inset: var(--bg-0);
+  --border-default: rgba(20, 22, 30, .12);
+  --border-muted: rgba(20, 22, 30, .08);
+  --accent-fg: #4255d4;
+  --accent-emphasis: #5d72f2;
+  --accent-subtle: rgba(93, 114, 242, .11);
+  --success-fg: #1d8048;
+  --success-emphasis: #2f9e62;
+  --success-hover: #288a55;
+  --success-subtle: rgba(47, 158, 98, .12);
+  --danger-fg: #c8353a;
+  --danger-subtle: rgba(200, 53, 58, .10);
+  --attention-fg: #9a6400;
+  --attention-subtle: rgba(214, 150, 30, .14);
+  --done-fg: #7650d0;
+  --done-subtle: rgba(118, 80, 208, .11);
+  --header-bg: var(--bg-0);
+  --btn-bg: var(--bg-1);
+  --btn-hover: var(--bg-2);
+  --btn-border: rgba(20, 22, 30, .14);
+  --row-hover: rgba(20, 22, 30, .025);
+  --heat-0: #ebebef;
+  --heat-1: #c4e9d3;
+  --heat-2: #7fcfa0;
+  --heat-3: #3fae73;
+  --heat-4: #1f7a4c;
+  --mono-1: #93a6ff;
+  --mono-2: #5d72f2;
+  --shadow: 0 1px 2px rgba(20, 22, 30, .04);
+  --shadow-lg: 0 12px 32px rgba(20, 22, 30, .14);
+}
+[data-tema="light"] .Box { box-shadow: 0 1px 2px rgba(20, 22, 30, .04); }
+[data-tema="light"] .btn-primary:hover { background: #4f64e6; }
+[data-tema="light"] .form-control { background: var(--bg-1); border-color: rgba(20, 22, 30, .14); }
+[data-tema="light"] .form-control:hover { border-color: rgba(20, 22, 30, .24); }
+[data-tema="light"] .form-control:focus { outline-color: rgba(93, 114, 242, .4); }
+[data-tema="light"] .Label { background: rgba(20, 22, 30, .06); }
+[data-tema="light"] .Label--success { background: var(--success-subtle); }
+[data-tema="light"] .Label--accent { background: var(--accent-subtle); }
+[data-tema="light"] .Label--attention { background: var(--attention-subtle); }
+[data-tema="light"] .Label--danger { background: var(--danger-subtle); }
+[data-tema="light"] .Label--done { background: var(--done-subtle); }
+[data-tema="light"] .Counter { background: rgba(20, 22, 30, .07); }
+[data-tema="light"] .flash { background-color: var(--bg-1); box-shadow: var(--shadow-lg); }
+[data-tema="light"] .dash-bar { background: rgba(20, 22, 30, .07); }
+[data-tema="light"] .dash-comm .dash-bar span { background: var(--accent-emphasis); }
+/* Questa settimana: stesso verde; lo straordinario è più SCURO (sul chiaro il più chiaro sparirebbe) */
+[data-tema="light"] .dash-day-col { background: #ececf0; }
+[data-tema="light"] .dash-day-col span.is-extra { background: linear-gradient(#1f7a4c 0 var(--x, 15%), #3fae73 0); }
+[data-tema="light"] .dash-day-col span.is-assenza { background: rgba(118, 80, 208, .16); box-shadow: inset 0 0 0 1px rgba(118, 80, 208, .3); }
+[data-tema="light"] .dash-day.is-off .dash-day-col { background: #f3f3f5; }
+[data-tema="light"] .dash-day.is-manca .dash-day-col { background: rgba(214, 150, 30, .08); }
+[data-tema="light"] .dash-day.is-today .dash-day-col { box-shadow: 0 0 0 2px var(--bg-1), 0 0 0 3px rgba(93, 114, 242, .55); }
+[data-tema="light"] .hm-month-grid .hm-cell[data-l="4"] { color: #fff; }
+[data-tema="light"] .monogramma { filter: none; }
+@media (min-width: 1000px) {
+  [data-tema="light"] .AppTop { background: var(--bg-0); }
+  [data-tema="light"] .UnderlineNav-item:hover { background: rgba(20, 22, 30, .045); }
+  [data-tema="light"] .UnderlineNav-item[aria-current="page"] { background: var(--bg-1); box-shadow: 0 1px 2px rgba(20, 22, 30, .06); }
+}
+@media (max-width: 999px) {
+  [data-tema="light"] .AppHeader, [data-tema="light"] .UnderlineNav { background: var(--bg-0); }
+}
+/* Web app dalla Home su iPhone: in Light niente intestazione nera */
+@media (max-width: 700px) and (display-mode: standalone) {
+  [data-tema="light"] .AppHeader, [data-tema="light"] .AppTop .UnderlineNav { background: var(--bg-0); }
 }

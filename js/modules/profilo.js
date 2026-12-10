@@ -45,10 +45,10 @@ export default {
             </div>
           </form>
           <div class="profilo-esci">
-            <div><strong>Aspetto</strong><div class="text-small text-muted">Grafite è lo stile nuovo; Classico è quello di prima. Vale su questo dispositivo.</div></div>
+            <div><strong>Aspetto</strong><div class="text-small text-muted">Tema scuro o chiaro. Vale su questo dispositivo.</div></div>
             <select class="form-control" id="p-tema" style="width:auto">
-              <option value="grafite">Grafite</option>
-              <option value="classico" ${localStorage.getItem("gs:tema") === "classico" ? "selected" : ""}>Classico</option>
+              <option value="dark">Dark</option>
+              <option value="light" ${localStorage.getItem("gs:tema") === "light" ? "selected" : ""}>Light</option>
             </select>
           </div>
           ${store.mode === "firebase" ? `<div class="profilo-esci">
@@ -60,9 +60,11 @@ export default {
 
     root.querySelector("#p-esci")?.addEventListener("click", () => store.signOut());
     root.querySelector("#p-tema").addEventListener("change", (e) => {
-      localStorage.setItem("gs:tema", e.target.value);
-      const link = document.getElementById("tema-grafite");
-      if (link) link.disabled = e.target.value === "classico";
+      const light = e.target.value === "light";
+      localStorage.setItem("gs:tema", light ? "light" : "dark");
+      if (light) document.documentElement.dataset.tema = "light";
+      else delete document.documentElement.dataset.tema;
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = light ? "#f3f3f5" : "#0f1012"; });
     });
     const form = root.querySelector("#form-profilo");
     const leggi = () => {

@@ -46,7 +46,7 @@ Il mio assistente per il lavoro: web app personale pubblicata su GitHub Pages, c
 - Quando una richiesta di **ferie** passa ad "Approvata", i giorni lavorativi del periodo (esclusi weekend e festivi) vengono segnati come Ferie nel Timesheet; i giorni già compilati restano come sono. Se lo stato torna indietro o la richiesta viene eliminata, si tolgono solo i giorni messi dalla richiesta e non modificati a mano.
 
 ### Profilo
-- **Aspetto**: Grafite (tema scuro, dal 1.13.0) oppure Classico (lo stile fino alla 1.12.2). La scelta vale sul dispositivo.
+- **Aspetto**: tema Grafite Dark (predefinito) oppure Light, dal Profilo. La scelta vale sul dispositivo. Lo stile Classico è stato tolto nella 1.15.0 (resta nel branch `classico-1.12.2`).
 - Dati personali e di lavoro, ore standard giornaliere (usate dal Timesheet).
 - Monogramma con le iniziali di nome e cognome. Il pulsante **Esci** è in fondo a questa pagina.
 

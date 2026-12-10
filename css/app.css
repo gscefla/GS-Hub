@@ -747,7 +747,7 @@ a.dash-day:hover { text-decoration: none; background: var(--row-hover); }
 .dash-sett-tot { color: var(--fg-default); }
 /* Timesheet: giorno aperto dalla Dashboard */
 tr.is-evidenziata td { background: var(--accent-subtle) !important; transition: background .4s; }
-/* Timesheet su computer: colonne strette dove basta, così le Note hanno più spazio (vale per Classico e Grafite) */
+/* Timesheet su computer: colonne strette dove basta, così le Note hanno più spazio (vale per Dark e Light) */
 @media (min-width: 701px) {
   .tabella-presenze th, .tabella-presenze td { padding-left: 8px; padding-right: 8px; }
   .tabella-presenze th:first-child, .tabella-presenze td:first-child { padding-left: 16px; }

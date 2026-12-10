@@ -15,7 +15,7 @@
   <meta name="theme-color" content="#010409" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="css/app.css?v=1.14.2">
   <link rel="stylesheet" href="css/tema-grafite.css?v=1.14.2" id="tema-grafite">
-  <script>/* Aspetto scelto nel Profilo: "classico" = stile di prima (fino alla 1.12.2) */ try { if (localStorage.getItem("gs:tema") === "classico") document.getElementById("tema-grafite").disabled = true; } catch (e) {}</script>
+  <script>/* Aspetto (Profilo): "light" = Grafite chiaro, altrimenti Grafite scuro */ try { if (localStorage.getItem("gs:tema") === "light") { document.documentElement.dataset.tema = "light"; document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = "default"; document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = "#f3f3f5"; m.removeAttribute("media"); }); } else document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = "#0f1012"; m.removeAttribute("media"); }); } catch (e) {}</script>
 </head>
 <body>
   <div class="AppTop">
