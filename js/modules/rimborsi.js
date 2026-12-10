@@ -253,10 +253,10 @@ export default {
 
     const aggiornaStato = () => {
       aggiornaSintesi();
-      const pagine = 2 + ricevute.length;
+      const pagine = 3 + ricevute.length;
       const totale = ricevute.reduce((s, r) => s + numero(r.importo), 0);
       $("#rk-riepilogo").textContent =
-        `${pagine} pagine: modulo + ${ricevute.length} ${ricevute.length === 1 ? "ricevuta" : "ricevute"}${totale ? ` · altre spese ${fmtEuro(totale)}` : ""}`;
+        `${pagine} pagine: modulo + ${ricevute.length} ${ricevute.length === 1 ? "ricevuta" : "ricevute"} + riepilogo${totale ? ` · altre spese ${fmtEuro(totale)}` : ""}`;
       if (risultato) { URL.revokeObjectURL(risultato.url); risultato = null; $("#rk-risultato").innerHTML = ""; }
     };
 
@@ -276,7 +276,7 @@ export default {
         $("#rk-risultato").innerHTML = `
           <div class="Box-row rk-pronto">
             <div class="rk-pronto-file">${ic.file}<div><strong>${esc(nome)}</strong>
-              <div class="text-small text-muted">${2 + rics.length} pagine · ${Math.max(1, Math.round(blob.size / 1024))} KB</div></div></div>
+              <div class="text-small text-muted">${3 + rics.length} pagine · ${Math.max(1, Math.round(blob.size / 1024))} KB</div></div></div>
             <div class="row">
               <a class="btn btn-primary" href="${risultato.url}" download="${esc(nome)}">${icons.download}<span>Scarica</span></a>
             </div>

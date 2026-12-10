@@ -85,6 +85,97 @@ function togliSegnaposto(page, PDFName) {
   for (let i = annots.size() - 1; i >= 0; i--) if (vuota(annots.lookup(i), PDFName)) annots.remove(i);
 }
 
+const fmtEuro = (n) => "€ " + (Number(n) || 0).toFixed(2).replace(".", ",");
+const fmtKm = (n) => (Math.round((Number(n) || 0) * 10) / 10).toString().replace(".", ",");
+
+/** Righe del riepilogo (stesso contenuto del riquadro "Riepilogo" della pagina). */
+export function righeRiepilogo(d, ricevute = []) {
+  const date = d.dataFine && d.dataFine !== d.dataIncarico ? `dal ${dataBreve(d.dataIncarico)} al ${dataBreve(d.dataFine)}` : dataBreve(d.dataIncarico);
+  const spese = ricevute.filter((r) => Number(r.importo) > 0);
+  const a = Number(d.kmAndata) || 0, r = Number(d.kmRitorno) || 0;
+  return { date, dest: [d.ditta, d.motivo].filter(Boolean).join(", "), a, r, km: a + r, spese,
+    totale: spese.reduce((t, x) => t + Number(x.importo), 0) };
+}
+
+// Ultima pagina: il riepilogo impaginato come uno scontrino (colonna stretta, Courier, tratteggi).
+async function paginaScontrino(doc, d, ricevute, { StandardFonts, rgb }) {
+  const f = await doc.embedFont(StandardFonts.Courier);
+  const fb = await doc.embedFont(StandardFonts.CourierBold);
+  const R = righeRiepilogo(d, ricevute);
+  const N = 34, size = 10, cw = size * 0.6, lh = 14.5; // 34 caratteri per riga
+  const righe = [];
+  const testo = (s, o = {}) => righe.push({ s, ...o });
+  const sep = (c = "-") => righe.push({ s: c.repeat(N), grigio: c === "-" });
+  const vuota = () => righe.push({ s: "" });
+  const kv = (k, v, o = {}) => {
+    k = String(k); v = String(v);
+    if (k.length + v.length + 1 > N) { a_capo(k, o); testo(v.padStart(N), o); }
+    else testo(k + " ".repeat(N - k.length - v.length) + v, o);
+  };
+  const a_capo = (s, o = {}, rientro = "") => {
+    let riga = "";
+    for (const parola of String(s).split(/\s+/)) {
+      if ((riga + (riga ? " " : "") + parola).length > N && riga) { testo(riga, o); riga = rientro + parola; }
+      else riga = riga ? `${riga} ${parola}` : rientro + parola;
+      while (riga.length > N) { testo(riga.slice(0, N), o); riga = rientro + riga.slice(N); }
+    }
+    if (riga) testo(riga, o);
+  };
+  const centro = (s, o = {}) => { const pad = Math.max(0, Math.floor((N - s.length) / 2)); testo(" ".repeat(pad) + s, o); };
+  const maiusc = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+  centro("RIMBORSO KM", { bold: true, grande: true });
+  vuota();
+  if (d.nominativo) centro(d.nominativo);
+  centro(`Compilato il ${dataBreve(d.dataCompilazione)}`, { grigio: true });
+  sep("=");
+  kv("DATA", R.date || "-");
+  testo("DESTINAZIONE"); a_capo(R.dest || "-", {}, "  ");
+  if (d.commessa) { testo("COMMESSA"); a_capo(d.commessa, {}, "  "); }
+  if (d.autoModello || d.autoTarga) kv("AUTO", [d.autoModello, d.autoTarga].filter(Boolean).join(" "));
+  sep();
+  if (R.a) kv("KM ANDATA", fmtKm(R.a));
+  if (R.r) kv("KM RITORNO", fmtKm(R.r));
+  kv("KM TOTALI", fmtKm(R.km), { bold: true });
+  sep();
+  testo("ALTRE SPESE");
+  if (R.spese.length) R.spese.forEach((x) => kv("  " + maiusc((x.descrizione || "autost.").trim()), fmtEuro(x.importo)));
+  else testo("  nessuna", { grigio: true });
+  sep();
+  kv("TOTALE ALTRE SPESE", fmtEuro(R.totale), { bold: true });
+  sep("=");
+  kv("Pagine allegate", `${ricevute.length} ricevut${ricevute.length === 1 ? "a" : "e"}`, { grigio: true });
+  vuota();
+  centro("* * *  GS Hub  * * *", { grigio: true });
+
+  // Impaginazione: scontrino centrato in alto (pagina bianca, si stampa senza sprecare inchiostro), bordi a zig-zag sopra e sotto.
+  const [W, H] = [595.28, 841.89];
+  const page = doc.addPage([W, H]);
+  const pad = 18, larg = N * cw + 2 * pad;
+  const alt = righe.reduce((t, r) => t + (r.grande ? lh + 6 : lh), 0) + 2 * pad + 8;
+  const x0 = (W - larg) / 2, yTop = H - 60;
+  const dente = 6, n = Math.round(larg / (dente * 2));
+  const passo = larg / n;
+  let path = `M 0 ${dente}`;
+  for (let i = 0; i < n; i++) path += ` L ${i * passo + passo / 2} 0 L ${(i + 1) * passo} ${dente}`;
+  path += ` L ${larg} ${alt - dente}`;
+  for (let i = n; i > 0; i--) path += ` L ${(i - 1) * passo + passo / 2} ${alt} L ${(i - 1) * passo} ${alt - dente}`;
+  path += " Z";
+  // ombra leggera + carta
+  page.drawSvgPath(path, { x: x0 + 2, y: yTop - 2, color: rgb(0.88, 0.88, 0.88) });
+  page.drawSvgPath(path, { x: x0, y: yTop, color: rgb(1, 1, 1), borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.6 });
+
+  let y = yTop - pad - dente - size;
+  for (const r of righe) {
+    const sz = r.grande ? 15 : size;
+    const s = r.grande ? r.s.trim() : r.s;
+    const font = r.bold ? fb : f;
+    const x = r.grande ? x0 + (larg - font.widthOfTextAtSize(s, sz)) / 2 : x0 + pad;
+    if (s) page.drawText(s, { x, y, size: sz, font, color: r.grigio ? rgb(0.45, 0.45, 0.45) : rgb(0.1, 0.1, 0.1) });
+    y -= r.grande ? lh + 6 : lh;
+  }
+}
+
 /**
  * @param {Uint8Array|ArrayBuffer} modulo  PDF vuoto (2 pagine)
  * @param {object} d  dati: dataCompilazione, nominativo, dataIncarico, dataFine, ditta, commessa, motivo,
@@ -183,6 +274,8 @@ export async function generaRimborso(modulo, d, ricevute = [], lib = null) {
     const page = doc.addPage([A4w, A4h]);
     page.drawImage(img, { x: (A4w - w) / 2, y: A4h - m - h, width: w, height: h });
   }
+
+  await paginaScontrino(doc, d, ricevute, { StandardFonts, rgb });
 
   doc.setTitle(`Rimborso km ${d.nominativo || ""} ${dal}`.trim());
   doc.setProducer("GS Hub");
