@@ -405,3 +405,34 @@ html.ricerca-aperta { overflow: hidden; }
   0%, 35% { background-color: var(--accent-subtle); box-shadow: inset 3px 0 0 var(--accent-emphasis); }
   100% { background-color: transparent; box-shadow: inset 3px 0 0 transparent; }
 }
+
+/* Compilazione rapida del Timesheet (striscia sopra i giorni del mese + "Come …" nei giorni vuoti) */
+.rapida { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 16px; border-top: 1px solid var(--border-muted); background: var(--accent-subtle); }
+.rapida[hidden] { display: none; }
+.rapida-titolo { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--accent-fg); margin-right: 4px; }
+.rapida-titolo svg { fill: currentColor; }
+.rapida .btn svg { fill: currentColor; }
+.rapida-nota { font-size: 12px; color: var(--fg-muted); margin-right: 8px; }
+.btn-copia { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 7px; border: 1px dashed var(--border-default); border-radius: 6px;
+  background: none; color: var(--fg-muted); font: inherit; font-size: 11px; cursor: pointer; white-space: nowrap; vertical-align: middle; }
+.btn-copia svg { fill: currentColor; width: 12px; height: 12px; }
+.btn-copia:hover { color: var(--accent-fg); border-color: var(--accent-fg); border-style: solid; background: var(--accent-subtle); }
+.table.tabella-presenze td.col-giorno { white-space: nowrap; }
+@media (min-width: 701px) {
+  .table.tabella-presenze td.col-giorno { width: 150px; }
+  /* su computer compare passando sulla riga, oppure sempre su "oggi" */
+  .tabella-presenze tr:not(:hover):not(.is-today) .btn-copia { opacity: .55; }
+}
+.table.tabella-presenze tbody tr.is-copiata { animation: trovato 2.6s ease-out; }
+@media (max-width: 700px) {
+  .rapida { padding: 10px 12px; }
+  .rapida-titolo { width: 100%; }
+  .rapida .btn { flex: 1 1 auto; justify-content: center; }
+  .rapida-nota { width: 100%; margin: -4px 0 2px; }
+  .tabella-presenze tr { grid-template-columns: 30px minmax(0, 1fr) 72px 120px; }
+  .tabella-presenze td.col-giorno { display: flex !important; align-items: center; min-width: 0; }
+  .btn-copia { font-size: 12px; padding: 5px 6px; margin-left: 6px; gap: 3px; }
+  .btn-copia-come { display: none; }
+}
+[data-tema="light"] .rapida { background: rgba(93, 114, 242, .07); }
+[data-tema="light"] .btn-copia { border-color: rgba(0, 0, 0, .18); }
