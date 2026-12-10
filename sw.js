@@ -7,7 +7,7 @@
 // Pagina: prima la rete (così arrivano le versioni nuove), se manca si usa la copia salvata.
 // Altri file: prima la copia salvata. Database, accesso Google e Drive non passano di qui (core/offline.js).
 
-const VERSIONE = "1.21.2";
+const VERSIONE = "1.22.0";
 const STATICI_VERSIONE = "9aa7bb747d";
 const FIREBASE_VER = "13.4.0";
 const CACHE_APP = `gshub-app-${VERSIONE}`;
@@ -17,34 +17,35 @@ const FIREBASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VER}/`;
 const APP = [
   // ELENCO-APP (generato da tools/versione.py)
   "./",
-  "css/app.css?v=1.21.2",
-  "css/tema-grafite.css?v=1.21.2",
-  "js/app.js?v=1.21.2",
+  "css/app.css?v=1.22.0",
+  "css/tema-grafite.css?v=1.22.0",
+  "js/app.js?v=1.22.0",
   "manifest.webmanifest",
-  "js/core/commesse.js?v=1.21.2",
-  "js/core/drive.js?v=1.21.2",
-  "js/core/ferie-timesheet.js?v=1.21.2",
-  "js/core/firma.js?v=1.21.2",
-  "js/core/memoria.js?v=1.21.2",
-  "js/core/offline.js?v=1.21.2",
-  "js/core/pratiche.js?v=1.21.2",
-  "js/core/profilo.js?v=1.21.2",
-  "js/core/promemoria.js?v=1.21.2",
-  "js/core/richiesta-pdf.js?v=1.21.2",
-  "js/core/rimborso-pdf.js?v=1.21.2",
-  "js/core/stato-sync.js?v=1.21.2",
-  "js/core/store.js?v=1.21.2",
-  "js/core/suggerimenti-commesse.js?v=1.21.2",
-  "js/core/ui.js?v=1.21.2",
-  "js/firebase-config.js?v=1.21.2",
-  "js/modules/commesse.js?v=1.21.2",
-  "js/modules/dashboard.js?v=1.21.2",
-  "js/modules/presenze.js?v=1.21.2",
-  "js/modules/profilo.js?v=1.21.2",
-  "js/modules/richieste.js?v=1.21.2",
-  "js/modules/rimborsi.js?v=1.21.2",
-  "js/modules/todo.js?v=1.21.2",
-  "js/version.js?v=1.21.2",
+  "js/core/commesse.js?v=1.22.0",
+  "js/core/drive.js?v=1.22.0",
+  "js/core/ferie-timesheet.js?v=1.22.0",
+  "js/core/firma.js?v=1.22.0",
+  "js/core/memoria.js?v=1.22.0",
+  "js/core/offline.js?v=1.22.0",
+  "js/core/pratiche.js?v=1.22.0",
+  "js/core/profilo.js?v=1.22.0",
+  "js/core/promemoria.js?v=1.22.0",
+  "js/core/ricerca.js?v=1.22.0",
+  "js/core/richiesta-pdf.js?v=1.22.0",
+  "js/core/rimborso-pdf.js?v=1.22.0",
+  "js/core/stato-sync.js?v=1.22.0",
+  "js/core/store.js?v=1.22.0",
+  "js/core/suggerimenti-commesse.js?v=1.22.0",
+  "js/core/ui.js?v=1.22.0",
+  "js/firebase-config.js?v=1.22.0",
+  "js/modules/commesse.js?v=1.22.0",
+  "js/modules/dashboard.js?v=1.22.0",
+  "js/modules/presenze.js?v=1.22.0",
+  "js/modules/profilo.js?v=1.22.0",
+  "js/modules/richieste.js?v=1.22.0",
+  "js/modules/rimborsi.js?v=1.22.0",
+  "js/modules/todo.js?v=1.22.0",
+  "js/version.js?v=1.22.0",
 ];
 const STATICI = [
   // ELENCO-STATICI (generato da tools/versione.py)

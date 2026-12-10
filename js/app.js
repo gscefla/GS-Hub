@@ -16,6 +16,7 @@ import { aggiornaBadgeTodo } from "./core/promemoria.js";
 import { htmlStatoSync, attivaStatoSync } from "./core/stato-sync.js";
 import { VERSIONE } from "./version.js";
 import { attivaSuggerimentiCommesse } from "./core/suggerimenti-commesse.js";
+import { attivaRicerca } from "./core/ricerca.js";
 
 const versioneEl = document.getElementById("versione");
 versioneEl.textContent = `v${VERSIONE}`;
@@ -39,7 +40,9 @@ function renderNav(current) {
 }
 
 function renderUser(user) {
+  document.querySelector(".AppHeader-cerca")?.toggleAttribute("hidden", !user);
   if (!user) { userArea.innerHTML = ""; return; }
+  attivaRicerca(store, MODULES);
   applicaColoreMonogramma(profilo?.colore);
   attivaStatoSync(store);
   const nome = nomeCompleto(profilo, user);
