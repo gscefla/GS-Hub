@@ -1,6 +1,6 @@
 // Modulo Rimborso km: compila il modulo aziendale (PDF di 2 pagine) e aggiunge una pagina per ogni
 // ricevuta Telepass. Il PDF si genera nel browser: le ricevute non vengono salvate da nessuna parte.
-// Il modulo vuoto è assets/rimborso-km-modulo.pdf.
+// Il modulo vuoto (matrice) è in assets/: per aggiornarlo basta sostituire il file e URL_MODULO.
 // Dati: users/{uid}/rimborsi/{id} = { dati del modulo, ricevute: [{nome, importo}] }  ← storico
 
 import { h, esc, flash, titoloPagina, icons } from "../core/ui.js";
@@ -9,7 +9,8 @@ import { oggiIso } from "./presenze.js";
 import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve, lineeScontrino, testoRiepilogo } from "../core/rimborso-pdf.js";
 
 const COLL = "rimborsi";
-const URL_MODULO = "assets/rimborso-km-modulo.pdf";
+const URL_MODULO = "assets/ETI_Matrice_pdl_km_rev9.pdf";
+const NOME_MODULO = URL_MODULO.split("/").pop();
 const MAX_LATO = 1200; // px: le foto/screenshot vengono ridotte e convertite in JPEG (file leggero)
 const QUALITA = 0.72;
 
@@ -127,7 +128,10 @@ export default {
             </div>
             <div class="Box-body row">
               <button class="btn btn-primary" id="rk-genera" type="button">${ic.file}<span>Genera PDF</span></button>
-              <span class="text-small text-muted" id="rk-riepilogo"></span>
+              <div class="rk-genera-info">
+                <span class="text-small text-muted" id="rk-riepilogo"></span>
+                <span class="text-small text-muted rk-matrice">${ic.file}Generato partendo da <strong>${esc(NOME_MODULO)}</strong></span>
+              </div>
             </div>
             <div id="rk-risultato"></div>
           </div>

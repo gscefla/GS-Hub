@@ -29,7 +29,7 @@ Il mio assistente per il lavoro: web app personale pubblicata su GitHub Pages, c
 - Rinominare una commessa aggiorna anche presenze e to-do collegate.
 
 ### Rimborso km
-- Compila il modulo aziendale di rimborso km (`assets/rimborso-km-modulo.pdf`, 2 pagine) e aggiunge una pagina per ogni ricevuta Telepass (screenshot o PDF) e, in fondo, un riepilogo in stile scontrino: il risultato è un unico PDF da scaricare e allegare alla mail.
+- Compila il modulo aziendale di rimborso km (`assets/ETI_Matrice_pdl_km_rev9.pdf`, 2 pagine) e aggiunge una pagina per ogni ricevuta Telepass (screenshot o PDF) e, in fondo, un riepilogo in stile scontrino: il risultato è un unico PDF da scaricare e allegare alla mail.
 - Km andata e ritorno scritti come "240 (120+120)", commessa scelta tra quelle salvate, altre spese con un importo per ricevuta.
 - Il PDF si genera nel browser con [pdf-lib](https://pdf-lib.js.org) (MIT, in `js/vendor/`); le ricevute non vengono salvate, resta solo lo storico dei dati.
 
