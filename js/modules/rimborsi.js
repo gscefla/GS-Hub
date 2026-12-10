@@ -65,7 +65,7 @@ export default {
 
     const nominativo = [profilo.cognome, profilo.nome].filter(Boolean).join(" ");
     const base = { dataCompilazione: oggiIso(), dataIncarico: oggiIso(), dataFine: "", ditta: "", commessa: "", motivo: "",
-      prestazione: "", kmTotali: "", altreSpese: "autost.", autoModello: "", autoTarga: "", nominativo };
+      prestazione: "", kmTotali: "", autoModello: "", autoTarga: "", nominativo };
     const daStorico = params.get("r") ? storico.find((s) => s.id === params.get("r")) : null;
     const dati = daStorico ? { ...base, ...daStorico, dataCompilazione: oggiIso(), nominativo: base.nominativo || daStorico.nominativo } : base;
 
@@ -109,12 +109,9 @@ export default {
           </form>
 
           <div class="Box">
-            <div class="Box-header"><span class="Box-title">${ic.file} Altre spese e ricevute Telepass</span><span class="spacer"></span>
+            <div class="Box-header"><span class="Box-title">${ic.file} Ricevute Telepass e altre spese</span><span class="spacer"></span>
               <label class="btn btn-sm">${ic.upload}<span>Aggiungi</span>
                 <input type="file" id="rk-file" accept="image/*,application/pdf" multiple hidden></label></div>
-            <div class="Box-row rk-altre"><label for="rk-altre">Altre spese</label>
-              <input class="form-control" id="rk-altre" name="altreSpese" form="rk-form" value="${esc(dati.altreSpese)}" placeholder="es. autost.">
-              <span class="note">Testo scritto nelle righe "altre spese" del modulo, accanto a ogni importo.</span></div>
             <div id="rk-ricevute"></div>
           </div>
 
@@ -149,7 +146,7 @@ export default {
       return {
         dataIncarico: f.dataIncarico.value, dataFine: f.dataFine.value, ditta: f.ditta.value.trim(),
         commessa: f.commessa.value.trim(), motivo: f.motivo.value.trim(), prestazione: f.prestazione.value.trim(),
-        kmTotali: numero(f.kmTotali.value), altreSpese: f.altreSpese.value.trim(), autoModello: f.autoModello.value.trim(),
+        kmTotali: numero(f.kmTotali.value), autoModello: f.autoModello.value.trim(),
         autoTarga: f.autoTarga.value.trim().toUpperCase(), dataCompilazione: f.dataCompilazione.value,
         nominativo: f.nominativo.value.trim(),
       };
@@ -177,13 +174,14 @@ export default {
           <div class="rk-ric-campi">
             <div class="text-small text-truncate" title="${esc(r.nome)}">${esc(r.nome)}</div>
             <div class="row">
+              <input class="form-control form-control-sm rk-descr" value="${esc(r.descrizione)}" placeholder="autost." aria-label="Descrizione (altre spese)" title="Testo nella riga «altre spese» del modulo">
               <span class="rk-euro">€</span><input class="form-control form-control-sm rk-importo" inputmode="decimal" value="${esc(r.importo)}" placeholder="0,00" aria-label="Importo" style="width:80px">
             </div>
           </div>
           <span class="spacer"></span>
           <button class="btn btn-sm btn-invisible btn-danger rk-togli" type="button" title="Togli">${ic.trash}</button>
         </div>`).join("") + `
-        <div class="Box-row rk-totale"><span class="text-muted">Pedaggi</span><span class="spacer"></span><strong>${fmtEuro(totale)}</strong></div>`;
+        <div class="Box-row rk-totale"><span class="text-muted">Totale altre spese</span><span class="spacer"></span><strong>${fmtEuro(totale)}</strong></div>`;
     };
     const aggiungi = async (files) => {
       for (const file of files) {
@@ -191,7 +189,7 @@ export default {
         try {
           const bytes = pdf ? new Uint8Array(await file.arrayBuffer()) : await immagineInJpeg(file);
           ricevute.push({ id: nuovoId(), nome: file.name, tipo: pdf ? "pdf" : "jpg", bytes,
-            anteprima: pdf ? "" : URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" })), importo: "" });
+            anteprima: pdf ? "" : URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" })), importo: "", descrizione: "autost." });
         } catch (err) { console.error(err); flash(`Non riesco a leggere ${file.name}.`, "error"); }
       }
       renderRicevute(); aggiornaStato();
@@ -206,6 +204,7 @@ export default {
       const r = ricevute.find((x) => x.id === e.target.closest(".rk-ricevuta")?.dataset.id);
       if (!r) return;
       if (e.target.classList.contains("rk-importo")) r.importo = e.target.value;
+      if (e.target.classList.contains("rk-descr")) { r.descrizione = e.target.value; return; }
       const totale = ricevute.reduce((s, x) => s + numero(x.importo), 0);
       root.querySelector(".rk-totale strong").textContent = fmtEuro(totale);
       aggiornaStato();
@@ -235,7 +234,7 @@ export default {
       const btn = $("#rk-genera");
       btn.disabled = true; btn.querySelector("span").textContent = "Genero…";
       try {
-        const rics = ricevute.map((r) => ({ bytes: r.bytes, tipo: r.tipo, importo: numero(r.importo), descrizione: d.altreSpese }));
+        const rics = ricevute.map((r) => ({ bytes: r.bytes, tipo: r.tipo, importo: numero(r.importo), descrizione: r.descrizione.trim() || "autost." }));
         const bytes = await generaRimborso(await caricaModulo(), d, rics);
         const nome = nomeFile(profilo.cognome || d.nominativo.split(" ")[0], d.dataIncarico);
         const blob = new Blob([bytes], { type: "application/pdf" });
@@ -251,7 +250,7 @@ export default {
           </div>`;
 
         // Storico (senza le ricevute) e auto nel profilo
-        const voce = { ...d, ricevute: rics.map((r, i) => ({ nome: ricevute[i].nome, importo: r.importo })),
+        const voce = { ...d, ricevute: rics.map((r, i) => ({ nome: ricevute[i].nome, importo: r.importo, descrizione: r.descrizione })),
           totaleSpese: righeSpese(rics).reduce((s, r) => s + r.importo, 0), nomeFile: nome, creato: new Date().toISOString() };
         const id = nuovoId();
         store.set(COLL, id, voce).then(() => { storico.unshift({ id, ...voce }); renderStorico(); }).catch((e) => console.warn("Storico non salvato", e));
@@ -266,13 +265,34 @@ export default {
     // ---- Storico ----
     const renderStorico = () => {
       $("#rk-storico").innerHTML = storico.length
-        ? storico.slice(0, 12).map((s) => `
-          <a class="Box-row rk-storico-voce" href="#/rimborsi?r=${encodeURIComponent(s.id)}" title="Riapri con questi dati">
-            <div class="row"><strong>${esc(dataBreve(s.dataIncarico))}</strong><span class="text-truncate">${esc(s.ditta || "")}</span></div>
-            <div class="text-small text-muted text-truncate">${esc(testoKm(s.kmTotali))} km${s.totaleSpese ? ` · ${fmtEuro(s.totaleSpese)}` : ""} · ${esc(s.commessa || "")}</div>
-          </a>`).join("")
+        ? storico.map((s) => `
+          <div class="Box-row rk-storico-voce" data-id="${esc(s.id)}">
+            <a class="rk-storico-link" href="#/rimborsi?r=${encodeURIComponent(s.id)}" title="Riapri con questi dati">
+              <div class="row"><strong>${esc(dataBreve(s.dataIncarico))}</strong><span class="text-truncate">${esc(s.ditta || "")}</span></div>
+              <div class="text-small text-muted text-truncate">${esc(testoKm(s.kmTotali))} km${s.totaleSpese ? ` · ${fmtEuro(s.totaleSpese)}` : ""} · ${esc(s.commessa || "")}</div>
+            </a>
+            <button class="btn btn-sm btn-invisible btn-danger rk-elimina" type="button" title="Elimina dallo storico">${ic.trash}</button>
+          </div>`).join("")
         : `<div class="Box-body text-small text-muted">Qui compariranno i rimborsi generati. Toccane uno per ricompilarlo con gli stessi dati.</div>`;
     };
+
+    // Elimina dallo storico: primo tocco chiede conferma, il secondo elimina.
+    $("#rk-storico").addEventListener("click", async (e) => {
+      const b = e.target.closest(".rk-elimina");
+      if (!b) return;
+      if (!b.classList.contains("is-conferma")) {
+        root.querySelectorAll(".rk-elimina.is-conferma").forEach((x) => { x.classList.remove("is-conferma"); x.innerHTML = ic.trash; });
+        b.classList.add("is-conferma"); b.innerHTML = "Elimina?";
+        return;
+      }
+      const id = b.closest(".rk-storico-voce").dataset.id;
+      try {
+        await store.remove(COLL, id);
+        storico.splice(storico.findIndex((s) => s.id === id), 1);
+        renderStorico();
+        flash("Rimborso eliminato dallo storico.", "success");
+      } catch (err) { console.error(err); flash("Non riesco a eliminarlo: " + err.message, "error"); }
+    });
 
     renderRicevute(); renderStorico(); aggiornaKm(); aggiornaStato();
     if (daStorico) flash("Dati ricaricati dal rimborso del " + dataBreve(daStorico.dataIncarico) + ". Aggiungi le ricevute.", "info");
