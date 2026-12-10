@@ -4,6 +4,7 @@
 // In modalità locale stanno in localStorage con la stessa struttura.
 
 import { firebaseConfig } from "../firebase-config.js";
+import { conOffline } from "./offline.js";
 
 const FIREBASE_VERSION = "13.4.0";
 const CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
@@ -11,7 +12,8 @@ const CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
 export async function createStore() {
   if (!firebaseConfig) return createLocalStore();
   // Se la config ha databaseURL usa Realtime Database, altrimenti Firestore.
-  return firebaseConfig.databaseURL ? createRtdbStore(firebaseConfig) : createFirebaseStore(firebaseConfig);
+  // Realtime Database con copia locale e coda delle modifiche per l'uso senza rete (core/offline.js)
+  return firebaseConfig.databaseURL ? conOffline(await createRtdbStore(firebaseConfig)) : createFirebaseStore(firebaseConfig);
 }
 
 /* ---------- Auth comune ---------- */
@@ -96,6 +98,10 @@ async function createRtdbStore(config) {
     },
     async remove(name, id) {
       await rt.remove(path(name, id));
+    },
+    /** Stato della connessione al database (true/false), da .info/connected. */
+    onConnessione(cb) {
+      return rt.onValue(rt.ref(db, ".info/connected"), (snap) => cb(snap.val() === true));
     },
   };
 }

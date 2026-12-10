@@ -42,13 +42,13 @@ function renderNav(current) {
 function renderUser(user) {
   if (!user) { userArea.innerHTML = ""; return; }
   applicaColoreMonogramma(profilo?.colore);
+  attivaStatoSync(store);
   const nome = nomeCompleto(profilo, user);
   const avatar = `<a class="avatar" href="#/profilo" title="Profilo di ${esc(nome)}">${monogramma(nome, 30)}</a>`;
   userArea.innerHTML = `
     ${store.mode === "local" ? '<span class="Label Label--attention">Modalità locale</span>' : ""}
     ${htmlStatoSync()}
     ${avatar}`;
-  attivaStatoSync();
 }
 
 // Chiamata dal modulo Profilo dopo il salvataggio
@@ -132,3 +132,8 @@ async function start() {
 }
 
 start();
+
+// Modalità offline: il service worker salva i file dell'app sul dispositivo (sw.js)
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service worker non registrato", e));
+}

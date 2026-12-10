@@ -1,8 +1,10 @@
-// Indicatore dello stato di sincronizzazione (ANTEPRIMA: solo grafica, il motore offline non c'è ancora).
+// Indicatore dello stato di sincronizzazione (dal 1.19.0, collegato a core/offline.js).
 // Stati: "sincronizzato" (online, niente in attesa), "sincronizzazione" (invio in corso),
 // "offline" (senza rete, con N modifiche in attesa sul dispositivo).
-// Per provarlo: aggiungi all'indirizzo ?sync=offline&attesa=3 (oppure sync=sincronizzazione / sincronizzato).
-// Senza parametri segue solo navigator.onLine, con 0 modifiche in attesa.
+// Su computer sta in fondo al menu accanto al monogramma; su telefono è una pillola nella barra in alto.
+// Solo per provare la grafica: ?sync=offline&attesa=3 (oppure sync=sincronizzazione / sincronizzato) nell'indirizzo.
+
+import { esc } from "./ui.js";
 
 const ICONE = {
   sincronizzato: `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M4.5 13A3.5 3.5 0 0 1 4 6.04a4.5 4.5 0 0 1 8.73.98A3 3 0 0 1 12 13H4.5Zm6.28-6.22a.75.75 0 0 0-1.06-1.06L7.25 8.19 6.28 7.22a.75.75 0 0 0-1.06 1.06l1.5 1.5a.75.75 0 0 0 1.06 0l3-3Z"/></svg>`,
@@ -10,17 +12,38 @@ const ICONE = {
   offline: `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M1.22 1.22a.75.75 0 0 1 1.06 0l12.5 12.5a.75.75 0 1 1-1.06 1.06l-.79-.78H4.5A3.5 3.5 0 0 1 3.3 7.22L1.22 5.13a.75.75 0 0 1 0-1.06Zm4.1 1.6A4.5 4.5 0 0 1 12.73 7 3 3 0 0 1 14.6 11.6L5.32 2.82Z"/></svg>`,
 };
 
+const MODULI = { presenze: "Timesheet", todo: "To-do", commesse: "Commesse", rimborsi: "Rimborso km", richieste: "Richieste", profilo: "Profilo" };
+const AZIONI = { set: "salvato", update: "modificato", remove: "eliminato" };
+const GIORNI = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+
+let store = null;
+
+// Esempio finto, solo per l'anteprima con ?sync=
+const ESEMPIO = [
+  { name: "presenze", tipo: "set", id: "2026-12-10", dati: { ore: 8, commessa: "24-117" } },
+  { name: "todo", tipo: "update", id: "x", dati: { titolo: "Inviare offerta revisione impianto" } },
+  { name: "rimborsi", tipo: "set", id: "y", dati: { titolo: "Bologna – Imola" } },
+  { name: "commesse", tipo: "update", id: "25-003", dati: { nome: "25-003" } },
+];
+
 function leggiStato() {
   const p = new URLSearchParams(location.search);
   const forzato = p.get("sync");
-  const attesa = Number(p.get("attesa") ?? 3) || 0;
-  if (forzato === "offline") return { stato: "offline", attesa };
-  if (forzato === "sincronizzazione") return { stato: "sincronizzazione", attesa: attesa || 3 };
-  if (forzato === "sincronizzato") return { stato: "sincronizzato", attesa: 0 };
-  return navigator.onLine ? { stato: "sincronizzato", attesa: 0 } : { stato: "offline", attesa: 0 };
+  if (forzato) {
+    const attesa = forzato === "sincronizzato" ? 0 : Number(p.get("attesa") ?? 3) || 0;
+    return { stato: forzato, attesa, coda: ESEMPIO.slice(0, attesa), ultima: new Date().setHours(16, 41, 0, 0) };
+  }
+  return store?.statoSync ? store.statoSync() : null;
 }
 
 const modifiche = (n) => `${n} ${n === 1 ? "modifica" : "modifiche"}`;
+const ora = (t) => new Date(t).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+function quando(t) {
+  if (!t) return "mai";
+  const d = new Date(t), oggi = new Date();
+  if (d.toDateString() === oggi.toDateString()) return `oggi alle ${ora(t)}`;
+  return `${d.toLocaleDateString("it-IT", { day: "numeric", month: "short" })} alle ${ora(t)}`;
+}
 
 function testi({ stato, attesa }) {
   if (stato === "offline") return {
@@ -32,36 +55,43 @@ function testi({ stato, attesa }) {
   return { tit: "Sincronizzato", sub: "online · tutto salvato", corto: "Sincronizzato" };
 }
 
-// Elenco finto delle modifiche in attesa, solo per l'anteprima del pannello
-const ESEMPIO = [
-  ["Timesheet", "giovedì 10/12 · 8 h, commessa 24-117"],
-  ["To-do", "“Inviare offerta revisione impianto” completato"],
-  ["Rimborsi km", "nuovo viaggio Bologna – Imola, 68 km"],
-  ["Commesse", "nota aggiunta a 25-003"],
-];
+function descrivi(op) {
+  const d = op.dati || {};
+  let cosa = d.titolo || d.oggetto || d.nome || "";
+  if (op.name === "presenze" && /^\d{4}-\d{2}-\d{2}$/.test(op.id)) {
+    const g = new Date(op.id + "T12:00");
+    cosa = `${GIORNI[g.getDay()]} ${op.id.slice(8)}/${op.id.slice(5, 7)}${d.ore != null ? ` · ${String(d.ore).replace(".", ",")} h` : ""}${d.commessa ? `, ${d.commessa}` : ""}`;
+  }
+  const azione = op.tipo === "update" && d.fatto === true ? "completato" : op.tipo === "update" && d.fatto === false ? "riaperto" : AZIONI[op.tipo] || op.tipo;
+  return `${cosa ? cosa + " · " : ""}${azione}`;
+}
 
 function pannello(s) {
   const t = testi(s);
-  const righe = ESEMPIO.slice(0, s.attesa).map(([mod, cosa]) =>
-    `<li><span class="SyncPop-mod">${mod}</span><span class="SyncPop-cosa">${cosa}</span></li>`).join("");
+  const ops = s.coda || [];
+  const righe = ops.slice(0, 6).map((op) =>
+    `<li><span class="SyncPop-mod">${esc(MODULI[op.name] || op.name)}</span><span class="SyncPop-cosa">${esc(descrivi(op))}</span></li>`).join("")
+    + (ops.length > 6 ? `<li><span class="SyncPop-cosa">e altre ${ops.length - 6}</span></li>` : "");
   const nota = s.stato === "offline"
-    ? "Le modifiche sono salvate su questo dispositivo e verranno inviate appena torna la rete."
-    : s.stato === "sincronizzazione" ? "Invio in corso: non chiudere l'app finché non vedi “Sincronizzato”."
+    ? (s.attesa ? "Le modifiche sono salvate su questo dispositivo e verranno inviate appena torna la rete." : "Puoi continuare a lavorare: le modifiche restano su questo dispositivo e si inviano appena torna la rete.")
+    : s.stato === "sincronizzazione" ? "Invio in corso: lascia l'app aperta finché non vedi “Sincronizzato”."
     : "Tutti i dati sono salvati online.";
   return `
     <div class="SyncPop" role="dialog" aria-label="Stato della sincronizzazione">
       <div class="SyncPop-head is-${s.stato}">${ICONE[s.stato]}<strong>${t.tit}</strong></div>
       <p class="SyncPop-nota">${nota}</p>
+      ${s.errore ? `<p class="SyncPop-nota SyncPop-errore">${esc(s.errore)}</p>` : ""}
       ${righe ? `<div class="SyncPop-label">${s.stato === "offline" ? "In attesa" : "In invio"}</div><ul class="SyncPop-lista">${righe}</ul>` : ""}
       <div class="SyncPop-foot">
-        <span>Ultima sincronizzazione: oggi alle ${s.stato === "sincronizzato" ? "17:52" : "16:41"}</span>
-        ${s.stato === "sincronizzato" ? "" : `<button class="btn btn-sm" ${s.stato === "offline" ? "disabled" : ""}>Riprova ora</button>`}
+        <span>Ultima sincronizzazione: ${quando(s.ultima)}</span>
+        ${s.stato === "sincronizzato" ? "" : `<button type="button" class="btn btn-sm SyncPop-riprova" ${s.stato === "offline" ? "disabled" : ""}>Riprova ora</button>`}
       </div>
     </div>`;
 }
 
 export function htmlStatoSync() {
   const s = leggiStato();
+  if (!s) return "";   // modalità locale: niente da sincronizzare
   const t = testi(s);
   return `
     <span class="SyncWrap">
@@ -77,12 +107,27 @@ export function htmlStatoSync() {
     </span>`;
 }
 
-// Apri/chiudi il pannello dei dettagli (una sola volta per pagina)
+// Ridisegna l'indicatore tenendo aperto il pannello se lo era
+function ridisegna() {
+  document.querySelectorAll(".SyncWrap").forEach((w) => {
+    const aperto = w.classList.contains("is-open");
+    const nuovo = document.createElement("span");
+    nuovo.innerHTML = htmlStatoSync();
+    const el = nuovo.firstElementChild;
+    if (!el) { w.remove(); return; }
+    if (aperto) { el.classList.add("is-open"); el.querySelector(".SyncStato").setAttribute("aria-expanded", "true"); }
+    w.replaceWith(el);
+  });
+}
+
 let attivo = false;
-export function attivaStatoSync() {
+export function attivaStatoSync(s) {
   if (attivo) return;
   attivo = true;
+  store = s;
+  store?.onStatoSync?.(ridisegna);
   document.addEventListener("click", (e) => {
+    if (e.target.closest(".SyncPop-riprova")) { store?.sincronizzaOra?.(); return; }
     if (e.target.closest(".SyncPop")) return;
     const btn = e.target.closest(".SyncStato");
     document.querySelectorAll(".SyncWrap.is-open").forEach((w) => {
@@ -94,7 +139,4 @@ export function attivaStatoSync() {
       btn.setAttribute("aria-expanded", String(aperto));
     }
   });
-  const ridisegna = () => document.querySelectorAll(".SyncWrap").forEach((w) => { w.outerHTML = htmlStatoSync(); });
-  addEventListener("online", ridisegna);
-  addEventListener("offline", ridisegna);
 }

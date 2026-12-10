@@ -31,4 +31,18 @@ html = re.sub(r'  <script type="module" src="js/app\.js[^"]*"></script>\n', bloc
 html = re.sub(r'href="css/app\.css[^"]*"', f'href="css/app.css?v={v}"', html)
 html = re.sub(r'href="css/tema-grafite\.css[^"]*"', f'href="css/tema-grafite.css?v={v}"', html)
 (root / "index.html").write_text(html)
+
+# Service worker (modalità offline): versione della cache ed elenco dei file da salvare sul dispositivo
+statici = ["./", f"css/app.css?v={v}", f"css/tema-grafite.css?v={v}", f"js/app.js?v={v}", "manifest.webmanifest"]
+statici += [f"{f}?v={v}" for f in files]
+for cartella in ("js/vendor", "assets", "icons"):
+    statici += sorted(p.relative_to(root).as_posix() for p in (root / cartella).rglob("*")
+                      if p.is_file() and p.suffix not in (".md",))
+statici += ["icons/apple-touch-icon.png?v=3", "icons/icon-192.png?v=3", "icons/icon-512.png?v=3"]
+sw = root / "sw.js"
+testo = sw.read_text()
+testo = re.sub(r'const VERSIONE = "[^"]*";', f'const VERSIONE = "{v}";', testo)
+elenco = "".join(f'  "{f}",\n' for f in dict.fromkeys(statici))
+testo = re.sub(r'(  // ELENCO-FILE[^\n]*\n).*?(\];)', lambda m: m.group(1) + elenco + m.group(2), testo, flags=re.S)
+sw.write_text(testo)
 print(f"Versione {v}: {len(files)} file JS con ?v={v}")
