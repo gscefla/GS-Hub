@@ -6,6 +6,11 @@ export function h(html) {
   return t.content.firstElementChild;
 }
 
+/** Titolo di pagina uniforme: icona del modulo, titolo e azioni a destra. */
+export function titoloPagina(titolo, icona = "", azioni = "") {
+  return `<div class="PageHead">${icona ? `<span class="PageHead-icon" aria-hidden="true">${icona}</span>` : ""}<h1 class="PageHead-title">${esc(titolo)}</h1><span class="spacer"></span>${azioni}</div>`;
+}
+
 export function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }

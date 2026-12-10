@@ -2,7 +2,7 @@
 // Dati: users/{uid}/presenze/{YYYY-MM-DD} = { data, ore, tipo, commessa, note, aggiornato }
 // Elenco commesse usate: users/{uid}/commesse/{chiave} = { nome, ultimoUso }
 
-import { h, esc, flash, icons, monogramma } from "../core/ui.js";
+import { h, esc, flash, icons, monogramma, titoloPagina } from "../core/ui.js";
 import { nomeCompleto, oreStandard } from "../core/profilo.js";
 
 const COLLEZIONE = "presenze";
@@ -132,6 +132,7 @@ export default {
     const now = new Date();
     const state = { anno: now.getFullYear(), mese: now.getMonth(), records: {}, annoCaricato: null, vista: localStorage.getItem("presenze:vista") || "anno" };
 
+    root.appendChild(h(titoloPagina("Timesheet", icons.calendar)));
     root.appendChild(h(`
       <div class="layout presenze-layout">
         <datalist id="elenco-commesse"></datalist>

@@ -166,7 +166,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 
 /* Page head */
 .Subhead { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border-muted); }
-.Subhead-heading { font-size: 24px; font-weight: 400; }
+.Subhead-heading { font-size: 20px; font-weight: 600; }
 
 /* Buttons */
 .btn {
@@ -579,4 +579,17 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   .AppHeader-menu { display: none !important; }
   .AppHeader-logo { border-radius: 10px; -webkit-tap-highlight-color: transparent; }
   .AppHeader-logo[aria-expanded="true"] svg.logo { outline: 2px solid var(--accent-fg); outline-offset: 2px; border-radius: 9px; }
+}
+
+/* Titolo di pagina (uguale per tutte le pagine) */
+.PageHead { display: flex; align-items: center; gap: 10px; min-height: 32px; box-sizing: content-box; padding-bottom: 12px; margin-bottom: 20px; border-bottom: 1px solid var(--border-muted); }
+.PageHead-icon { display: inline-flex; color: var(--fg-muted); }
+.PageHead-icon svg { width: 20px; height: 20px; fill: currentColor; }
+.PageHead-title { font-size: 20px; font-weight: 600; margin: 0; line-height: 1.25; }
+.stack > .PageHead { margin-bottom: 4px; }
+@media (max-width: 700px) {
+  .PageHead { padding-bottom: 10px; margin-bottom: 14px; gap: 8px; }
+  .PageHead-title { font-size: 18px; }
+  .PageHead-icon svg { width: 18px; height: 18px; }
+  .PageHead .btn { height: 28px; padding: 0 10px; font-size: 13px; }
 }

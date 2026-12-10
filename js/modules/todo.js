@@ -1,7 +1,7 @@
 // Modulo To-do: attività organizzate per commessa.
 // Dati: users/{uid}/todo/{id} = { titolo, commessa, scadenza, fatto, creato, completato }
 
-import { h, esc, flash } from "../core/ui.js";
+import { h, esc, flash, titoloPagina } from "../core/ui.js";
 import { caricaCommesse, registraCommessa } from "../core/commesse.js";
 
 const COLLEZIONE = "todo";
@@ -31,6 +31,7 @@ export default {
 
     root.appendChild(h(`
       <div class="stack" style="max-width:960px;margin:0 auto">
+        ${titoloPagina("To-do", ic.checklist)}
         <datalist id="elenco-commesse-todo"></datalist>
         <form class="Box todo-new" id="todo-form">
           <div class="Box-body todo-new-row">

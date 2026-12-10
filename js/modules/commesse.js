@@ -2,7 +2,7 @@
 // Dati: users/{uid}/commesse/{chiave} = { nome, cliente, stato, referente, contatti, note, allegati }
 //       users/{uid}/allegati/{id}     = { nome, tipo, dimensione, dati (base64) }  ← solo file caricati
 
-import { h, esc, flash } from "../core/ui.js";
+import { h, esc, flash, titoloPagina } from "../core/ui.js";
 import { caricaFile, cartellaCommessa, cestinaFile, DriveScaduto } from "../core/drive.js";
 import { COLL_COMMESSE, STATI, chiaveCommessa, caricaCommesseComplete, rinominaCommessa } from "../core/commesse.js";
 
@@ -67,11 +67,7 @@ export default {
     function renderElenco() {
       root.appendChild(h(`
         <div style="max-width:1012px;margin:0 auto">
-          <div class="Subhead">
-            <h2 class="Subhead-heading">Commesse</h2>
-            <span class="spacer"></span>
-            <a class="btn btn-primary" href="#/commesse?modo=nuova">Nuova commessa</a>
-          </div>
+          ${titoloPagina("Commesse", ic.briefcase, '<a class="btn btn-primary" href="#/commesse?modo=nuova">Nuova commessa</a>')}
           <div class="row" style="margin-bottom:16px">
             <input class="form-control" id="c-cerca" placeholder="Cerca per nome, cliente o referente" style="max-width:360px">
             <span class="spacer"></span>
