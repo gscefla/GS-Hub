@@ -446,6 +446,8 @@ export default {
         tr?.scrollIntoView({ block: "center", behavior: "smooth" });
         // Su telefono niente focus: farebbe comparire l'anello blu (e la tastiera) sul campo ore
         if (!TELEFONO.matches) tr?.querySelector('[name="ore"]')?.focus({ preventScroll: true });
+        // Fascia sulla riga che poi sfuma (Dashboard, mappa annuale e mensile, "Oggi")
+        tr?.classList.add("is-evidenziata"); setTimeout(() => tr?.classList.remove("is-evidenziata"), 2500);
       }
     }
 
@@ -498,8 +500,6 @@ export default {
     if (/^\d{4}-\d{2}-\d{2}$/.test(g || "")) {
       const [y, m] = g.split("-").map(Number);
       await vaiA(y, m - 1, g);
-      const tr = root.querySelector(`tr[data-giorno="${g}"]`);
-      tr?.classList.add("is-evidenziata"); setTimeout(() => tr?.classList.remove("is-evidenziata"), 2500);
     } else await vaiA(state.anno, state.mese);
 
     // Passando da telefono a schermo largo (o ruotando) ridisegna la mappa
