@@ -30,15 +30,12 @@ export function iniziali(nome) {
   return (prima + ultima).toUpperCase();
 }
 
-let idMono = 0;
+// Tinta unita (dal 1.16.1): colore scelto nel Profilo, variabile --mono-2
 export function monogramma(nome, size = 32) {
-  const id = `mono-${++idMono}`;
   const testo = iniziali(nome);
   const fs = testo.length > 1 ? 12.5 : 15;
   return `<svg class="monogramma" width="${size}" height="${size}" viewBox="0 0 32 32" role="img" aria-label="${esc(nome || "Utente")}">
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="var(--mono-1)"/><stop offset="1" stop-color="var(--mono-2)"/></linearGradient></defs>
-    <circle cx="16" cy="16" r="16" fill="url(#${id})"/>
+    <circle cx="16" cy="16" r="16" style="fill:var(--mono-2)"/>
     <text x="16" y="${testo.length > 1 ? 20.4 : 21.2}" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
       font-size="${fs}" font-weight="700" letter-spacing="-.2" fill="#fff">${esc(testo)}</text>
   </svg>`;

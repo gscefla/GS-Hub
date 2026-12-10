@@ -39,7 +39,7 @@ export default {
             <div class="mono-colori-tit">Colore del monogramma <span class="text-muted" id="p-colore-nome">${esc(coloreMonogramma(profilo.colore).nome)}</span></div>
             <div class="mono-colori" role="radiogroup" aria-label="Colore del monogramma">
               ${COLORI_MONOGRAMMA.map((c) => `<button type="button" class="mono-colore" role="radio" data-colore="${c.id}" title="${esc(c.nome)}" aria-label="${esc(c.nome)}"
-                aria-checked="${coloreMonogramma(profilo.colore).id === c.id}" style="background:linear-gradient(135deg, ${c.c1}, ${c.c2})"></button>`).join("")}
+                aria-checked="${coloreMonogramma(profilo.colore).id === c.id}" style="background:${c.c2}"></button>`).join("")}
             </div>
           </div>
         </aside>
