@@ -127,7 +127,7 @@ export default {
   title: "Timesheet",
   icon: icons.calendar,
 
-  async render(root, { store, user, profilo }) {
+  async render(root, { store, user, profilo, params }) {
     ORE_STANDARD = oreStandard(profilo);
     const now = new Date();
     const state = { anno: now.getFullYear(), mese: now.getMonth(), records: {}, annoCaricato: null, vista: localStorage.getItem("presenze:vista") || "anno" };
@@ -482,7 +482,14 @@ export default {
       URL.revokeObjectURL(a.href);
     }
 
-    await vaiA(state.anno, state.mese);
+    // #/presenze?g=AAAA-MM-GG (dalla Dashboard): apre quel mese e porta al giorno
+    const g = params?.get("g");
+    if (/^\d{4}-\d{2}-\d{2}$/.test(g || "")) {
+      const [y, m] = g.split("-").map(Number);
+      await vaiA(y, m - 1, g);
+      const tr = root.querySelector(`tr[data-giorno="${g}"]`);
+      tr?.classList.add("is-evidenziata"); setTimeout(() => tr?.classList.remove("is-evidenziata"), 2500);
+    } else await vaiA(state.anno, state.mese);
 
     // Passando da telefono a schermo largo (o ruotando) ridisegna la mappa
     const alCambio = () => renderHeatmap();

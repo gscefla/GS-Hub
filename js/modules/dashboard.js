@@ -181,17 +181,19 @@ export default {
       const giorni = [...Array(7)].map((_, i) => new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + i));
       const max = Math.max(ORE, ...giorni.map((d) => Number(records[iso(d)]?.ore) || 0));
       $("#dash-settimana").innerHTML = `
-        <div class="Box-header"><span class="Box-title">Questa settimana</span><span class="spacer"></span><a class="text-small" href="#/presenze">Apri il timesheet</a></div>
+        <div class="Box-header"><span class="Box-title">Questa settimana</span>
+          <span class="text-small text-muted">W${settimanaIso(now)} · <strong class="dash-sett-tot">${fmtOre(giorni.reduce((t, d) => t + (Number(records[iso(d)]?.ore) || 0), 0))}h</strong></span><span class="spacer"></span><a class="text-small" href="#/presenze">Apri il timesheet</a></div>
         <div class="Box-body dash-week">
           ${giorni.map((d) => {
             const k = iso(d), r = records[k], o = Number(r?.ore) || 0;
             const festa = isWeekend(d) || festivita(d.getFullYear())[k];
             const assenza = r && TIPI_ASSENZA.includes(r.tipo);
-            return `<div class="dash-day ${k === oggi ? "is-today" : ""} ${festa ? "is-off" : ""}">
-              <div class="dash-day-val">${o ? fmtOre(o) : assenza ? esc(TIPI[r.tipo].label.slice(0, 3)) : ""}</div>
+            const manca = !festa && k < oggi && recordVuoto(r) && primoCompilato && k >= primoCompilato;
+            return `<a class="dash-day ${k === oggi ? "is-today" : ""} ${festa ? "is-off" : ""} ${manca ? "is-manca" : ""}" href="#/presenze?g=${k}" title="Apri il ${fmtData(k)} nel Timesheet">
+              <div class="dash-day-val">${o ? fmtOre(o) : assenza ? esc(TIPI[r.tipo].label.slice(0, 3)) : manca ? "da<br>compilare" : ""}</div>
               <div class="dash-day-col"><span class="${assenza ? "is-assenza" : o > ORE ? "is-extra" : ""}" style="height:${assenza ? 100 : ((o / max) * 100).toFixed(0)}%"></span></div>
               <div class="dash-day-lbl">${GIORNI[d.getDay()]}<br><strong>${d.getDate()}</strong></div>
-            </div>`;
+            </a>`;
           }).join("")}
         </div>`;
     }

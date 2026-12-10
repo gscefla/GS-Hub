@@ -511,7 +511,7 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .dash-chips { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
 .dash-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .dash-day { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.dash-day-val { font-size: 12px; font-weight: 600; height: 16px; }
+.dash-day-val { font-size: 12px; font-weight: 600; min-height: 26px; display: flex; align-items: flex-end; justify-content: center; text-align: center; line-height: 1.1; }
 .dash-day-col { width: 100%; max-width: 34px; height: 90px; background: var(--heat-0); border-radius: 6px; display: flex; align-items: flex-end; overflow: hidden; }
 .dash-day-col span { display: block; width: 100%; background: var(--heat-3); border-radius: 6px; }
 .dash-day-col span.is-extra { background: var(--heat-4); }
@@ -736,3 +736,12 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   .dash-oggi-form .sc-wrap { grid-column: 1 / -1; }
   .todo-edit .sc-wrap { flex: 1 1 50%; }
 }
+
+/* Questa settimana: colonne cliccabili, giorni passati vuoti in arancione */
+a.dash-day { color: inherit; border-radius: 6px; padding: 2px 0; }
+a.dash-day:hover { text-decoration: none; background: var(--row-hover); }
+.dash-day.is-manca .dash-day-val { color: var(--attention-fg); font-size: 10px; font-weight: 600; }
+.dash-day.is-manca .dash-day-col { box-shadow: inset 0 0 0 1.5px var(--attention-fg); background: color-mix(in srgb, var(--attention-fg) 10%, transparent); }
+.dash-sett-tot { color: var(--fg-default); }
+/* Timesheet: giorno aperto dalla Dashboard */
+tr.is-evidenziata td { background: var(--accent-subtle) !important; transition: background .4s; }
