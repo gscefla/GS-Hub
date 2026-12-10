@@ -13,6 +13,7 @@ import rimborsi from "./modules/rimborsi.js";
 import richieste from "./modules/richieste.js";
 import { caricaProfilo, nomeCompleto } from "./core/profilo.js";
 import { VERSIONE } from "./version.js";
+import { attivaSuggerimentiCommesse } from "./core/suggerimenti-commesse.js";
 
 const versioneEl = document.getElementById("versione");
 versioneEl.textContent = `v${VERSIONE}`;
@@ -116,6 +117,7 @@ async function start() {
   }
   store.onAuth(async (user) => {
     profilo = user ? await caricaProfilo(store, user) : null;
+    if (user) attivaSuggerimentiCommesse(store);
     renderUser(user);
     route();
   });

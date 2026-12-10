@@ -144,7 +144,7 @@ export default {
         <form class="Box-body dash-oggi-form" id="dash-oggi-form">
           <input class="form-control" name="ore" inputmode="decimal" placeholder="Ore (es. 8)" value="${esc(fmtOre(r.ore))}" aria-label="Ore lavorate oggi">
           <select class="form-control" name="tipo" aria-label="Tipo">${tipi}</select>
-          <input class="form-control" name="commessa" list="dash-elenco-commesse" placeholder="Commessa" autocomplete="off" value="${esc(r.commessa || "")}" aria-label="Commessa">
+          <input class="form-control" name="commessa" data-commessa="dash-elenco-commesse" placeholder="Commessa" autocomplete="off" value="${esc(r.commessa || "")}" aria-label="Commessa">
           <button class="btn btn-primary" type="submit">Salva</button>
           <div class="dash-chips">${[8.25, 7].map((o) => `<button type="button" class="btn btn-sm" data-ore="${o}">${fmtOre(o)}h</button>`).join("")}
             <button type="button" class="btn btn-sm" data-copia>Come ieri</button></div>
@@ -253,7 +253,7 @@ export default {
         }).join("") : `<div class="Box-body text-muted text-small">Nessuna attività scaduta o in scadenza nei prossimi 7 giorni.${altre > 0 ? ` Hai altre ${altre} attività aperte.` : ""}</div>`}
         <form class="dash-todo-new" id="dash-todo-form">
           <input class="form-control" name="titolo" placeholder="Nuova attività veloce…" autocomplete="off" aria-label="Nuova attività" required>
-          <input class="form-control" name="commessa" list="dash-elenco-commesse" placeholder="Commessa" autocomplete="off" aria-label="Commessa">
+          <input class="form-control" name="commessa" data-commessa="dash-elenco-commesse" placeholder="Commessa" autocomplete="off" aria-label="Commessa">
           <label class="campo-data is-vuoto"><span class="campo-data-ph" aria-hidden="true">Scadenza</span><input class="form-control" name="scadenza" type="date" aria-label="Scadenza"></label>
           <button class="btn" type="submit">${ic.plus}<span>Aggiungi</span></button>
         </form>`;

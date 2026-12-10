@@ -36,7 +36,7 @@ export default {
         <form class="Box todo-new" id="todo-form">
           <div class="Box-body todo-new-row">
             <input class="form-control" name="titolo" placeholder="Nuova attività…" autocomplete="off" required>
-            <input class="form-control" name="commessa" list="elenco-commesse-todo" placeholder="Commessa" autocomplete="off">
+            <input class="form-control" name="commessa" data-commessa="elenco-commesse-todo" placeholder="Commessa" autocomplete="off">
             <label class="campo-data is-vuoto"><span class="campo-data-ph" aria-hidden="true">Scadenza</span><input class="form-control" name="scadenza" type="date" title="Scadenza (facoltativa)" aria-label="Scadenza"></label>
             <button class="btn btn-primary" type="submit">Aggiungi</button>
           </div>
@@ -98,7 +98,7 @@ export default {
             if (state.modifica === t.id) {
               return `<form class="todo-row todo-edit" data-id="${esc(t.id)}">
                 <input class="form-control form-control-sm" name="titolo" value="${esc(t.titolo)}" aria-label="Titolo" required>
-                <input class="form-control form-control-sm" name="commessa" list="elenco-commesse-todo" value="${esc(t.commessa || "")}" placeholder="Commessa" aria-label="Commessa" autocomplete="off">
+                <input class="form-control form-control-sm" name="commessa" data-commessa="elenco-commesse-todo" value="${esc(t.commessa || "")}" placeholder="Commessa" aria-label="Commessa" autocomplete="off">
                 <input class="form-control form-control-sm" name="scadenza" type="date" value="${esc(t.scadenza || "")}" aria-label="Scadenza">
                 <button class="btn btn-sm btn-primary" type="submit">Salva</button>
                 <button class="btn btn-sm todo-annulla" type="button">Annulla</button>

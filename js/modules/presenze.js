@@ -232,7 +232,7 @@ export default {
             </div>
             <div class="form-group">
               <label for="commessa-oggi">Commessa</label>
-              <input class="form-control" id="commessa-oggi" list="elenco-commesse" autocomplete="off" placeholder="es. Cliente Rossi" value="${esc(rOggi.commessa)}">
+              <input class="form-control" id="commessa-oggi" data-commessa="elenco-commesse" autocomplete="off" placeholder="es. Cliente Rossi" value="${esc(rOggi.commessa)}">
             </div>
             <button class="btn btn-primary" type="submit" style="width:100%">Salva</button>
           </form>
@@ -365,7 +365,7 @@ export default {
           <td class="col-giorno" style="width:90px">${GIORNI[d.getDay()]}${fe ? ` <span class="Label Label--secondary" title="${esc(fe)}">festa</span>` : ""}</td>
           <td class="col-ore"><input class="form-control form-control-sm" name="ore" inputmode="decimal" value="${esc(fmtOre(r.ore))}" aria-label="Ore del ${g}"></td>
           <td class="col-tipo"><select class="form-control form-control-sm" name="tipo" aria-label="Tipo del ${g}">${opzioniTipo(r.tipo || "")}</select></td>
-          <td class="col-commessa"><input class="form-control form-control-sm" name="commessa" list="elenco-commesse" autocomplete="off" value="${esc(r.commessa)}" placeholder="Commessa" aria-label="Commessa del ${g}"></td>
+          <td class="col-commessa"><input class="form-control form-control-sm" name="commessa" data-commessa="elenco-commesse" autocomplete="off" value="${esc(r.commessa)}" placeholder="Commessa" aria-label="Commessa del ${g}"></td>
           <td class="col-note"><input class="form-control form-control-sm" name="note" value="${esc(r.note)}" placeholder="Note" aria-label="Note del ${g}"></td>
         </tr>`;
       }
