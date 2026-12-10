@@ -13,6 +13,7 @@ import rimborsi from "./modules/rimborsi.js";
 import richieste from "./modules/richieste.js";
 import { caricaProfilo, nomeCompleto, applicaColoreMonogramma } from "./core/profilo.js";
 import { aggiornaBadgeTodo } from "./core/promemoria.js";
+import { htmlStatoSync, attivaStatoSync } from "./core/stato-sync.js";
 import { VERSIONE } from "./version.js";
 import { attivaSuggerimentiCommesse } from "./core/suggerimenti-commesse.js";
 
@@ -45,7 +46,9 @@ function renderUser(user) {
   const avatar = `<a class="avatar" href="#/profilo" title="Profilo di ${esc(nome)}">${monogramma(nome, 30)}</a>`;
   userArea.innerHTML = `
     ${store.mode === "local" ? '<span class="Label Label--attention">Modalità locale</span>' : ""}
+    ${htmlStatoSync()}
     ${avatar}`;
+  attivaStatoSync();
 }
 
 // Chiamata dal modulo Profilo dopo il salvataggio
