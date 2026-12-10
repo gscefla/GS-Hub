@@ -11,7 +11,7 @@ import todo from "./modules/todo.js";
 import commesse from "./modules/commesse.js";
 import rimborsi from "./modules/rimborsi.js";
 import richieste from "./modules/richieste.js";
-import { caricaProfilo, nomeCompleto } from "./core/profilo.js";
+import { caricaProfilo, nomeCompleto, applicaColoreMonogramma } from "./core/profilo.js";
 import { VERSIONE } from "./version.js";
 import { attivaSuggerimentiCommesse } from "./core/suggerimenti-commesse.js";
 
@@ -38,6 +38,7 @@ function renderNav(current) {
 
 function renderUser(user) {
   if (!user) { userArea.innerHTML = ""; return; }
+  applicaColoreMonogramma(profilo?.colore);
   const nome = nomeCompleto(profilo, user);
   const avatar = `<a class="avatar" href="#/profilo" title="Profilo di ${esc(nome)}">${monogramma(nome, 30)}</a>`;
   userArea.innerHTML = `

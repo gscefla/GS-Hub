@@ -53,3 +53,34 @@ export function oreStandard(profilo) {
   const o = Number(profilo?.oreGiornaliere);
   return o > 0 && o <= 24 ? o : ORE_DEFAULT;
 }
+
+/* Colori del monogramma (dal 1.16.0), scelti nel Profilo e salvati in profilo.colore.
+   Toni smorzati in sintonia con Grafite: ognuno ha una sfumatura chiara (c1) e il colore pieno (c2),
+   abbastanza scuro da tenere leggibili le iniziali bianche sia in Dark sia in Light. */
+export const COLORI_MONOGRAMMA = [
+  { id: "fiordaliso", nome: "Fiordaliso", c1: "#93a6ff", c2: "#5d72f2" },
+  { id: "indaco", nome: "Indaco", c1: "#ada3ff", c2: "#6c5ce7" },
+  { id: "lilla", nome: "Lilla", c1: "#cfaef9", c2: "#8f5fe0" },
+  { id: "orchidea", nome: "Orchidea", c1: "#eba6dc", c2: "#b4519c" },
+  { id: "rosa", nome: "Rosa antico", c1: "#f5a8bb", c2: "#cc5577" },
+  { id: "corallo", nome: "Corallo", c1: "#f7ae98", c2: "#d4603f" },
+  { id: "ambra", nome: "Ambra", c1: "#f0c987", c2: "#b97a18" },
+  { id: "oliva", nome: "Oliva", c1: "#c9d48c", c2: "#7c8c2a" },
+  { id: "verde", nome: "Verde Grafite", c1: "#7ad9a1", c2: "#2f9e62" },
+  { id: "acqua", nome: "Acqua", c1: "#83d8cd", c2: "#1d8d81" },
+  { id: "cielo", nome: "Cielo", c1: "#93cff5", c2: "#2b86c9" },
+  { id: "ardesia", nome: "Ardesia", c1: "#aeb4c2", c2: "#5b6273" },
+  { id: "grafite", nome: "Grafite", c1: "#7a7c86", c2: "#33353c" },
+];
+
+export function coloreMonogramma(id) {
+  return COLORI_MONOGRAMMA.find((c) => c.id === id) || COLORI_MONOGRAMMA[0];
+}
+
+/** Applica il colore a tutti i monogrammi della pagina (variabili --mono-1 / --mono-2 su <html>). */
+export function applicaColoreMonogramma(id) {
+  const c = coloreMonogramma(id);
+  const st = document.documentElement.style;
+  st.setProperty("--mono-1", c.c1);
+  st.setProperty("--mono-2", c.c2);
+}

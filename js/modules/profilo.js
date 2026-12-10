@@ -1,7 +1,7 @@
 // Modulo Profilo: dati personali e di lavoro dell'utente.
 
 import { h, esc, flash, monogramma, icons, titoloPagina } from "../core/ui.js";
-import { CAMPI_PROFILO, COLL_PROFILO, ID_PROFILO, nomeCompleto } from "../core/profilo.js";
+import { CAMPI_PROFILO, COLL_PROFILO, ID_PROFILO, nomeCompleto, COLORI_MONOGRAMMA, coloreMonogramma } from "../core/profilo.js";
 
 const iconaPersona = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M10.561 8.073a6.005 6.005 0 0 1 3.432 5.142.75.75 0 1 1-1.498.07 4.5 4.5 0 0 0-8.99 0 .75.75 0 0 1-1.498-.07 6.004 6.004 0 0 1 3.431-5.142 3.999 3.999 0 1 1 5.123 0ZM10.5 5a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"/></svg>';
 
@@ -35,6 +35,13 @@ export default {
             </div>
           </div>
           <p class="note">Il monogramma usa le iniziali di nome e cognome.</p>
+          <div class="mono-colori-box">
+            <div class="mono-colori-tit">Colore del monogramma <span class="text-muted" id="p-colore-nome">${esc(coloreMonogramma(profilo.colore).nome)}</span></div>
+            <div class="mono-colori" role="radiogroup" aria-label="Colore del monogramma">
+              ${COLORI_MONOGRAMMA.map((c) => `<button type="button" class="mono-colore" role="radio" data-colore="${c.id}" title="${esc(c.nome)}" aria-label="${esc(c.nome)}"
+                aria-checked="${coloreMonogramma(profilo.colore).id === c.id}" style="background:linear-gradient(135deg, ${c.c1}, ${c.c2})"></button>`).join("")}
+            </div>
+          </div>
         </aside>
         <section>
           <form id="form-profilo" class="profilo-form">
@@ -78,6 +85,19 @@ export default {
       return dati;
     };
 
+    // Colore del monogramma: si applica subito e si salva da solo (update, non tocca gli altri campi)
+    root.querySelector(".mono-colori").addEventListener("click", async (e) => {
+      const b = e.target.closest(".mono-colore");
+      if (!b) return;
+      const colore = b.dataset.colore;
+      root.querySelectorAll(".mono-colore").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+      root.querySelector("#p-colore-nome").textContent = coloreMonogramma(colore).nome;
+      profilo = { ...profilo, colore };
+      aggiornaProfilo(profilo);
+      try { await store.update(COLL_PROFILO, ID_PROFILO, { colore }); }
+      catch (err) { console.error(err); flash("Colore non salvato: " + (err.code || err.message), "error", 6000); }
+    });
+
     // Anteprima del monogramma mentre si scrive
     form.addEventListener("input", (e) => {
       if (e.target.name !== "nome" && e.target.name !== "cognome") return;
@@ -96,6 +116,7 @@ export default {
       const btn = form.querySelector("button[type=submit]");
       btn.disabled = true;
       try {
+        if (profilo.colore) dati.colore = profilo.colore; // set riscrive tutto: il colore scelto non va perso
         await store.set(COLL_PROFILO, ID_PROFILO, dati);
         aggiornaProfilo({ ...profilo, ...dati });
         flash("Profilo salvato.", "success");
