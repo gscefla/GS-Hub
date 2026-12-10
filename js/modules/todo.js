@@ -1,7 +1,7 @@
 // Modulo To-do: attività organizzate per commessa.
 // Dati: users/{uid}/todo/{id} = { titolo, commessa, scadenza, fatto, creato, completato }
 
-import { h, esc, flash, titoloPagina } from "../core/ui.js";
+import { h, esc, flash, titoloPagina, icons } from "../core/ui.js";
 import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa, testoCommessa } from "../core/commesse.js";
 
 const COLLEZIONE = "todo";
@@ -58,13 +58,16 @@ export default {
     function render() {
       const aperte = state.todo.filter((t) => !t.fatto).length;
       const chiuse = state.todo.length - aperte;
+      const conScad = state.todo.filter((t) => !t.fatto && t.scadenza).length;
       $("#todo-tabs").innerHTML = `
         <button class="todo-tab" data-filtro="aperte" aria-current="${state.filtro === "aperte"}">${ic.open} Aperte <span class="Counter">${aperte}</span></button>
+        <button class="todo-tab" data-filtro="scadenza" aria-current="${state.filtro === "scadenza"}">${icons.calendar} Con scadenza <span class="Counter">${conScad}</span></button>
         <button class="todo-tab" data-filtro="fatte" aria-current="${state.filtro === "fatte"}">${ic.done} Completate <span class="Counter">${chiuse}</span></button>`;
 
       const q = state.cerca.toLowerCase();
       const visibili = state.todo
-        .filter((t) => (state.filtro === "aperte" ? !t.fatto : t.fatto))
+        // Aperte: non fatte · Con scadenza: non fatte con una data (passata, oggi o futura) · Completate: fatte
+        .filter((t) => (state.filtro === "fatte" ? t.fatto : !t.fatto && (state.filtro !== "scadenza" || !!t.scadenza)))
         .filter((t) => !q || t.titolo.toLowerCase().includes(q) || testoCommessa(t.commessa || "", clienti).toLowerCase().includes(q));
 
       const gruppi = new Map();
@@ -79,8 +82,8 @@ export default {
       if (!nomi.length) {
         $("#todo-gruppi").innerHTML = `<div class="Box"><div class="blankslate">
           <span class="text-muted">${ic.checklist}</span>
-          <h3>${state.filtro === "aperte" ? "Nessuna attività aperta" : "Nessuna attività completata"}</h3>
-          <p>${state.filtro === "aperte" ? "Aggiungi un'attività qui sopra e assegnala a una commessa." : "Le attività spuntate compariranno qui."}</p>
+          <h3>${{ aperte: "Nessuna attività aperta", scadenza: "Nessuna attività aperta con scadenza", fatte: "Nessuna attività completata" }[state.filtro]}</h3>
+          <p>${{ aperte: "Aggiungi un'attività qui sopra e assegnala a una commessa.", scadenza: "Qui compaiono le attività aperte a cui hai dato una data, scadute comprese.", fatte: "Le attività spuntate compariranno qui." }[state.filtro]}</p>
         </div></div>`;
         return;
       }

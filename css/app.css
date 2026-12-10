@@ -759,3 +759,9 @@ tr.is-evidenziata td { background: var(--accent-subtle) !important; transition: 
   .tabella-presenze td.col-commessa .sc-wrap > input[data-commessa] { flex-basis: 100px; width: 100px; }
   .tabella-presenze td.col-note { width: auto; }
 }
+.todo-tab { white-space: nowrap; }
+@media (max-width: 700px) {
+  .todo-tabs { width: 100%; justify-content: space-between; gap: 0; }
+  .todo-tab { padding: 4px 6px; font-size: 14px; gap: 5px; }
+  .todo-tab svg { display: none; }
+}
