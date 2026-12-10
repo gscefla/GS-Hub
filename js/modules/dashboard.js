@@ -9,6 +9,8 @@ import {
 } from "./presenze.js";
 
 const ic = {
+  checklist: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M2.5 1.75v11.5c0 .138.112.25.25.25h3.17a.75.75 0 0 1 0 1.5H2.75A1.75 1.75 0 0 1 1 13.25V1.75C1 .784 1.784 0 2.75 0h8.5C12.216 0 13 .784 13 1.75v7.736a.75.75 0 0 1-1.5 0V1.75a.25.25 0 0 0-.25-.25h-8.5a.25.25 0 0 0-.25.25Zm13.274 9.537v-.001l-4.557 4.45a.75.75 0 0 1-1.055-.008l-1.943-1.95a.75.75 0 0 1 1.062-1.058l1.419 1.425 4.026-3.932a.75.75 0 1 1 1.048 1.074ZM4.75 4h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5ZM4 7.75A.75.75 0 0 1 4.75 7h2a.75.75 0 0 1 0 1.5h-2A.75.75 0 0 1 4 7.75Z"/></svg>',
+  briefcase: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M6.75 0h2.5C10.216 0 11 .784 11 1.75V3h3.25c.966 0 1.75.784 1.75 1.75v8.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25v-8.5C0 3.784.784 3 1.75 3H5V1.75C5 .784 5.784 0 6.75 0ZM3.5 9.5a3.49 3.49 0 0 1-2-.627v4.377c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V8.873a3.49 3.49 0 0 1-2 .627Zm-1.75-5a.25.25 0 0 0-.25.25V6a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V4.75a.25.25 0 0 0-.25-.25H1.75ZM9.5 3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25V3Z"/></svg>',
   inbox: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M2.8 2.06A1.75 1.75 0 0 1 4.41 1h7.18c.7 0 1.333.417 1.61 1.06l2.74 6.395c.04.093.06.194.06.295v4.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25v-4.5c0-.101.02-.202.06-.295Zm1.61.44a.25.25 0 0 0-.23.152L1.887 8H4.75a.75.75 0 0 1 .6.3L6.625 10h2.75l1.275-1.7a.75.75 0 0 1 .6-.3h2.863L11.82 2.652a.25.25 0 0 0-.23-.152Zm10.09 7h-2.875l-1.275 1.7a.75.75 0 0 1-.6.3h-3.5a.75.75 0 0 1-.6-.3L4.375 9.5H1.5v3.75c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25Z"/></svg>',
   home: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M6.906.664a1.749 1.749 0 0 1 2.187 0l5.25 4.2c.415.332.657.835.657 1.367v7.019A1.75 1.75 0 0 1 13.25 15h-3.5a.75.75 0 0 1-.75-.75V9H7v5.25a.75.75 0 0 1-.75.75h-3.5A1.75 1.75 0 0 1 1 13.25V6.23c0-.531.242-1.034.657-1.366l5.25-4.2Zm1.25 1.171a.25.25 0 0 0-.312 0l-5.25 4.2a.25.25 0 0 0-.094.196v7.019c0 .138.112.25.25.25H5.5V8.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v5.25h2.75a.25.25 0 0 0 .25-.25V6.23a.25.25 0 0 0-.094-.195Z"/></svg>',
   plus: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>',
@@ -181,7 +183,7 @@ export default {
       const giorni = [...Array(7)].map((_, i) => new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + i));
       const max = Math.max(ORE, ...giorni.map((d) => Number(records[iso(d)]?.ore) || 0));
       $("#dash-settimana").innerHTML = `
-        <div class="Box-header"><span class="Box-title">Questa settimana</span>
+        <div class="Box-header"><span class="Box-title">${icons.calendar} Questa settimana</span>
           <span class="text-small text-muted">W${settimanaIso(now)} · <strong class="dash-sett-tot">${fmtOre(giorni.reduce((t, d) => t + (Number(records[iso(d)]?.ore) || 0), 0))}h</strong></span><span class="spacer"></span><a class="text-small" href="#/presenze">Apri il timesheet</a></div>
         <div class="Box-body dash-week">
           ${giorni.map((d) => {
@@ -237,7 +239,7 @@ export default {
       const lista = [...scadute, ...prossime].sort((a, b) => a.scadenza.localeCompare(b.scadenza)).slice(0, 6);
       const altre = aperte.length - lista.length;
       $("#dash-todo").innerHTML = `
-        <div class="Box-header"><span class="Box-title">Attività in scadenza</span>
+        <div class="Box-header"><span class="Box-title">${ic.checklist} Attività in scadenza</span>
           ${scadute.length ? `<span class="Label Label--danger">${scadute.length} scadut${scadute.length === 1 ? "a" : "e"}</span>` : ""}
           <span class="spacer"></span><a class="text-small" href="#/todo">Tutte (${aperte.length})</a></div>
         ${lista.length ? lista.map((t) => {
@@ -293,7 +295,7 @@ export default {
       const tot = righe.reduce((s, [, o]) => s + o, 0);
       const aperte = (c) => todo.filter((t) => !t.fatto && (t.commessa || "").toLowerCase() === c.toLowerCase()).length;
       $("#dash-commesse").innerHTML = `
-        <div class="Box-header"><span class="Box-title">Ore per commessa · ${MESI[mese]}</span><span class="spacer"></span><a class="text-small" href="#/commesse">Commesse</a></div>
+        <div class="Box-header"><span class="Box-title">${ic.briefcase} Ore per commessa · ${MESI[mese]}</span><span class="spacer"></span><a class="text-small" href="#/commesse">Commesse</a></div>
         ${righe.length ? righe.slice(0, 6).map(([c, o]) => `
           <a class="dash-comm" href="#/commesse?c=${encodeURIComponent(encodeURIComponent(c.trim().toLowerCase()).replace(/\./g, "%2E"))}">
             <div class="dash-comm-top"><span class="dash-comm-nome">${htmlCommessa(c, clienti)}</span>
