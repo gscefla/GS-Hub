@@ -39,7 +39,7 @@ Il mio assistente per il lavoro: web app personale pubblicata su GitHub Pages, c
 - Nei moduli il nome è sempre scritto "Cognome Nome".
 
 ### Suggerimenti commesse
-- In tutti i campi commessa (Timesheet, Dashboard, To-do, Rimborso km) i suggerimenti cercano sia nel codice sia nel cliente: scrivendo una parte del nome del cliente compare "codice · cliente", e scegliendolo il campo riceve il codice.
+- In tutti i campi commessa (Timesheet, Dashboard, To-do, Rimborso km) i suggerimenti cercano sia nel codice sia nel cliente: scrivendo una parte del nome del cliente compare "codice · cliente", e scegliendolo il campo riceve il codice. Ovunque compaia un codice (campi, To-do, Dashboard, storico rimborsi) accanto si vede il cliente.
 
 ### Stato delle pratiche
 - Nello storico di Rimborso km e Richieste ogni pratica ha uno stato modificabile (da inviare, inviata, approvata, pagata per i rimborsi, rifiutata), con la data del cambio, il conteggio di quelle in sospeso e il filtro Tutte / In sospeso. La Dashboard mostra il riquadro "Pratiche in sospeso".

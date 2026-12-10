@@ -56,6 +56,29 @@ function evidenzia(testo, parole) {
   return html;
 }
 
+// ---- Cliente mostrato accanto al campo (sotto o a destra, secondo lo spazio) ----
+function clienteDiCampo(input) {
+  const k = input.value.trim().toLowerCase();
+  return (k && cache.lista.find((c) => c.nome.toLowerCase() === k)?.cliente) || "";
+}
+function aggiornaHint(input) {
+  let hint = input.nextElementSibling;
+  if (!hint?.classList.contains("sc-hint")) {
+    hint = document.createElement("span");
+    hint.className = "sc-hint";
+    input.after(hint);
+  }
+  const cl = clienteDiCampo(input);
+  if (hint.textContent !== cl) { hint.textContent = cl; hint.title = cl; } // evita di riattivare l'observer a vuoto
+  if (hint.hidden !== !cl) hint.hidden = !cl;
+}
+async function aggiornaHints() {
+  const campi = [...document.querySelectorAll("input[data-commessa]")];
+  if (!campi.length) return;
+  await commesseSalvate();
+  campi.forEach(aggiornaHint);
+}
+
 function chiudi() { if (box) box.hidden = true; voci = []; attiva = -1; }
 
 function posiziona() {
@@ -94,6 +117,7 @@ function scegli(i) {
   const c = voci[i];
   if (!c || !campo) return;
   campo.value = c.nome;
+  aggiornaHint(campo);
   campo.dispatchEvent(new Event("input", { bubbles: true }));
   campo.dispatchEvent(new Event("change", { bubbles: true }));
   chiudi();
@@ -102,6 +126,7 @@ function scegli(i) {
 /** Da chiamare una volta, dopo il login. */
 export function attivaSuggerimentiCommesse(s) {
   store = s; cache = { quando: 0, lista: [] };
+  aggiornaHints();
   if (attivaSuggerimentiCommesse.fatto) return;
   attivaSuggerimentiCommesse.fatto = true;
   document.addEventListener("focusin", async (e) => {
@@ -111,7 +136,13 @@ export function attivaSuggerimentiCommesse(s) {
     await commesseSalvate();
     if (document.activeElement === el) mostra();
   });
-  document.addEventListener("input", (e) => { if (e.target === campo && e.isTrusted) mostra(); });
+  document.addEventListener("input", (e) => {
+    if (e.target.matches?.("input[data-commessa]")) aggiornaHint(e.target);
+    if (e.target === campo && e.isTrusted) mostra();
+  });
+  let attesa = null;
+  new MutationObserver(() => { clearTimeout(attesa); attesa = setTimeout(aggiornaHints, 30); })
+    .observe(document.body, { childList: true, subtree: true });
   document.addEventListener("focusout", (e) => { if (e.target === campo) setTimeout(() => { if (document.activeElement !== campo) { chiudi(); campo = null; } }, 120); });
   document.addEventListener("keydown", (e) => {
     if (e.target !== campo || !box || box.hidden || !voci.length) return;

@@ -714,3 +714,14 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .sc-cliente { color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-voce mark { background: none; color: var(--accent-fg, #0969da); font-weight: 600; padding: 0; }
 @media (max-width: 700px) { .sc-voce { padding: 10px 12px; font-size: 15px; } }
+/* Cliente accanto al codice commessa */
+.cm-cliente { color: var(--fg-muted); font-weight: 400; margin-left: 4px; }
+.sc-hint { display: block; margin-top: 2px; font-size: 12px; color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.sc-hint[hidden] { display: none; }
+.dash-todo-new .sc-hint { grid-column: 1; grid-row: 3; margin-top: -4px; }
+.dash-oggi-form .sc-hint { grid-column: 3; grid-row: 2; margin-top: -4px; }
+.dash-oggi-form button[type=submit] { grid-row: 1; grid-column: 4; }
+@media (max-width: 700px) {
+  .dash-oggi-form .sc-hint, .dash-oggi-form button[type=submit] { grid-row: auto; grid-column: 1 / -1; }
+}
+td.col-commessa .sc-hint { margin-top: 1px; line-height: 1.2; }

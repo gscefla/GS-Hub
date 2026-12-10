@@ -48,3 +48,20 @@ export async function rinominaCommessa(store, vecchia, dati) {
   }
   return nuovaChiave;
 }
+
+/** Mappa codice commessa (minuscolo) → cliente, per mostrare il cliente accanto al codice. */
+export async function caricaClienti(store) {
+  try {
+    const lista = await store.list(COLL_COMMESSE);
+    return new Map(lista.filter((c) => c.nome && c.cliente).map((c) => [c.nome.trim().toLowerCase(), c.cliente.trim()]));
+  } catch (e) { console.warn("Clienti non caricati", e); return new Map(); }
+}
+export const clienteDi = (clienti, codice) => clienti?.get((codice || "").trim().toLowerCase()) || "";
+/** HTML: codice + cliente in grigio (testo già sicuro). */
+export function htmlCommessa(codice, clienti) {
+  const cl = clienteDi(clienti, codice);
+  const e = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  return `${e(codice)}${cl ? ` <span class="cm-cliente">${e(cl)}</span>` : ""}`;
+}
+/** Testo semplice: "codice · cliente". */
+export const testoCommessa = (codice, clienti) => { const cl = clienteDi(clienti, codice); return cl ? `${codice} · ${cl}` : codice; };

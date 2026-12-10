@@ -2,7 +2,7 @@
 import { inSospeso, stato } from "../core/pratiche.js";
 import { h, esc, flash, icons, monogramma } from "../core/ui.js";
 import { nomeCompleto, oreStandard } from "../core/profilo.js";
-import { caricaCommesse, registraCommessa } from "../core/commesse.js";
+import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa } from "../core/commesse.js";
 import {
   TIPI, TIPI_LAVORATIVI, TIPI_ASSENZA, iso, oggiIso, festivita, settimanaIso, isWeekend,
   parseOre, fmtOre, fmtSaldo, recordVuoto,
@@ -41,15 +41,17 @@ export default {
     const lun = new Date(now); lun.setHours(0, 0, 0, 0); lun.setDate(lun.getDate() - ((lun.getDay() + 6) % 7));
     const da = iso(new Date(Math.min(lun, new Date(anno, mese, 1))));
 
-    let records = {}, todo = [], commesse = [], rimborsi = [], richieste = [];
+    let records = {}, todo = [], commesse = [], rimborsi = [], richieste = [], clienti = new Map();
     try {
-      const [pres, td, cm, rb, rq] = await Promise.all([
+      const [pres, td, cm, rb, rq, cli] = await Promise.all([
         store.listRange("presenze", "data", `${anno - 1}-12-01`, `${anno}-12-31`),
         store.list("todo"),
         caricaCommesse(store),
         store.list("rimborsi").catch(() => []),
         store.list("richieste").catch(() => []),
+        caricaClienti(store),
       ]);
+      clienti = cli;
       records = Object.fromEntries(pres.map((r) => [r.data, r]));
       todo = td; commesse = cm; rimborsi = rb; richieste = rq;
     } catch (e) {
@@ -247,7 +249,7 @@ export default {
           const sc = t.scadenza < oggi, og = t.scadenza === oggi;
           return `<div class="todo-row" data-id="${esc(t.id)}">
             <input type="checkbox" class="todo-check" aria-label="Completata">
-            <span class="todo-title">${esc(t.titolo)}${t.commessa ? `<span class="dash-todo-comm">${esc(t.commessa)}</span>` : ""}</span>
+            <span class="todo-title">${esc(t.titolo)}${t.commessa ? `<span class="dash-todo-comm">${htmlCommessa(t.commessa, clienti)}</span>` : ""}</span>
             <span class="Label ${sc ? "Label--danger" : og ? "Label--attention" : "Label--secondary"}">${sc ? "Scaduta " + fmtData(t.scadenza) : og ? "Oggi" : fmtData(t.scadenza)}</span>
           </div>`;
         }).join("") : `<div class="Box-body text-muted text-small">Nessuna attività scaduta o in scadenza nei prossimi 7 giorni.${altre > 0 ? ` Hai altre ${altre} attività aperte.` : ""}</div>`}
@@ -299,7 +301,7 @@ export default {
         <div class="Box-header"><span class="Box-title">Ore per commessa · ${MESI[mese]}</span><span class="spacer"></span><a class="text-small" href="#/commesse">Commesse</a></div>
         ${righe.length ? righe.slice(0, 6).map(([c, o]) => `
           <a class="dash-comm" href="#/commesse?c=${encodeURIComponent(encodeURIComponent(c.trim().toLowerCase()).replace(/\./g, "%2E"))}">
-            <div class="dash-comm-top"><span class="dash-comm-nome">${esc(c)}</span>
+            <div class="dash-comm-top"><span class="dash-comm-nome">${htmlCommessa(c, clienti)}</span>
               ${aperte(c) ? `<span class="Counter" title="Attività aperte">${aperte(c)}</span>` : ""}
               <span class="spacer"></span><strong>${fmtOre(o)}h</strong></div>
             <div class="dash-bar"><span style="width:${((o / tot) * 100).toFixed(0)}%"></span></div>

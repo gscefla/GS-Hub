@@ -2,7 +2,7 @@
 // Dati: users/{uid}/todo/{id} = { titolo, commessa, scadenza, fatto, creato, completato }
 
 import { h, esc, flash, titoloPagina } from "../core/ui.js";
-import { caricaCommesse, registraCommessa } from "../core/commesse.js";
+import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa, testoCommessa } from "../core/commesse.js";
 
 const COLLEZIONE = "todo";
 const SENZA = "Senza commessa";
@@ -26,6 +26,7 @@ export default {
   icon: ic.checklist,
 
   async render(root, { store }) {
+    const clienti = await caricaClienti(store);
     const state = { todo: [], commesse: await caricaCommesse(store), filtro: "aperte", cerca: "", modifica: null };
     state.todo = (await store.list(COLLEZIONE)).filter((t) => t.titolo);
 
@@ -64,7 +65,7 @@ export default {
       const q = state.cerca.toLowerCase();
       const visibili = state.todo
         .filter((t) => (state.filtro === "aperte" ? !t.fatto : t.fatto))
-        .filter((t) => !q || t.titolo.toLowerCase().includes(q) || (t.commessa || "").toLowerCase().includes(q));
+        .filter((t) => !q || t.titolo.toLowerCase().includes(q) || testoCommessa(t.commessa || "", clienti).toLowerCase().includes(q));
 
       const gruppi = new Map();
       for (const t of visibili) {
@@ -88,7 +89,7 @@ export default {
         const lista = gruppi.get(nome).sort((a, b) =>
           (a.scadenza || "9999") .localeCompare(b.scadenza || "9999") || (a.creato || 0) - (b.creato || 0));
         return `<div class="Box">
-          <div class="Box-header"><span class="Box-title">${ic.briefcase} ${esc(nome)}</span><span class="Counter">${lista.length}</span></div>
+          <div class="Box-header"><span class="Box-title">${ic.briefcase} ${nome === SENZA ? esc(nome) : htmlCommessa(nome, clienti)}</span><span class="Counter">${lista.length}</span></div>
           ${lista.map((t) => {
             const scaduta = !t.fatto && t.scadenza && t.scadenza < oggi;
             const oggiScade = !t.fatto && t.scadenza === oggi;
@@ -114,7 +115,7 @@ export default {
           }).join("")}
           ${state.filtro === "aperte" ? `<form class="todo-row todo-inline" data-commessa="${esc(nome === SENZA ? "" : nome)}">
             <span class="todo-plus" aria-hidden="true">+</span>
-            <input class="todo-inline-input" name="titolo" placeholder="Aggiungi un'attività a ${esc(nome)}…" autocomplete="off">
+            <input class="todo-inline-input" name="titolo" placeholder="Aggiungi un'attività a ${esc(nome === SENZA ? nome : testoCommessa(nome, clienti))}…" autocomplete="off">
             <input class="todo-inline-date" name="scadenza" type="date" title="Scadenza (facoltativa)">
           </form>` : ""}
         </div>`;

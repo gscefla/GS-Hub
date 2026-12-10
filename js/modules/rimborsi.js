@@ -4,7 +4,7 @@
 // Dati: users/{uid}/rimborsi/{id} = { dati del modulo, ricevute: [{nome, importo}] }  ← storico
 
 import { h, esc, flash, titoloPagina, icons } from "../core/ui.js";
-import { caricaCommesse } from "../core/commesse.js";
+import { caricaCommesse, caricaClienti, testoCommessa } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
@@ -54,9 +54,10 @@ export default {
   icon: ic.car,
 
   async render(root, { store, profilo, params }) {
-    const [storico, elencoCommesse] = await Promise.all([
+    const [storico, elencoCommesse, clienti] = await Promise.all([
       store.list(COLL).catch(() => []),
       caricaCommesse(store).catch(() => []),
+      caricaClienti(store),
     ]);
     storico.sort((a, b) => String(b.creato || "").localeCompare(String(a.creato || "")));
 
@@ -295,7 +296,7 @@ export default {
             <div class="pr-info">
               <a class="rk-storico-link" href="#/rimborsi?r=${encodeURIComponent(s.id)}" title="Riapri con questi dati">
                 <div class="row"><strong>${esc(dataBreve(s.dataIncarico))}</strong><span class="text-truncate">${esc(s.ditta || "")}</span></div>
-                <div class="text-small text-muted text-truncate">${esc(testoKm(...kmDi(s)))} km${s.totaleSpese ? ` · ${fmtEuro(s.totaleSpese)}` : ""} · ${esc(s.commessa || "")}</div>
+                <div class="text-small text-muted text-truncate">${esc(testoKm(...kmDi(s)))} km${s.totaleSpese ? ` · ${fmtEuro(s.totaleSpese)}` : ""} · ${esc(testoCommessa(s.commessa || "", clienti))}</div>
               </a>
               ${htmlStato("rimborsi", s)}
             </div>
