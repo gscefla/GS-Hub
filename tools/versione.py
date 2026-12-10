@@ -17,7 +17,8 @@ if not v or not re.fullmatch(r"\d+\.\d+\.\d+", v):
 vf = root / "js/version.js"
 vf.write_text(re.sub(r'VERSIONE = "[^"]*"', f'VERSIONE = "{v}"', vf.read_text()))
 
-files = sorted(p.relative_to(root).as_posix() for p in (root / "js").rglob("*.js"))
+# js/vendor/ escluso: le librerie esterne hanno la versione nel nome del file
+files = sorted(p.relative_to(root).as_posix() for p in (root / "js").rglob("*.js") if "vendor" not in p.parts)
 mappa = {f"./{f}": f"./{f}?v={v}" for f in files}
 blocco = ('  <script type="importmap">\n'
           + "  " + json.dumps({"imports": mappa}, indent=2).replace("\n", "\n  ")
