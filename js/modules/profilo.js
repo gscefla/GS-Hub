@@ -44,6 +44,13 @@ export default {
               <span class="text-small text-muted" id="p-stato"></span>
             </div>
           </form>
+          <div class="profilo-esci">
+            <div><strong>Aspetto</strong><div class="text-small text-muted">Grafite è lo stile nuovo; Classico è quello di prima. Vale su questo dispositivo.</div></div>
+            <select class="form-control" id="p-tema" style="width:auto">
+              <option value="grafite">Grafite</option>
+              <option value="classico" ${localStorage.getItem("gs:tema") === "classico" ? "selected" : ""}>Classico</option>
+            </select>
+          </div>
           ${store.mode === "firebase" ? `<div class="profilo-esci">
             <div><strong>Esci da GS Hub</strong><div class="text-small text-muted">Connesso come ${esc(user.email || "")}</div></div>
             <button class="btn btn-danger" type="button" id="p-esci">${icons.signOut} Esci</button>
@@ -52,6 +59,11 @@ export default {
       </div>`));
 
     root.querySelector("#p-esci")?.addEventListener("click", () => store.signOut());
+    root.querySelector("#p-tema").addEventListener("change", (e) => {
+      localStorage.setItem("gs:tema", e.target.value);
+      const link = document.getElementById("tema-grafite");
+      if (link) link.disabled = e.target.value === "classico";
+    });
     const form = root.querySelector("#form-profilo");
     const leggi = () => {
       const dati = {};

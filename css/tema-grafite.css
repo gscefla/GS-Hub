@@ -1,4 +1,4 @@
-/* Proposta di tema "Grafite" per GS Hub: scuro, professionale, non legato a GitHub.
+/* Tema "Grafite" di GS Hub (dal 1.13.0). Si disattiva dal Profilo (Aspetto → Classico): scuro, professionale, non legato a GitHub.
    Solo presentazione: si carica dopo app.css e ridefinisce colori, font e impaginazione.
    Principi (vedi lo studio):
    - grigi neutri e un po' caldi, mai nero puro né bianco puro;
@@ -7,10 +7,10 @@
    - menu laterale su computer, "attenuato", così il contenuto ha la scena;
    - Inter con cifre tabellari per i numeri. */
 
-@font-face { font-family: "GS Inter"; src: local("Inter"), local("Inter Regular"); font-weight: 400; }
-@font-face { font-family: "GS Inter"; src: local("Inter Medium"), local("Inter"); font-weight: 500; }
-@font-face { font-family: "GS Inter"; src: local("Inter SemiBold"), local("Inter"); font-weight: 600; }
-@font-face { font-family: "GS Inter"; src: local("Inter Bold"), local("Inter"); font-weight: 700; }
+@font-face { font-family: "GS Inter"; src: url("../assets/fonts/Inter-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "GS Inter"; src: url("../assets/fonts/Inter-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "GS Inter"; src: url("../assets/fonts/Inter-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "GS Inter"; src: url("../assets/fonts/Inter-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 
 :root, :root:root {
   color-scheme: dark;
@@ -105,9 +105,8 @@ h1, h2, h3, .PageHead-title, .dash-title { letter-spacing: -0.02em; }
 .dash-card-val { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; margin-top: 6px; }
 .dash-bar { height: 4px; background: rgba(255, 255, 255, .07); }
 .dash-bar span { background: var(--accent-emphasis); }
-.dash-day-col { border-radius: 8px; background: var(--heat-0); }
-.dash-day-col span { background: var(--accent-emphasis); border-radius: 8px; }
-.dash-day-col span.is-extra { background: var(--accent-fg); }
+/* "Questa settimana": barre con i colori di prima (scelta di Giulio) */
+.dash-week { --heat-0: #151b23; --heat-3: #2ea043; --heat-4: #56d364; --done-fg: #ab7df8; }
 .dash-comm .dash-bar span { background: var(--accent-fg); }
 .avatar-lg .monogramma circle { fill: var(--accent-emphasis); }
 
