@@ -528,7 +528,14 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .dash-comm-nome { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-comm .dash-bar { margin-top: 6px; height: 5px; }
 .dash-comm .dash-bar span { background: var(--accent-emphasis); }
-@media (max-width: 900px) { .dash-grid { grid-template-columns: 1fr; } .dash-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) {
+  .dash-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Una colonna sola, in ordine d'uso: registra oggi, numeri, cose da fare, poi i dettagli delle ore */
+  .dash-grid, .dash-grid > .stack { display: contents; }
+  .dash-head { order: 0; } #dash-oggi { order: 1; } .dash-kpi { order: 2; } #dash-todo { order: 3; }
+  #dash-pratiche { order: 4; } #dash-settimana { order: 5; } #dash-commesse { order: 6; }
+}
+.dash-card-sub a { white-space: nowrap; }
 @media (max-width: 700px) {
   .dash { gap: 12px; }
   .dash-title { font-size: 20px; }
@@ -695,10 +702,10 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
 /* Dashboard: pratiche in sospeso */
 .dash-prat-sintesi { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border-muted); }
-.dash-prat-tot { display: flex; align-items: baseline; gap: 8px; padding: 12px 16px; color: inherit; }
+.dash-prat-tot { display: flex; align-items: baseline; gap: 6px; padding: 6px 16px; color: inherit; font-size: 13px; }
 .dash-prat-tot + .dash-prat-tot { border-left: 1px solid var(--border-muted); }
 .dash-prat-tot:hover { background: var(--canvas-subtle); text-decoration: none; }
-.dash-prat-num { font-size: 24px; font-weight: 600; line-height: 1; }
+.dash-prat-num { font-size: 16px; font-weight: 600; line-height: 1; }
 .dash-prat { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--border-muted); color: inherit; }
 .dash-prat:first-of-type { border-top: 0; }
 .dash-prat:hover { background: var(--canvas-subtle); text-decoration: none; }

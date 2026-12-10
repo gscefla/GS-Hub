@@ -101,17 +101,19 @@ export default {
             <a class="btn" href="#/commesse?modo=nuova">${ic.plus}<span>Nuova commessa</span></a>
           </div>
         </div>
+        <!-- Riepilogo numerico: settimana, mese, saldo e giorni da compilare -->
         <div class="dash-kpi" id="dash-kpi"></div>
         <div class="dash-grid">
-          <div class="stack">
+          <!-- Sinistra: le ore (registrazione, settimana, ripartizione per commessa) -->
+          <div class="stack dash-col-ore">
             <div class="Box dash-oggi" id="dash-oggi"></div>
             <div class="Box" id="dash-settimana"></div>
-            <div id="dash-mancanti"></div>
-          </div>
-          <div class="stack">
-            <div class="Box" id="dash-pratiche"></div>
-            <div class="Box" id="dash-todo"></div>
             <div class="Box" id="dash-commesse"></div>
+          </div>
+          <!-- Destra: le cose da fare (attività e pratiche) -->
+          <div class="stack dash-col-fare">
+            <div class="Box" id="dash-todo"></div>
+            <div class="Box" id="dash-pratiche"></div>
           </div>
         </div>
       </div>`));
@@ -120,19 +122,19 @@ export default {
     function renderKpi() {
       const sett = conteggio(iso(lun), iso(new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + 6)));
       const m = conteggio(`${anno}-${String(mese + 1).padStart(2, "0")}-01`, iso(new Date(anno, mese + 1, 0)));
-      const rOggi = records[oggi];
-      const oreOggi = Number(rOggi?.ore) || 0;
+      const manc = giorniDaCompilare();
       const kpi = [
-        { label: "Oggi", val: recordVuoto(rOggi) ? "—" : `${fmtOre(oreOggi)}h`, sub: recordVuoto(rOggi) ? "da registrare" : (TIPI[rOggi.tipo]?.label || ""), cls: recordVuoto(rOggi) ? "is-warn" : "" },
         { label: `Settimana W${settimanaIso(now)}`, val: `${fmtOre(sett.ore)}h`, sub: `su ${fmtOre(sett.previste)}h previste`, bar: sett.previste ? Math.min(100, (sett.ore / sett.previste) * 100) : 0 },
         { label: MESI[mese][0].toUpperCase() + MESI[mese].slice(1), val: `${fmtOre(m.ore)}h`, sub: `su ${fmtOre(m.previste)}h previste`, bar: m.previste ? Math.min(100, (m.ore / m.previste) * 100) : 0 },
         { label: "Saldo del mese", val: fmtSaldo(m.saldo), sub: m.saldo >= 0 ? "ore in più" : "ore da recuperare", cls: m.saldo < 0 ? "is-neg" : m.saldo > 0 ? "is-pos" : "" },
+        { label: "Da compilare", val: manc.length ? `${manc.length} ${manc.length === 1 ? "giorno" : "giorni"}` : "Nessuno", cls: manc.length ? "is-warn" : "is-pos",
+          html: manc.length ? `${manc.slice(0, 4).map((k) => `<a href="#/presenze">${fmtData(k)}</a>`).join(", ")}${manc.length > 4 ? "…" : ""}` : `${MESI[mese]} in regola` },
       ];
       $("#dash-kpi").innerHTML = kpi.map((k) => `
         <div class="Box dash-card ${k.cls || ""}">
           <div class="dash-card-label">${esc(k.label)}</div>
           <div class="dash-card-val">${esc(k.val)}</div>
-          <div class="dash-card-sub">${esc(k.sub)}</div>
+          <div class="dash-card-sub">${k.html ?? esc(k.sub)}</div>
           ${k.bar != null ? `<div class="dash-bar"><span style="width:${k.bar.toFixed(0)}%"></span></div>` : ""}
         </div>`).join("");
     }
@@ -144,7 +146,7 @@ export default {
         <div class="Box-header"><span class="Box-title">${icons.clock} Registra oggi</span>
           ${recordVuoto(records[oggi]) ? '<span class="Label Label--attention">Da fare</span>' : '<span class="Label Label--success">Registrato</span>'}</div>
         <form class="Box-body dash-oggi-form" id="dash-oggi-form">
-          <input class="form-control" name="ore" inputmode="decimal" placeholder="Ore (es. 8)" value="${esc(fmtOre(r.ore))}" aria-label="Ore lavorate oggi">
+          <input class="form-control" name="ore" inputmode="decimal" placeholder="Ore" value="${esc(fmtOre(r.ore))}" aria-label="Ore lavorate oggi">
           <select class="form-control" name="tipo" aria-label="Tipo">${tipi}</select>
           <input class="form-control" name="commessa" data-commessa="dash-elenco-commesse" placeholder="Commessa" autocomplete="off" value="${esc(r.commessa || "")}" aria-label="Commessa">
           <button class="btn btn-primary" type="submit">Salva</button>
@@ -192,15 +194,6 @@ export default {
             </div>`;
           }).join("")}
         </div>`;
-    }
-
-    function renderMancanti() {
-      const m = giorniDaCompilare();
-      $("#dash-mancanti").innerHTML = m.length ? `
-        <div class="flash flash-warn flash-inline dash-mancanti">
-          ${ic.alert} <div><strong>${m.length === 1 ? "1 giorno da compilare" : `${m.length} giorni da compilare`}</strong> a ${MESI[mese]}:
-          ${m.slice(0, 8).map((k) => `<a href="#/presenze">${fmtData(k)}</a>`).join(", ")}${m.length > 8 ? "…" : ""}</div>
-        </div>` : "";
     }
 
     // Pratiche in sospeso: rimborsi km non pagati/rifiutati, richieste non approvate/rifiutate.
@@ -308,7 +301,7 @@ export default {
           </a>`).join("") : `<div class="Box-body text-muted text-small">Nessuna ora assegnata a una commessa questo mese.</div>`}`;
     }
 
-    function aggiornaTutto() { renderKpi(); renderOggi(); renderSettimana(); renderMancanti(); renderPratiche(); renderTodo(); renderCommesse(); }
+    function aggiornaTutto() { renderKpi(); renderOggi(); renderSettimana(); renderPratiche(); renderTodo(); renderCommesse(); }
     aggiornaTutto();
   },
 };
