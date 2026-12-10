@@ -637,4 +637,10 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .rk-ric-campi .row { flex-wrap: nowrap; }
 @media (max-width: 700px) { .rk-num { display: none; } .rk-ricevuta { gap: 10px; } }
 .rk-sintesi { border-top: 0; }
-.rk-sintesi pre { margin: 8px 0 0; padding: 10px 12px; font: inherit; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; background: var(--canvas-subtle); border: 1px solid var(--border-muted); border-radius: var(--radius); }
+.rk-sintesi pre.rk-scontrino { margin: 10px auto 0; width: max-content; max-width: 100%; box-sizing: border-box; padding: 16px 18px; overflow-x: auto;
+  font: 12.5px/1.45 "Courier New", Courier, ui-monospace, monospace; white-space: pre; color: #1a1a1a; background: #fff;
+  border: 1px solid #c8c8c8; box-shadow: 2px 2px 0 rgba(0,0,0,.08); }
+.rk-scontrino .b { font-weight: 700; }
+.rk-scontrino .g { color: #737373; }
+.rk-scontrino .t { font-weight: 700; font-size: 17px; display: inline-block; width: 100%; text-align: center; }
+@media (max-width: 700px) { .rk-sintesi pre.rk-scontrino { font-size: 11px; padding: 12px; } .rk-scontrino .t { font-size: 15px; } }

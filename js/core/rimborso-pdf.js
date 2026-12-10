@@ -97,21 +97,43 @@ export function righeRiepilogo(d, ricevute = []) {
     totale: spese.reduce((t, x) => t + Number(x.importo), 0) };
 }
 
-// Ultima pagina: il riepilogo impaginato come uno scontrino (colonna stretta, Courier, tratteggi).
-async function paginaScontrino(doc, d, ricevute, { StandardFonts, rgb }) {
-  const f = await doc.embedFont(StandardFonts.Courier);
-  const fb = await doc.embedFont(StandardFonts.CourierBold);
+// Contenuto del riepilogo, uguale per lo scontrino nel PDF e per il riquadro "Riepilogo" della pagina.
+function vociRiepilogo(d, ricevute) {
   const R = righeRiepilogo(d, ricevute);
-  const N = 34, size = 10, cw = size * 0.6, lh = 14.5; // 34 caratteri per riga
+  const maiusc = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const v = [];
+  v.push({ t: "titolo", s: "RIMBORSO KM" });
+  if (d.nominativo) v.push({ t: "centro", s: d.nominativo });
+  v.push({ t: "centro", s: `Compilato il ${dataBreve(d.dataCompilazione) || "-"}`, grigio: true });
+  v.push({ t: "sep", c: "=" });
+  v.push({ t: "kv", k: "DATA", v: R.date || "-" });
+  v.push({ t: "blocco", k: "DESTINAZIONE", v: R.dest || "-" });
+  if (d.commessa) v.push({ t: "blocco", k: "COMMESSA", v: d.commessa });
+  if (d.autoModello || d.autoTarga) v.push({ t: "kv", k: "AUTO", v: [d.autoModello, d.autoTarga].filter(Boolean).join(" ") });
+  v.push({ t: "sep", c: "-" });
+  if (R.a) v.push({ t: "kv", k: "KM ANDATA", v: fmtKm(R.a) });
+  if (R.r) v.push({ t: "kv", k: "KM RITORNO", v: fmtKm(R.r) });
+  v.push({ t: "kv", k: "KM TOTALI", v: fmtKm(R.km), bold: true });
+  v.push({ t: "sep", c: "-" });
+  v.push({ t: "testo", s: "ALTRE SPESE" });
+  if (R.spese.length) R.spese.forEach((x) => v.push({ t: "kv", k: "  " + maiusc(String(x.descrizione || "autost.").trim()), v: fmtEuro(x.importo) }));
+  else v.push({ t: "testo", s: "  nessuna", grigio: true });
+  v.push({ t: "sep", c: "-" });
+  v.push({ t: "kv", k: "TOTALE ALTRE SPESE", v: fmtEuro(R.totale), bold: true });
+  v.push({ t: "sep", c: "=" });
+  v.push({ t: "kv", k: "Pagine allegate", v: `${ricevute.length} ricevut${ricevute.length === 1 ? "a" : "e"}`, grigio: true });
+  v.push({ t: "vuota" });
+  v.push({ t: "centro", s: "* * *  GS Hub  * * *", grigio: true });
+  return v;
+}
+
+export const COLONNE_SCONTRINO = 34;
+
+/** Righe dello scontrino, larghe COLONNE_SCONTRINO caratteri: [{ s, bold, grigio, grande }]. */
+export function lineeScontrino(d, ricevute = []) {
+  const N = COLONNE_SCONTRINO;
   const righe = [];
   const testo = (s, o = {}) => righe.push({ s, ...o });
-  const sep = (c = "-") => righe.push({ s: c.repeat(N), grigio: c === "-" });
-  const vuota = () => righe.push({ s: "" });
-  const kv = (k, v, o = {}) => {
-    k = String(k); v = String(v);
-    if (k.length + v.length + 1 > N) { a_capo(k, o); testo(v.padStart(N), o); }
-    else testo(k + " ".repeat(N - k.length - v.length) + v, o);
-  };
   const a_capo = (s, o = {}, rientro = "") => {
     let riga = "";
     for (const parola of String(s).split(/\s+/)) {
@@ -121,32 +143,43 @@ async function paginaScontrino(doc, d, ricevute, { StandardFonts, rgb }) {
     }
     if (riga) testo(riga, o);
   };
-  const centro = (s, o = {}) => { const pad = Math.max(0, Math.floor((N - s.length) / 2)); testo(" ".repeat(pad) + s, o); };
-  const maiusc = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const centro = (s, o = {}) => testo(" ".repeat(Math.max(0, Math.floor((N - s.length) / 2))) + s, o);
+  for (const x of vociRiepilogo(d, ricevute)) {
+    const o = { bold: x.bold, grigio: x.grigio };
+    if (x.t === "titolo") { centro(x.s, { bold: true, grande: true }); testo(""); }
+    else if (x.t === "centro") centro(x.s, o);
+    else if (x.t === "sep") testo(x.c.repeat(N), { grigio: x.c === "-" });
+    else if (x.t === "vuota") testo("");
+    else if (x.t === "testo") testo(x.s, o);
+    else if (x.t === "blocco") { testo(x.k, o); a_capo(x.v, o, "  "); }
+    else if (x.t === "kv") {
+      if (x.k.length + x.v.length + 1 > N) { a_capo(x.k, o); testo(x.v.padStart(N), o); }
+      else testo(x.k + " ".repeat(N - x.k.length - x.v.length) + x.v, o);
+    }
+  }
+  return righe;
+}
 
-  centro("RIMBORSO KM", { bold: true, grande: true });
-  vuota();
-  if (d.nominativo) centro(d.nominativo);
-  centro(`Compilato il ${dataBreve(d.dataCompilazione)}`, { grigio: true });
-  sep("=");
-  kv("DATA", R.date || "-");
-  testo("DESTINAZIONE"); a_capo(R.dest || "-", {}, "  ");
-  if (d.commessa) { testo("COMMESSA"); a_capo(d.commessa, {}, "  "); }
-  if (d.autoModello || d.autoTarga) kv("AUTO", [d.autoModello, d.autoTarga].filter(Boolean).join(" "));
-  sep();
-  if (R.a) kv("KM ANDATA", fmtKm(R.a));
-  if (R.r) kv("KM RITORNO", fmtKm(R.r));
-  kv("KM TOTALI", fmtKm(R.km), { bold: true });
-  sep();
-  testo("ALTRE SPESE");
-  if (R.spese.length) R.spese.forEach((x) => kv("  " + maiusc((x.descrizione || "autost.").trim()), fmtEuro(x.importo)));
-  else testo("  nessuna", { grigio: true });
-  sep();
-  kv("TOTALE ALTRE SPESE", fmtEuro(R.totale), { bold: true });
-  sep("=");
-  kv("Pagine allegate", `${ricevute.length} ricevut${ricevute.length === 1 ? "a" : "e"}`, { grigio: true });
-  vuota();
-  centro("* * *  GS Hub  * * *", { grigio: true });
+/** Stesso riepilogo in testo semplice "Voce: valore", da incollare in una mail. */
+export function testoRiepilogo(d, ricevute = []) {
+  const out = [];
+  let sezione = "";
+  for (const x of vociRiepilogo(d, ricevute)) {
+    if (x.t === "titolo" || x.t === "centro") { if (!x.s.includes("GS Hub")) out.push(x.s); }
+    else if (x.t === "sep") { if (out[out.length - 1] !== "") out.push(""); }
+    else if (x.t === "testo") { sezione = x.s.trim(); out.push(x.s.trim() === "nessuna" ? "  nessuna" : `${x.s.trim()}:`); }
+    else if (x.t === "kv" || x.t === "blocco") out.push(`${x.k.startsWith("  ") ? "  " : ""}${x.k.trim()}: ${x.v}`);
+  }
+  while (out[out.length - 1] === "") out.pop();
+  return out.join("\n");
+}
+
+// Ultima pagina: il riepilogo impaginato come uno scontrino (colonna stretta, Courier, tratteggi).
+async function paginaScontrino(doc, d, ricevute, { StandardFonts, rgb }) {
+  const f = await doc.embedFont(StandardFonts.Courier);
+  const fb = await doc.embedFont(StandardFonts.CourierBold);
+  const N = COLONNE_SCONTRINO, size = 10, cw = size * 0.6, lh = 14.5;
+  const righe = lineeScontrino(d, ricevute);
 
   // Impaginazione: scontrino centrato in alto (pagina bianca, si stampa senza sprecare inchiostro), bordi a zig-zag sopra e sotto.
   const [W, H] = [595.28, 841.89];

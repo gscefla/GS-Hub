@@ -6,7 +6,7 @@
 import { h, esc, flash, titoloPagina, icons } from "../core/ui.js";
 import { caricaCommesse } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
-import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve } from "../core/rimborso-pdf.js";
+import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve, lineeScontrino, testoRiepilogo } from "../core/rimborso-pdf.js";
 
 const COLL = "rimborsi";
 const URL_MODULO = "assets/rimborso-km-modulo.pdf";
@@ -23,7 +23,6 @@ const ic = {
   history: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="m.427 1.927 1.215 1.215a8.002 8.002 0 1 1-1.6 5.685.75.75 0 1 1 1.493-.154 6.5 6.5 0 1 0 1.18-4.458l1.358 1.358A.25.25 0 0 1 3.896 6H.25A.25.25 0 0 1 0 5.75V2.104a.25.25 0 0 1 .427-.177ZM7.75 4a.75.75 0 0 1 .75.75v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5A.75.75 0 0 1 7.75 4Z"/></svg>',
 };
 
-const maiuscola = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const fmtEuro = (n) => "€ " + (Number(n) || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const numero = (s) => { const n = Number(String(s ?? "").replace(",", ".").trim()); return Number.isFinite(n) ? n : 0; };
@@ -124,7 +123,7 @@ export default {
             <div class="Box-row rk-sintesi">
               <div class="row"><strong class="text-small">Riepilogo</strong><span class="spacer"></span>
                 <button class="btn btn-sm" type="button" id="rk-copia">${ic.copy}<span>Copia</span></button></div>
-              <pre id="rk-sintesi-testo"></pre>
+              <pre class="rk-scontrino" id="rk-sintesi-testo"></pre>
             </div>
             <div class="Box-body row">
               <button class="btn btn-primary" id="rk-genera" type="button">${ic.file}<span>Genera PDF</span></button>
@@ -230,18 +229,15 @@ export default {
     });
 
     // ---- Riepilogo e generazione ----
-    // Riepilogo testuale (data, destinazione, km, importi) da copiare nella mail.
-    const testoSintesi = () => {
-      const d = leggi();
-      const date = d.dataFine && d.dataFine !== d.dataIncarico ? `dal ${dataBreve(d.dataIncarico)} al ${dataBreve(d.dataFine)}` : dataBreve(d.dataIncarico);
-      const dest = [d.ditta, d.motivo].filter(Boolean).join(", ");
-      const righe = [`Data: ${date || "—"}`, `Destinazione: ${dest || "—"}`, `Km: ${testoKm(d.kmAndata, d.kmRitorno) || "—"}`];
-      const spese = ricevute.filter((r) => numero(r.importo) > 0);
-      spese.forEach((r) => righe.push(`${maiuscola((r.descrizione || "autost.").trim())}: ${fmtEuro(numero(r.importo))}`));
-      if (spese.length > 1) righe.push(`Totale altre spese: ${fmtEuro(spese.reduce((t, r) => t + numero(r.importo), 0))}`);
-      return righe.join("\n");
+    // Riepilogo: stessi dati dello scontrino in fondo al PDF; "Copia" dà la versione in testo semplice.
+    const ricevuteRiepilogo = () => ricevute.map((r) => ({ importo: numero(r.importo), descrizione: r.descrizione }));
+    const testoSintesi = () => testoRiepilogo(leggi(), ricevuteRiepilogo());
+    const aggiornaSintesi = () => {
+      $("#rk-sintesi-testo").innerHTML = lineeScontrino(leggi(), ricevuteRiepilogo()).map((r) => {
+        const cls = [r.bold && "b", r.grigio && "g", r.grande && "t"].filter(Boolean).join(" ");
+        return cls ? `<span class="${cls}">${esc(r.grande ? r.s.trim() : r.s)}</span>` : esc(r.s);
+      }).join("\n");
     };
-    const aggiornaSintesi = () => { $("#rk-sintesi-testo").textContent = testoSintesi(); };
     $("#rk-copia").addEventListener("click", async () => {
       const b = $("#rk-copia");
       try {
