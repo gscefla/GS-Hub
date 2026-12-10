@@ -154,3 +154,8 @@ h1, h2, h3, .PageHead-title, .dash-title { letter-spacing: -0.02em; }
   .dash-card-val { font-size: 24px; }
   .UnderlineNav-item[aria-current="page"] { background: var(--bg-2); }
 }
+/* Schermi medi col menu laterale: un po' più di spazio al contenuto (es. colonna Note del Timesheet) */
+@media (min-width: 1000px) and (max-width: 1439px) {
+  .container { padding: 28px; }
+  .layout { grid-template-columns: 260px minmax(0, 1fr); gap: 20px; }
+}

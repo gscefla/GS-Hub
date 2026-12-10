@@ -362,7 +362,7 @@ export default {
         const vuotoFestivo = (we || fe) && recordVuoto(state.records[k]);
         html += `<tr data-giorno="${k}" class="${we || fe ? "is-weekend" : ""} ${vuotoFestivo ? "is-festivo-vuoto" : ""} ${k === oggi ? "is-today" : ""}">
           <td class="day-num">${g}</td>
-          <td class="col-giorno" style="width:90px">${GIORNI[d.getDay()]}${fe ? ` <span class="Label Label--secondary" title="${esc(fe)}">festa</span>` : ""}</td>
+          <td class="col-giorno">${GIORNI[d.getDay()]}${fe ? ` <span class="Label Label--secondary" title="${esc(fe)}">festa</span>` : ""}</td>
           <td class="col-ore"><input class="form-control form-control-sm" name="ore" inputmode="decimal" value="${esc(fmtOre(r.ore))}" aria-label="Ore del ${g}"></td>
           <td class="col-tipo"><select class="form-control form-control-sm" name="tipo" aria-label="Tipo del ${g}">${opzioniTipo(r.tipo || "")}</select></td>
           <td class="col-commessa"><input class="form-control form-control-sm" name="commessa" data-commessa="elenco-commesse" autocomplete="off" value="${esc(r.commessa)}" placeholder="Commessa" aria-label="Commessa del ${g}"></td>

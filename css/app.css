@@ -729,7 +729,7 @@ html { scroll-padding-top: 120px; } /* i campi messi a fuoco non finiscono sotto
 .sc-wrap > input[data-commessa] { flex: 0 0 120px; width: 120px; min-width: 0; }
 .sc-hint { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-hint[hidden] { display: none; }
-.table td.col-commessa { width: 240px; }
+.table td.col-commessa { width: 210px; }
 .todo-edit .sc-wrap { flex: 0 1 300px; }
 @media (max-width: 700px) {
   .sc-wrap { display: block; }
@@ -747,3 +747,15 @@ a.dash-day:hover { text-decoration: none; background: var(--row-hover); }
 .dash-sett-tot { color: var(--fg-default); }
 /* Timesheet: giorno aperto dalla Dashboard */
 tr.is-evidenziata td { background: var(--accent-subtle) !important; transition: background .4s; }
+/* Timesheet su computer: colonne strette dove basta, così le Note hanno più spazio (vale per Classico e Grafite) */
+@media (min-width: 701px) {
+  .tabella-presenze th, .tabella-presenze td { padding-left: 8px; padding-right: 8px; }
+  .tabella-presenze th:first-child, .tabella-presenze td:first-child { padding-left: 16px; }
+  .tabella-presenze td.day-num { width: 28px; }
+  .tabella-presenze td.col-giorno { width: 84px; }
+  .tabella-presenze td.col-ore { width: 64px; }
+  .tabella-presenze td.col-tipo { width: 116px; }
+  .tabella-presenze td.col-commessa { width: 180px; }
+  .tabella-presenze td.col-commessa .sc-wrap > input[data-commessa] { flex-basis: 100px; width: 100px; }
+  .tabella-presenze td.col-note { width: auto; }
+}
