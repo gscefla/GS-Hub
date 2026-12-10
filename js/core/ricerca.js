@@ -25,6 +25,8 @@ const GRUPPI = [
 const MAX_PER_GRUPPO = 5;
 const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
 
+const soloCifre = (t) => String(t || "").replace(/\D/g, "");
+const dominio = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -68,9 +70,19 @@ function vociDati({ commesse, todo, rimborsi, richieste }) {
   const v = [];
   for (const c of commesse.filter((c) => c.nome)) {
     const st = STATI_COMMESSA[c.stato || "attiva"] || STATI_COMMESSA.attiva;
-    v.push({ gruppo: "commessa", titolo: c.nome, sotto: [c.cliente, c.referente?.nome && `Ref. ${c.referente.nome}`].filter(Boolean).join(" · "),
+    // dettagli della scheda (già letti con la commessa): se il risultato esce per uno di questi, si mostra il motivo
+    const persona = (tipo, p) => p && (p.nome || p.email || p.telefono)
+      ? { tipo, testo: [p.nome, p.ruolo, p.email, p.telefono].filter(Boolean).join(" · "), extra: soloCifre(p.telefono) } : null;
+    const campi = [
+      persona("Referente", c.referente),
+      ...(c.contatti || []).map((p) => persona("Contatto", p)),
+      ...Object.values(c.allegati || {}).filter((a) => a?.nome).map((a) => ({ tipo: a.url && !a.driveId ? "Link" : "Allegato", testo: a.nome, extra: a.url && !a.driveId ? dominio(a.url) : "" })),
+      c.note ? { tipo: "Note", testo: c.note.replace(/\s+/g, " ") } : null,
+    ].filter(Boolean);
+    const sotto = [c.cliente, c.referente?.nome && `Ref. ${c.referente.nome}`].filter(Boolean).join(" · ");
+    v.push({ gruppo: "commessa", titolo: c.nome, sotto, cliente: c.cliente || "", base: `${c.nome} ${sotto}`,
       badge: c.stato && c.stato !== "attiva" ? [st.label, st.cls] : null, href: `#/commesse?c=${encodeURIComponent(c.id)}`,
-      parole: [c.cliente, c.referente?.nome, c.note].join(" "), ordine: c.stato === "chiusa" ? 1 : 0 });
+      campi, parole: campi.map((x) => `${x.testo} ${x.extra || ""}`).join(" "), ordine: c.stato === "chiusa" ? 1 : 0 });
   }
   for (const t of todo.filter((t) => t.titolo)) {
     const scad = t.scadenza ? `scade ${breve(t.scadenza)}` : "";
@@ -113,6 +125,30 @@ function punteggio(voce, parole) {
   return p;
 }
 
+/**
+ * Se una commessa esce per un dettaglio della scheda (contatto, referente, allegato, note) e non per codice o cliente,
+ * sotto al risultato si mostra quel dettaglio: "Biesse · Contatto: Anna Verdi · Acquisti".
+ */
+function motivo(v, parole) {
+  if (!v.campi?.length) return v.sotto;
+  const base = norm(v.base);
+  const mancanti = parole.filter((w) => !base.includes(w));
+  if (!mancanti.length) return v.sotto;
+  let meglio = null, n = 0;
+  for (const c of v.campi) {
+    const t = norm(`${c.testo} ${c.extra || ""}`);
+    const k = mancanti.filter((w) => t.includes(w)).length;
+    if (k > n) { meglio = c; n = k; }
+  }
+  if (!meglio) return v.sotto;
+  let testo = meglio.testo;
+  if (meglio.tipo === "Note") {   // un pezzo delle note attorno alla parola trovata
+    const i = norm(testo).indexOf(mancanti.find((w) => norm(testo).includes(w)));
+    if (i > 30) testo = "…" + testo.slice(i - 25).replace(/^\S*\s/, "");
+  }
+  return [v.cliente, `${meglio.tipo}: ${testo}`].filter(Boolean).join(" · ");
+}
+
 /** Evidenzia le parole cercate nel testo (già sicuro dopo esc). */
 function evidenzia(testo, parole) {
   const s = String(testo || "");
@@ -148,7 +184,7 @@ export function attivaRicerca(store, moduli) {
   dlg.innerHTML = `
     <div class="Ricerca-box">
       <div class="Ricerca-campo">${lente}
-        <input type="search" placeholder="Cerca commesse, to-do, rimborsi, date…" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-controls="ricerca-risultati" aria-autocomplete="list">
+        <input type="search" placeholder="Cerca commesse, contatti, to-do, rimborsi, date…" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-controls="ricerca-risultati" aria-autocomplete="list">
         <button type="button" class="Ricerca-chiudi">Annulla</button>
       </div>
       <div class="Ricerca-risultati" id="ricerca-risultati" role="listbox"></div>
@@ -178,7 +214,7 @@ export function attivaRicerca(store, moduli) {
     for (const v of tutte) {
       if (!parole.length) { if (v.gruppo === "pagina" || v.gruppo === "azione") gruppi.get(v.gruppo).push(v); continue; }
       const p = punteggio(v, parole);
-      if (p >= 0) gruppi.get(v.gruppo).push({ ...v, _p: p });
+      if (p >= 0) gruppi.get(v.gruppo).push({ ...v, _p: p, sotto: motivo(v, parole) });
     }
     visibili = [];
     let html = "";
