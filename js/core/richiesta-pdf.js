@@ -1,6 +1,6 @@
 // Generazione del PDF "Richiesta ferie / modifica orario di lavoro".
-// La matrice ha due moduli uguali sulla stessa pagina (campi AcroForm): compiliamo solo quello in alto,
-// togliamo tutti i campi, scriviamo i valori nella pagina e copriamo di bianco il modulo in basso.
+// La matrice ha due moduli uguali sulla stessa pagina (campi AcroForm): togliamo i campi e scriviamo
+// gli stessi valori in entrambe le copie direttamente nella pagina.
 
 const LIB = "../vendor/pdf-lib-1.17.1.esm.min.js";
 
@@ -48,7 +48,7 @@ export async function generaRichiesta(matrice, d, firma = null, lib = null) {
   const helv = await doc.embedFont(StandardFonts.Helvetica);
   const page = doc.getPages()[0];
 
-  // Posizioni dei campi del modulo in alto (rettangoli dei widget), poi via tutti i campi:
+  // Posizioni dei campi (rettangoli dei widget), poi via tutti i campi:
   // il testo lo scriviamo noi direttamente nella pagina (il modulo non ha un font predefinito).
   const rect = {};
   for (const f of form.getFields()) {
@@ -72,38 +72,48 @@ export async function generaRichiesta(matrice, d, firma = null, lib = null) {
     page.drawLine({ start: { x: x1, y: y2 }, end: { x: x2, y: y1 }, thickness: 1.1, color: nero });
   };
 
-  testo("REPARTO", d.reparto);
-  testo("DATA", dataLunga(d.data));
-  testo("NOME", d.nome);
-  testo("MOTIVO DELLA RICHIESTA", d.motivo);
+  // Le due copie del modulo sulla pagina (l'amministrazione le stampa e le distribuisce): stessi dati in entrambe.
+  const COPIE = [
+    { reparto: "REPARTO", data: "DATA", nome: "NOME", motivo: "MOTIVO DELLA RICHIESTA", cbOrario: "Check Box1", giorno: "TextField",
+      cbIngresso: "Check Box2", ingresso: "INGRESSO ALLE ORE", cbUscita: "Check Box3", uscita: "USCITA ALLE ORE",
+      cbAssenza: "Check Box4", assenzaDa: "ASSENZA DALLE ORE", assenzaA: "ALLE ORE",
+      cbFerie: "Check Box5", ferieDal: "RICHIESTA FERIE DAL GIORNO_1", ferieAl: "AL GIORNO", firma: "FIRMA LEGGIBILE RICHIEDENTE" },
+    { reparto: "REPARTO_1", data: "DATA_1", nome: "NOME_2", motivo: "MOTIVO DELLA RICHIESTA_1", cbOrario: "Check Box15", giorno: "TextField_1",
+      cbIngresso: "Check Box16", ingresso: "INGRESSO ALLE ORE_2", cbUscita: "Check Box17", uscita: "USCITA ALLE ORE_2",
+      cbAssenza: "Check Box18", assenzaDa: "ASSENZA DALLE ORE_1", assenzaA: "ALLE ORE_1",
+      cbFerie: "Check Box19", ferieDal: "RICHIESTA FERIE DAL GIORNO_3", ferieAl: "AL GIORNO_1", firma: "FIRMA LEGGIBILE RICHIEDENTE_1" },
+  ];
   const orario = d.tipo !== "ferie";
-  spunta("Check Box1", orario);
-  spunta("Check Box5", !orario);
-  if (orario) {
-    testo("TextField", dataLunga(d.giorno));
-    spunta("Check Box2", !!d.ingresso); testo("INGRESSO ALLE ORE", d.ingresso);
-    spunta("Check Box3", !!d.uscita); testo("USCITA ALLE ORE", d.uscita);
-    spunta("Check Box4", !!(d.assenzaDa || d.assenzaA)); testo("ASSENZA DALLE ORE", d.assenzaDa); testo("ALLE ORE", d.assenzaA);
-  } else {
-    testo("RICHIESTA FERIE DAL GIORNO_1", dataLunga(d.ferieDal));
-    testo("AL GIORNO", dataLunga(d.ferieAl || d.ferieDal));
-  }
-
-  // Copre il secondo modulo (metà bassa della pagina), lasciando il piè di pagina.
-  page.drawRectangle({ x: 20, y: 34, width: 560, height: 378, color: rgb(1, 1, 1) });
-
-  // Firma del richiedente, scritta a mano sopra la riga.
-  const r = rect["FIRMA LEGGIBILE RICHIEDENTE"];
   const nome = String(d.nome || "").trim();
-  if (nome && r) {
-    let font = helv, size = 12;
-    if (firma?.font && firma?.fontkit) {
-      doc.registerFontkit(firma.fontkit);
-      font = await doc.embedFont(firma.font, { subset: true });
-      size = firma.size || 14;
+  let fontFirma = helv, sizeFirma = 12;
+  if (nome && firma?.font && firma?.fontkit) {
+    doc.registerFontkit(firma.fontkit);
+    fontFirma = await doc.embedFont(firma.font, { subset: true });
+    sizeFirma = firma.size || 14;
+  }
+  for (const c of COPIE) {
+    testo(c.reparto, d.reparto);
+    testo(c.data, dataLunga(d.data));
+    testo(c.nome, d.nome);
+    testo(c.motivo, d.motivo);
+    spunta(c.cbOrario, orario);
+    spunta(c.cbFerie, !orario);
+    if (orario) {
+      testo(c.giorno, dataLunga(d.giorno));
+      spunta(c.cbIngresso, !!d.ingresso); testo(c.ingresso, d.ingresso);
+      spunta(c.cbUscita, !!d.uscita); testo(c.uscita, d.uscita);
+      spunta(c.cbAssenza, !!(d.assenzaDa || d.assenzaA)); testo(c.assenzaDa, d.assenzaDa); testo(c.assenzaA, d.assenzaA);
+    } else {
+      testo(c.ferieDal, dataLunga(d.ferieDal));
+      testo(c.ferieAl, dataLunga(d.ferieAl || d.ferieDal));
     }
-    while (size > 8 && font.widthOfTextAtSize(nome, size) > r.width - 8) size -= 0.5;
-    page.drawText(nome, { x: r.x + 6, y: r.y + 5, size, font, color: rgb(0.08, 0.16, 0.5) });
+    // Firma del richiedente, scritta a mano sopra la riga.
+    const r = rect[c.firma];
+    if (nome && r) {
+      let size = sizeFirma;
+      while (size > 8 && fontFirma.widthOfTextAtSize(nome, size) > r.width - 8) size -= 0.5;
+      page.drawText(nome, { x: r.x + 6, y: r.y + 5, size, font: fontFirma, color: rgb(0.08, 0.16, 0.5) });
+    }
   }
 
   doc.setTitle(`Richiesta ${orario ? "modifica orario" : "ferie"} ${nome}`.trim());

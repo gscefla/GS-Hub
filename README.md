@@ -34,7 +34,7 @@ Il mio assistente per il lavoro: web app personale pubblicata su GitHub Pages, c
 - Il PDF si genera nel browser con [pdf-lib](https://pdf-lib.js.org) (MIT, in `js/vendor/`); le ricevute non vengono salvate, resta solo lo storico dei dati.
 
 ### Richieste
-- Compila il modulo di richiesta ferie / modifica orario di lavoro (`assets/RICHIESTA_FERIE_ver10_compilabile.pdf`): reparto, data, nome, ferie (dal/al) oppure modifica orario (ingresso, uscita, assenza), motivo e firma del richiedente scritta a mano. Esito e firme di responsabile e direzione restano vuoti.
+- Compila entrambe le copie del modulo di richiesta ferie / modifica orario di lavoro (`assets/RICHIESTA_FERIE_ver10_compilabile.pdf`): reparto, data, nome, ferie (dal/al) oppure modifica orario (ingresso, uscita, assenza), motivo e firma del richiedente scritta a mano. Esito e firme di responsabile e direzione restano vuoti.
 - Riepilogo in testo semplice da copiare e storico delle richieste generate.
 - Nei moduli il nome è sempre scritto "Cognome Nome".
 
