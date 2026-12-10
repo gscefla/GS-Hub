@@ -63,6 +63,8 @@
 body { background: var(--bg-0); font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; letter-spacing: -0.005em; }
 h1, h2, h3, .PageHead-title, .dash-title { letter-spacing: -0.02em; }
 .dash-card-val, .stat-value, .dash-prat-num, .Counter, td, .dash-day-val { font-variant-numeric: tabular-nums; }
+/* Calendario del mese: sul verde più chiaro (livello 4) numeri scuri in Dark; in Light restano bianchi (regole in fondo) */
+.hm-month-grid .hm-cell[data-l="4"] { color: #0f1012; }
 
 /* ---- Card: rilievo con la luminosità, bordi quasi invisibili ---- */
 .Box { background: var(--bg-1); border: 1px solid var(--border-muted); border-radius: 12px; }

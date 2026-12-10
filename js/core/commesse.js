@@ -34,21 +34,23 @@ export async function caricaCommesseComplete(store) {
 }
 
 /**
- * Rinomina una commessa: sposta la scheda sulla nuova chiave e aggiorna
- * il nome nelle presenze e nei to-do che la usano.
+ * Rinomina una commessa: sposta la scheda sulla nuova chiave (tenendo i campi che il modulo non mostra,
+ * come la cartella Drive) e aggiorna il nome nel Timesheet, nelle to-do e nello storico dei rimborsi km.
  */
 export async function rinominaCommessa(store, vecchia, dati) {
   const nuovaChiave = chiaveCommessa(dati.nome);
   const vecchiaChiave = chiaveCommessa(vecchia);
-  await store.set(COLL_COMMESSE, nuovaChiave, dati);
+  const { id: _id, aggiornato: _agg, ...scheda } = (await store.get(COLL_COMMESSE, vecchiaChiave)) || {};
+  await store.set(COLL_COMMESSE, nuovaChiave, { ...scheda, ...dati });
   if (nuovaChiave !== vecchiaChiave) await store.remove(COLL_COMMESSE, vecchiaChiave);
   const stesso = (x) => (x || "").trim().toLowerCase() === vecchia.trim().toLowerCase();
-  for (const coll of ["presenze", "todo"]) {
-    const docs = await store.list(coll);
+  // le collezioni si leggono e aggiornano in parallelo; dentro ognuna una scrittura alla volta
+  await Promise.all(["presenze", "todo", "rimborsi"].map(async (coll) => {
+    const docs = await store.list(coll).catch(() => []);
     for (const d of docs.filter((d) => stesso(d.commessa))) {
       await store.update(coll, d.id, { commessa: dati.nome });
     }
-  }
+  }));
   return nuovaChiave;
 }
 

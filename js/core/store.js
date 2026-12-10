@@ -5,15 +5,17 @@
 
 import { firebaseConfig } from "../firebase-config.js";
 import { conOffline } from "./offline.js";
+import { conMemoria } from "./memoria.js";
 
 const FIREBASE_VERSION = "13.4.0";
 const CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
 
 export async function createStore() {
-  if (!firebaseConfig) return createLocalStore();
+  if (!firebaseConfig) return conMemoria(createLocalStore());
   if (!firebaseConfig.databaseURL) throw new Error("manca databaseURL (Realtime Database) nella configurazione");
   // Realtime Database con copia locale e coda delle modifiche per l'uso senza rete (core/offline.js)
-  return conOffline(await createRtdbStore(firebaseConfig));
+  // e memoria breve delle letture, per non rileggere la stessa collezione più volte di fila (core/memoria.js)
+  return conMemoria(conOffline(await createRtdbStore(firebaseConfig)));
 }
 
 /* ---------- Auth comune ---------- */

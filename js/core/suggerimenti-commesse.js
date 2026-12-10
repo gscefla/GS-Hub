@@ -85,7 +85,8 @@ async function aggiornaHints() {
   const campi = [...document.querySelectorAll("input[data-commessa]")];
   if (!campi.length) return;
   campi.forEach((el) => { if (!el.parentElement.classList.contains("sc-wrap")) aggiornaHint(el); }); // subito, senza aspettare il caricamento
-  await commesseSalvate();
+  // le commesse si caricano solo la prima volta (o dopo un cambio pagina), non a ogni modifica della pagina
+  if (!cache.quando) await commesseSalvate();
   campi.forEach(aggiornaHint);
 }
 

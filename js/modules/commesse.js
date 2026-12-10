@@ -269,7 +269,8 @@ export default {
         const id = riga.dataset.id;
         if (e.target.closest(".a-scarica")) {
           e.preventDefault();
-          const f = await store.get(COLL_FILE, id);
+          let f;
+          try { f = await store.get(COLL_FILE, id); } catch (err) { return flash(err.rete ? "Serve la connessione per scaricare questo file." : "Errore: " + (err.code || err.message), "error"); }
           if (!f?.dati) return flash("File non trovato.", "error");
           const a = document.createElement("a");
           a.href = f.dati; a.download = f.nome; a.click();

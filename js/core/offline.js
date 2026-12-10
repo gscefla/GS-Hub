@@ -10,6 +10,9 @@
 const DB_NOME = "gshub-offline";
 const ATTESA_LETTURA = 7000;   // ms: oltre, si usa la copia locale
 const ATTESA_SCRITTURA = 9000; // ms: oltre, la modifica va in coda
+// Collezioni senza copia locale: gli allegati sono file interi (base64), pesanti da tenere sul dispositivo
+// e da riscrivere a ogni modifica; si leggono solo con la rete (le modifiche senza rete vanno comunque in coda).
+const SENZA_COPIA = new Set(["allegati"]);
 
 /* ---------- IndexedDB minimo (chiave → valore) ---------- */
 let dbPromise = null;
@@ -25,6 +28,10 @@ function apriDb() {
 async function idbGet(k) {
   const db = await apriDb();
   return new Promise((ok, ko) => { const r = db.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+}
+async function idbDel(k) {
+  const db = await apriDb();
+  return new Promise((ok, ko) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").delete(k); t.oncomplete = () => ok(); t.onerror = () => ko(t.error); });
 }
 async function idbSet(k, v) {
   const db = await apriDb();
@@ -130,9 +137,11 @@ export function conOffline(remoto) {
     await pronta;
     op = { ...op, dati: clona(op.dati), ts: Date.now(), n: Date.now() + Math.random() };
     // copia locale subito aggiornata (serve offline e per le letture successive)
-    const mappa = await leggiColl(op.name);
-    applica(mappa, op);
-    await scriviColl(op.name, mappa);
+    if (!SENZA_COPIA.has(op.name)) {
+      const mappa = await leggiColl(op.name);
+      applica(mappa, op);
+      await scriviColl(op.name, mappa);
+    }
     // con rete e coda vuota si scrive direttamente; altrimenti si accoda per non cambiare l'ordine
     if (online() && !coda.length) {
       try {
@@ -164,6 +173,13 @@ export function conOffline(remoto) {
     return { ok: false };
   }
 
+  // Lettura solo dal server (collezioni senza copia locale)
+  async function soloRete(remota) {
+    const { ok, dati } = await leggiRemoto(remota);
+    if (!ok) throw Object.assign(new Error("Serve la connessione per aprire questo file"), { rete: true });
+    return dati;
+  }
+
   // Connessione: navigator.onLine + .info/connected di Realtime Database
   const cambiaRete = () => { avvisa(); if (online()) invia(); };
   addEventListener("online", cambiaRete);
@@ -189,7 +205,11 @@ export function conOffline(remoto) {
     onAuth(cb) {
       return remoto.onAuth(async (u) => {
         uid = u?.uid || null;
-        pronta = (async () => { coda = uid ? (await idbGet(chiave("coda"))) || [] : []; })().catch(() => { coda = []; });
+        pronta = (async () => {
+          coda = uid ? (await idbGet(chiave("coda"))) || [] : [];
+          // copie fatte dalla 1.19.0 di collezioni che ora non si copiano più
+          if (uid) for (const n of SENZA_COPIA) await idbDel(chiave("coll", n)).catch(() => {});
+        })().catch(() => { coda = []; });
         await pronta;
         avvisa();
         if (uid) invia();
@@ -198,6 +218,7 @@ export function conOffline(remoto) {
     },
 
     async list(name) {
+      if (SENZA_COPIA.has(name)) return soloRete(() => remoto.list(name));
       const { ok, dati } = await leggiRemoto(() => remoto.list(name));
       if (ok) {
         const mappa = Object.fromEntries(dati.map(({ id, ...v }) => [id, v]));
@@ -208,6 +229,7 @@ export function conOffline(remoto) {
     },
 
     async listRange(name, field, from, to) {
+      if (SENZA_COPIA.has(name)) return soloRete(() => remoto.listRange(name, field, from, to));
       const { ok, dati } = await leggiRemoto(() => remoto.listRange(name, field, from, to));
       const mappa = await leggiColl(name);
       if (ok) {
@@ -220,6 +242,7 @@ export function conOffline(remoto) {
     },
 
     async get(name, id) {
+      if (SENZA_COPIA.has(name)) return soloRete(() => remoto.get(name, id));
       const { ok, dati } = await leggiRemoto(() => remoto.get(name, id));
       const mappa = await leggiColl(name);
       if (ok) {

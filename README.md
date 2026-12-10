@@ -69,6 +69,7 @@ js/firebase-config.js      configurazione web Firebase (pubblica)
 js/app.js                  avvio, login, menu e routing (#/modulo)
 js/core/store.js           accesso ai dati: Realtime Database oppure localStorage (modalità locale)
 js/core/offline.js         copia locale in IndexedDB e coda delle modifiche fatte senza rete
+js/core/memoria.js         memoria breve delle letture: richieste uguali = una sola lettura dal database
 js/core/stato-sync.js      indicatore Sincronizzato / Sincronizzazione / Offline
 js/core/ui.js              helper comuni (messaggi, tasto Annulla, icone, monogramma)
 js/core/commesse.js        elenco e anagrafica commesse condivisi tra i moduli

@@ -168,8 +168,8 @@ export default {
         e.preventDefault();
         const ore = parseOre(f.ore.value);
         if (Number.isNaN(ore)) return flash("Ore non valide: usa un numero tra 0 e 24 (es. 7,5 o 7:30).", "error");
-        const rec = { ...(records[oggi] || {}), data: oggi, ore: ore ?? 0, tipo: f.tipo.value, commessa: f.commessa.value.trim() };
-        rec.note = rec.note || "";
+        // stessi campi del Timesheet: niente id/aggiornato copiati dal record letto
+        const rec = { data: oggi, ore: ore ?? 0, tipo: f.tipo.value, commessa: f.commessa.value.trim(), note: records[oggi]?.note || "" };
         try {
           const prima = records[oggi];
           await store.set("presenze", oggi, rec);
@@ -178,7 +178,8 @@ export default {
           aggiornaTutto();
           // Se oggi era già compilato, il salvataggio lo sovrascrive: si può tornare indietro
           if (prima && !recordVuoto(prima)) annullabile(`Oggi aggiornato: ${fmtOre(prima.ore) || 0}h → ${fmtOre(rec.ore) || 0}h`, async () => {
-            await store.set("presenze", oggi, prima); records[oggi] = prima; aggiornaTutto();
+            const { id: _id, aggiornato: _agg, ...vecchio } = prima;
+            await store.set("presenze", oggi, vecchio); records[oggi] = prima; aggiornaTutto();
           });
           else flash("Ore di oggi salvate.", "success");
         } catch (err) { console.error(err); flash("Salvataggio non riuscito.", "error"); }

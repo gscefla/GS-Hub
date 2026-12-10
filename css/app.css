@@ -248,9 +248,6 @@ textarea.form-control { height: auto; min-height: 64px; resize: vertical; }
 .side-list li { display: flex; justify-content: space-between; padding: 4px 0; }
 .heatmap td.hm-month { position: relative; height: 14px; }
 .heatmap td.hm-month span { position: absolute; left: 0; top: 0; white-space: nowrap; }
-@media (prefers-color-scheme: dark) {
-  .hm-month-grid .hm-cell[data-l="4"] { color: #0d1117; }
-}
 
 /* Profilo */
 .profilo-form { max-width: 720px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }

@@ -412,7 +412,8 @@ export default {
 
     // Rimette un giorno com'era (tasto Annulla)
     async function ripristina(giorno, rec) {
-      await store.set(COLLEZIONE, giorno, rec);
+      const { id: _id, aggiornato: _agg, ...dati } = rec;
+      await store.set(COLLEZIONE, giorno, dati);
       state.records[giorno] = rec;
       renderAll();
     }
