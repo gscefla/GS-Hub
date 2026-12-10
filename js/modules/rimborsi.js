@@ -8,7 +8,7 @@ import { caricaCommesse } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
-import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve, lineeScontrino, testoRiepilogo } from "../core/rimborso-pdf.js";
+import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve, testoRiepilogo } from "../core/rimborso-pdf.js";
 
 const COLL = "rimborsi";
 const URL_MODULO = "assets/ETI_Matrice_pdl_km_rev9.pdf";
@@ -117,7 +117,7 @@ export default {
             <div class="Box-row rk-sintesi">
               <div class="row"><strong class="text-small">Riepilogo</strong><span class="spacer"></span>
                 <button class="btn btn-sm" type="button" id="rk-copia">${ic.copy}<span>Copia</span></button></div>
-              <pre class="rk-scontrino" id="rk-sintesi-testo"></pre>
+              <pre class="rq-testo" id="rk-sintesi-testo"></pre>
             </div>
             <div class="Box-body row">
               <button class="btn btn-primary" id="rk-genera" type="button">${ic.file}<span>Genera PDF</span></button>
@@ -226,15 +226,10 @@ export default {
     });
 
     // ---- Riepilogo e generazione ----
-    // Riepilogo: stessi dati dello scontrino in fondo al PDF; "Copia" dà la versione in testo semplice.
+    // Riepilogo in testo semplice copiabile (stessi dati dello scontrino in fondo al PDF).
     const ricevuteRiepilogo = () => ricevute.map((r) => ({ importo: numero(r.importo), descrizione: r.descrizione }));
     const testoSintesi = () => testoRiepilogo(leggi(), ricevuteRiepilogo());
-    const aggiornaSintesi = () => {
-      $("#rk-sintesi-testo").innerHTML = lineeScontrino(leggi(), ricevuteRiepilogo()).map((r) => {
-        const cls = [r.bold && "b", r.grigio && "g", r.grande && "t", r.firma && "f"].filter(Boolean).join(" ");
-        return cls ? `<span class="${cls}">${esc(r.grande || r.firma ? r.s.trim() : r.s)}</span>` : esc(r.s);
-      }).join("\n");
-    };
+    const aggiornaSintesi = () => { $("#rk-sintesi-testo").textContent = testoSintesi(); };
     $("#rk-copia").addEventListener("click", async () => {
       const b = $("#rk-copia");
       try {
