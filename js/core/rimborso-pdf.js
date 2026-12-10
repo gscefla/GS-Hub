@@ -276,12 +276,13 @@ export async function generaRimborso(modulo, d, ricevute = [], lib = null, firma
     const fF = await doc.embedFont(firma.font, { subset: firma.subset !== false });
     const [x1, y1, x2, y2] = c1.firma, w = x2 - x1;
     page_firma: {
-      p1.drawRectangle({ x: x1, y: y1, width: w, height: y2 - y1, color: giallo });
+      // riquadro un po' più alto del normale: le lettere della firma (G, S…) salgono e scendono di più
+      p1.drawRectangle({ x: x1, y: y1 - 3, width: w, height: y2 - y1 + 4.5, color: giallo });
       const testo = String(d.nominativo || "").trim();
       if (!testo) break page_firma;
       let size = firma.size || 18;
       while (size > 9 && fF.widthOfTextAtSize(testo, size) > w - 6) size -= 0.5;
-      p1.drawText(testo, { x: x1 + 4, y: y1 + (firma.base ?? 3), size, font: fF, color: rgb(0.08, 0.16, 0.5) });
+      p1.drawText(testo, { x: x1 + 7, y: y1 + (firma.base ?? 3), size, font: fF, color: rgb(0.08, 0.16, 0.5) });
     }
   } else scrivi(p1, c1.firma, d.nominativo);
   righeSpese(ricevute).forEach((r, i) => {

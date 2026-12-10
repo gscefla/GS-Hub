@@ -43,7 +43,7 @@ async function caricaFirma() {
   }
   const r = await fetch(URL_FONT_FIRMA);
   if (!r.ok) throw new Error("carattere della firma non trovato");
-  firma = { fontkit: window.fontkit, font: new Uint8Array(await r.arrayBuffer()), size: 14, base: 2 };
+  firma = { fontkit: window.fontkit, font: new Uint8Array(await r.arrayBuffer()), size: 13, base: 1.5 };
   return firma;
 }
 
