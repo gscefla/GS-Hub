@@ -6,6 +6,7 @@
 import { h, esc, flash, titoloPagina, icons } from "../core/ui.js";
 import { caricaCommesse } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
+import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve, lineeScontrino, testoRiepilogo } from "../core/rimborso-pdf.js";
 
 const COLL = "rimborsi";
@@ -28,34 +29,6 @@ const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice
 const fmtEuro = (n) => "€ " + (Number(n) || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const numero = (s) => { const n = Number(String(s ?? "").replace(",", ".").trim()); return Number.isFinite(n) ? n : 0; };
 
-// Firma "scritta a mano": carattere Homemade Apple (Apache 2.0) incorporato con fontkit (MIT).
-const URL_FONT_FIRMA = "assets/fonts/HomemadeApple-Regular.ttf";
-const URL_FONTKIT = "js/vendor/fontkit-1.1.1.umd.min.js";
-let firma = null;
-async function caricaFirma() {
-  if (firma) return firma;
-  if (!window.fontkit) {
-    await new Promise((ok, ko) => {
-      const sc = document.createElement("script");
-      sc.src = URL_FONTKIT; sc.onload = ok; sc.onerror = () => ko(new Error("fontkit non caricato"));
-      document.head.appendChild(sc);
-    });
-  }
-  const r = await fetch(URL_FONT_FIRMA);
-  if (!r.ok) throw new Error("carattere della firma non trovato");
-  firma = { fontkit: window.fontkit, font: new Uint8Array(await r.arrayBuffer()), size: 14, base: 1 };
-  return firma;
-}
-
-let moduloVuoto = null; // byte del PDF vuoto, scaricato una volta
-async function caricaModulo() {
-  if (!moduloVuoto) {
-    const r = await fetch(URL_MODULO);
-    if (!r.ok) throw new Error("modulo vuoto non trovato");
-    moduloVuoto = new Uint8Array(await r.arrayBuffer());
-  }
-  return moduloVuoto;
-}
 
 // Immagine qualsiasi (PNG, JPEG, HEIC su Safari…) → JPEG ridotto, così il PDF resta leggero.
 async function immagineInJpeg(file) {
@@ -288,7 +261,7 @@ export default {
       try {
         const rics = ricevute.map((r) => ({ bytes: r.bytes, tipo: r.tipo, importo: numero(r.importo), descrizione: r.descrizione.trim() || "autost." }));
         const f = await caricaFirma().catch((e) => { console.warn("Firma in stampatello:", e); return null; });
-        const bytes = await generaRimborso(await caricaModulo(), d, rics, null, f);
+        const bytes = await generaRimborso(await scaricaPdf(URL_MODULO), d, rics, null, f);
         const nome = nomeFile(profilo.cognome || d.nominativo.split(" ")[0], d.dataIncarico);
         const blob = new Blob([bytes], { type: "application/pdf" });
         aggiornaStato(); // azzera il risultato precedente

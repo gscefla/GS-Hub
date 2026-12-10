@@ -10,6 +10,7 @@ import profiloMod from "./modules/profilo.js";
 import todo from "./modules/todo.js";
 import commesse from "./modules/commesse.js";
 import rimborsi from "./modules/rimborsi.js";
+import richieste from "./modules/richieste.js";
 import { caricaProfilo, nomeCompleto } from "./core/profilo.js";
 import { VERSIONE } from "./version.js";
 
@@ -17,7 +18,7 @@ const versioneEl = document.getElementById("versione");
 versioneEl.textContent = `v${VERSIONE}`;
 versioneEl.href = "https://github.com/gscefla/GS-Hub/releases";
 
-const MODULES = [dashboard, presenze, todo, commesse, rimborsi, profiloMod];
+const MODULES = [dashboard, presenze, todo, commesse, rimborsi, richieste, profiloMod];
 
 const app = document.getElementById("app");
 const nav = document.getElementById("module-nav");
