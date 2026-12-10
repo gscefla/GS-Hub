@@ -1,0 +1,185 @@
+// Generazione del PDF del rimborso km: modulo (2 pagine) compilato + una pagina per ogni ricevuta.
+// Usa pdf-lib (MIT, js/vendor). Funziona sia nel browser sia in Node (per i test).
+//
+// Il modulo vuoto ha dei riquadri gialli (annotazioni FreeText vuote): li togliamo e
+// disegniamo al loro posto un riquadro giallo con il testo, "stampato" nella pagina.
+
+const LIB = "../vendor/pdf-lib-1.17.1.esm.min.js";
+
+// Posizioni dei campi in punti PDF [x1, y1, x2, y2], origine in basso a sinistra (A4 595x842).
+export const CAMPI = {
+  0: {
+    dataCompilazione: [324.3, 735.4, 397.9, 753.4],
+    nominativo: [282.3, 689.6, 427.9, 707.6],
+    dataIncarico: [189.9, 616.1, 292.0, 631.8],
+    ditta: [28.5, 586.8, 155.4, 602.6],
+    commessa: [109.6, 561.3, 227.5, 577.8],
+    km: [230.5, 469.0, 319.8, 484.7],
+    firma: [347.6, 85.5, 493.2, 101.3],
+    speseDescr: [[57, 302, 118, 319], [57, 283, 119, 301], [57, 264, 119, 282]],
+    speseEuro: [[387, 302, 449, 320], [388, 284, 450, 302], [388, 265, 450, 283]],
+  },
+  1: {
+    data: [68.3, 735.4, 141.9, 753.4],
+    dipendente: [283.0, 712.1, 385.9, 731.6],
+    ditta: [226.0, 582.3, 386.6, 601.8],
+    motivo: [160.7, 538.0, 564.5, 558.3],
+    dal: [178.7, 333.2, 277.8, 352.7],
+    al: [291.3, 333.2, 390.4, 352.7],
+    autoModello: [173.4, 238.6, 272.5, 258.1],
+    autoTarga: [301.8, 239.4, 400.9, 258.9],
+    prestazione: [50, 379.5, 420, 396],      // riga dell'ultima casella ("☐ ____")
+    casellaPrestazione: [28.9, 379.2, 33.9, 384.6], // la casella da barrare
+  },
+};
+
+const pad = (n) => String(n).padStart(2, "0");
+/** "2026-11-05" → "05/11/26" */
+export function dataBreve(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+  return m ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : "";
+}
+export const euro = (n) => (Number(n) || 0).toFixed(2);
+
+/** Testo dei km: totale andata e ritorno → "240 (120+120)". */
+export function testoKm(kmTotali) {
+  const k = Number(kmTotali) || 0;
+  if (!k) return "";
+  const f = (x) => (Math.round(x * 10) / 10).toString().replace(".", ",");
+  return `${f(k)} (${f(k / 2)}+${f(k / 2)})`;
+}
+
+/** Righe "altre spese" (max 3): dalla terza in poi gli importi si sommano nella terza. */
+export function righeSpese(ricevute) {
+  const conImporto = ricevute.filter((r) => Number(r.importo) > 0);
+  const righe = conImporto.slice(0, 3).map((r) => ({ descr: r.descrizione || "autost.", importo: Number(r.importo) }));
+  if (conImporto.length > 3) {
+    const resto = conImporto.slice(2).reduce((s, r) => s + Number(r.importo), 0);
+    righe[2] = { descr: `${conImporto[2].descrizione || "autost."} (${conImporto.length - 2})`, importo: resto };
+  }
+  return righe;
+}
+
+/** Nome file: COGNOME_RIMBORSO_KM_YYYYMMDD.pdf */
+export function nomeFile(cognome, dataIso) {
+  const c = String(cognome || "RIMBORSO").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").toUpperCase();
+  return `${c}_RIMBORSO_KM_${String(dataIso || "").replace(/-/g, "")}.pdf`;
+}
+
+function vuota(a, PDFName) {
+  const st = a.lookup(PDFName.of("Subtype"));
+  if (!st || st.toString() !== "/FreeText") return false;
+  const c = a.lookup(PDFName.of("Contents"));
+  const testo = c ? (c.decodeText ? c.decodeText() : c.toString()) : "";
+  return testo.replace(/[\s/]/g, "") === ""; // vuota o solo "  /  /  "
+}
+
+function togliSegnaposto(page, PDFName) {
+  const annots = page.node.Annots();
+  if (!annots) return;
+  for (let i = annots.size() - 1; i >= 0; i--) if (vuota(annots.lookup(i), PDFName)) annots.remove(i);
+}
+
+/**
+ * @param {Uint8Array|ArrayBuffer} modulo  PDF vuoto (2 pagine)
+ * @param {object} d  dati: dataCompilazione, nominativo, dataIncarico, dataFine, ditta, commessa, motivo,
+ *                    prestazione, kmTotali, autoModello, autoTarga
+ * @param {{bytes, tipo: "png"|"jpg"|"pdf", importo, descrizione}[]} ricevute
+ * @returns {Promise<Uint8Array>}
+ */
+export async function generaRimborso(modulo, d, ricevute = [], lib = null) {
+  const { PDFDocument, PDFName, StandardFonts, rgb } = lib || (await import(LIB));
+  const doc = await PDFDocument.load(modulo);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const pagine = doc.getPages();
+  const giallo = rgb(1, 0.8, 0);
+  const nero = rgb(0, 0, 0);
+
+  // Riquadro giallo + testo; se non sta in una riga va a capo (il riquadro cresce verso il basso).
+  const scrivi = (page, [x1, y1, x2, y2], testo, { multiriga = false } = {}) => {
+    testo = String(testo ?? "").trim();
+    const w = x2 - x1, hRiga = y2 - y1;
+    let size = 12, righe = [testo];
+    if (testo && font.widthOfTextAtSize(testo, size) > w - 4) {
+      if (multiriga) {
+        size = 10.5;
+        righe = aCapo(testo, w - 4, size);
+        if (righe.length > 3) { size = 9; righe = aCapo(testo, w - 4, size); }
+      } else {
+        while (size > 7 && font.widthOfTextAtSize(testo, size) > w - 4) size -= 0.5;
+      }
+    }
+    const interlinea = size * 1.15;
+    const altezza = Math.max(hRiga, righe.length * interlinea + 4);
+    const yBasso = y2 - altezza;
+    page.drawRectangle({ x: x1, y: yBasso, width: w, height: altezza, color: giallo });
+    righe.forEach((r, i) => {
+      page.drawText(r, { x: x1 + 2, y: y2 - 2 - size * 0.85 - i * interlinea, size, font, color: nero });
+    });
+  };
+  const aCapo = (testo, larg, size) => {
+    const out = []; let riga = "";
+    for (const parola of testo.split(/\s+/)) {
+      const prova = riga ? `${riga} ${parola}` : parola;
+      if (font.widthOfTextAtSize(prova, size) <= larg || !riga) riga = prova;
+      else { out.push(riga); riga = parola; }
+    }
+    if (riga) out.push(riga);
+    return out;
+  };
+
+  pagine.slice(0, 2).forEach((p) => togliSegnaposto(p, PDFName));
+
+  const [p1, p2] = pagine;
+  const c1 = CAMPI[0], c2 = CAMPI[1];
+  const dal = dataBreve(d.dataIncarico), al = dataBreve(d.dataFine || d.dataIncarico);
+  const comp = dataBreve(d.dataCompilazione);
+
+  scrivi(p1, c1.dataCompilazione, comp);
+  scrivi(p1, c1.nominativo, d.nominativo);
+  scrivi(p1, c1.dataIncarico, dal);
+  scrivi(p1, c1.ditta, d.ditta);
+  scrivi(p1, c1.commessa, d.commessa, { multiriga: true });
+  scrivi(p1, c1.km, testoKm(d.kmTotali));
+  scrivi(p1, c1.firma, d.nominativo);
+  righeSpese(ricevute).forEach((r, i) => {
+    scrivi(p1, c1.speseDescr[i], r.descr);
+    scrivi(p1, c1.speseEuro[i], euro(r.importo));
+  });
+
+  scrivi(p2, c2.data, comp);
+  scrivi(p2, c2.dipendente, d.nominativo);
+  scrivi(p2, c2.ditta, d.ditta);
+  scrivi(p2, c2.motivo, d.motivo);
+  scrivi(p2, c2.dal, dal);
+  scrivi(p2, c2.al, al);
+  scrivi(p2, c2.autoModello, d.autoModello);
+  scrivi(p2, c2.autoTarga, d.autoTarga);
+  if (d.prestazione) {
+    scrivi(p2, c2.prestazione, d.prestazione);
+    const [x1, y1, x2, y2] = c2.casellaPrestazione; // casella barrata con una X
+    p2.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: 0.9, color: nero });
+    p2.drawLine({ start: { x: x1, y: y2 }, end: { x: x2, y: y1 }, thickness: 0.9, color: nero });
+  }
+
+  // Ricevute: una pagina A4 ciascuna; l'immagine non occupa tutta la pagina (alta al massimo ~17 cm),
+  // centrata in orizzontale e in alto: si legge bene e il file resta leggero.
+  const [A4w, A4h] = [595.28, 841.89], m = 56, maxH = 480;
+  for (const r of ricevute) {
+    if (r.tipo === "pdf") {
+      const src = await PDFDocument.load(r.bytes, { ignoreEncryption: true });
+      const copiate = await doc.copyPages(src, src.getPageIndices());
+      copiate.forEach((p) => doc.addPage(p));
+      continue;
+    }
+    const img = r.tipo === "png" ? await doc.embedPng(r.bytes) : await doc.embedJpg(r.bytes);
+    const s = Math.min((A4w - 2 * m) / img.width, maxH / img.height);
+    const w = img.width * s, h = img.height * s;
+    const page = doc.addPage([A4w, A4h]);
+    page.drawImage(img, { x: (A4w - w) / 2, y: A4h - m - h, width: w, height: h });
+  }
+
+  doc.setTitle(`Rimborso km ${d.nominativo || ""} ${dal}`.trim());
+  doc.setProducer("GS Hub");
+  return doc.save();
+}

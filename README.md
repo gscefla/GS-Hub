@@ -28,6 +28,11 @@ Il mio assistente per il lavoro: web app personale pubblicata su GitHub Pages, c
 - Allegati come link oppure caricati su **Google Drive** nella cartella `GS Hub/<commessa>` (permesso `drive.file`: l'app vede solo i file che ha creato). Eliminando un allegato il file va nel cestino di Drive.
 - Rinominare una commessa aggiorna anche presenze e to-do collegate.
 
+### Rimborso km
+- Compila il modulo aziendale di rimborso km (`assets/rimborso-km-modulo.pdf`, 2 pagine) e aggiunge una pagina per ogni ricevuta Telepass (screenshot o PDF): il risultato è un unico PDF da scaricare e allegare alla mail.
+- Km andata e ritorno scritti come "240 (120+120)", commessa scelta tra quelle salvate, altre spese con un importo per ricevuta.
+- Il PDF si genera nel browser con [pdf-lib](https://pdf-lib.js.org) (MIT, in `js/vendor/`); le ricevute non vengono salvate, resta solo lo storico dei dati.
+
 ### Profilo
 - Dati personali e di lavoro, ore standard giornaliere (usate dal Timesheet).
 - Monogramma con le iniziali di nome e cognome. Il pulsante **Esci** è in fondo a questa pagina.
@@ -51,7 +56,7 @@ js/core/ui.js              helper comuni (messaggi, icone, monogramma)
 js/core/commesse.js        elenco e anagrafica commesse condivisi tra i moduli
 js/core/profilo.js         campi e lettura del profilo
 js/core/drive.js           caricamento e cestino su Google Drive
-js/modules/*.js            moduli: dashboard, presenze (Timesheet), todo, commesse, profilo
+js/modules/*.js            moduli: dashboard, presenze (Timesheet), todo, commesse, rimborsi, profilo
 database.rules.json        regole di sicurezza di Realtime Database
 firestore.rules            regole Firestore (non usate)
 ```
