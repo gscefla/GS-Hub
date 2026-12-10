@@ -69,7 +69,7 @@ export default {
         <div style="max-width:1012px;margin:0 auto">
           ${titoloPagina("Commesse", ic.briefcase, '<a class="btn btn-primary" href="#/commesse?modo=nuova">Nuova commessa</a>')}
           <div class="row" style="margin-bottom:16px">
-            <input class="form-control" id="c-cerca" placeholder="Cerca per nome, cliente o referente" style="max-width:360px">
+            <input class="form-control" id="c-cerca" placeholder="Cerca per codice, cliente o referente" style="max-width:360px">
             <span class="spacer"></span>
             <select class="form-control" id="c-stato" style="width:auto"><option value="">Tutti gli stati</option>
               ${Object.entries(STATI).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}</select>
@@ -312,7 +312,7 @@ export default {
           <div class="Subhead" style="margin-top:8px"><h2 class="Subhead-heading">${nuova ? "Nuova commessa" : "Modifica commessa"}</h2></div>
           <form id="c-form" class="profilo-form">
             <h3 class="form-section">Dati generali</h3>
-            <div class="form-group"><label for="c-nome">Nome commessa *</label><input class="form-control" id="c-nome" name="nome" value="${esc(c.nome)}" required></div>
+            <div class="form-group"><label for="c-nome">Codice commessa *</label><input class="form-control" id="c-nome" name="nome" value="${esc(c.nome)}" required></div>
             <div class="form-group"><label for="c-cliente">Cliente</label><input class="form-control" id="c-cliente" name="cliente" value="${esc(c.cliente)}"></div>
             <div class="form-group"><label for="c-stato-f">Stato</label><select class="form-control" id="c-stato-f" name="stato">
               ${Object.entries(STATI).map(([k, v]) => `<option value="${k}" ${k === (c.stato || "attiva") ? "selected" : ""}>${v.label}</option>`).join("")}</select></div>
@@ -329,7 +329,7 @@ export default {
           ${nuova ? "" : `
           <div class="Box danger-zone">
             <div class="Box-row row">
-              <div><strong>Elimina questa commessa</strong><div class="text-small text-muted">Cancella la scheda. Le ore e i to-do già registrati restano, con il nome della commessa; i file caricati su Drive restano nella cartella GS Hub.</div></div>
+              <div><strong>Elimina questa commessa</strong><div class="text-small text-muted">Cancella la scheda. Le ore e i to-do già registrati restano, con il codice della commessa; i file caricati su Drive restano nella cartella GS Hub.</div></div>
               <span class="spacer"></span>
               <button class="btn btn-danger" id="c-elimina">Elimina commessa</button>
             </div>
@@ -349,7 +349,7 @@ export default {
         e.preventDefault();
         const v = (n) => (form.elements[n]?.value || "").trim();
         const nome = v("nome");
-        if (!nome) return flash("Il nome della commessa è obbligatorio.", "error");
+        if (!nome) return flash("Il codice della commessa è obbligatorio.", "error");
         const altra = commesse.find((x) => stessa(x.nome, nome) && (!c.id || x.id !== c.id));
         if (altra) return flash(`Esiste già una commessa "${altra.nome}".`, "error");
         const contatti = [...root.querySelectorAll(".contatto-edit")].map((r) => {

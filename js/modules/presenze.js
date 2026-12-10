@@ -232,7 +232,7 @@ export default {
             </div>
             <div class="form-group">
               <label for="commessa-oggi">Commessa</label>
-              <input class="form-control" id="commessa-oggi" data-commessa="elenco-commesse" autocomplete="off" placeholder="es. Cliente Rossi" value="${esc(rOggi.commessa)}">
+              <input class="form-control" id="commessa-oggi" data-commessa="elenco-commesse" autocomplete="off" placeholder="Codice o cliente" value="${esc(rOggi.commessa)}">
             </div>
             <button class="btn btn-primary" type="submit" style="width:100%">Salva</button>
           </form>
