@@ -2,13 +2,11 @@
 // Dati: users/{uid}/presenze/{YYYY-MM-DD} = { data, ore, tipo, commessa, note, aggiornato }
 // Elenco commesse usate: users/{uid}/commesse/{chiave} = { nome, ultimoUso }
 
-import { h, esc, flash, icons, monogramma, titoloPagina, annullabile } from "../core/ui.js";
-import { nomeCompleto, oreStandard } from "../core/profilo.js";
+import { h, esc, flash, icons, titoloPagina, annullabile } from "../core/ui.js";
+import { oreStandard } from "../core/profilo.js";
+import { COLL_COMMESSE, chiaveCommessa } from "../core/commesse.js";
 
 const COLLEZIONE = "presenze";
-const COLL_COMMESSE = "commesse";
-// Chiave sicura per Realtime Database (niente . # $ [ ] /)
-const chiaveCommessa = (nome) => encodeURIComponent(nome.trim().toLowerCase()).replace(/\./g, "%2E");
 // Su schermi stretti la mappa usa sempre la vista mensile
 const TELEFONO = matchMedia("(max-width: 700px)");
 let ORE_STANDARD = 8; // ore previste per un giorno feriale (dal Profilo)

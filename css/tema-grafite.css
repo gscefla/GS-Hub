@@ -62,7 +62,7 @@
 
 body { background: var(--bg-0); font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; letter-spacing: -0.005em; }
 h1, h2, h3, .PageHead-title, .dash-title { letter-spacing: -0.02em; }
-.dash-card-val, .dash-sett-ore, .stat-value, .dash-prat-num, .Counter, td, .dash-day-val { font-variant-numeric: tabular-nums; }
+.dash-card-val, .stat-value, .dash-prat-num, .Counter, td, .dash-day-val { font-variant-numeric: tabular-nums; }
 
 /* ---- Card: rilievo con la luminosità, bordi quasi invisibili ---- */
 .Box { background: var(--bg-1); border: 1px solid var(--border-muted); border-radius: 12px; }
@@ -252,7 +252,7 @@ h1, h2, h3, .PageHead-title, .dash-title { letter-spacing: -0.02em; }
 }
 
 /* =====================================================================
-   Indicatore di sincronizzazione (ANTEPRIMA, js/core/stato-sync.js)
+   Indicatore di sincronizzazione (dal 1.19.0, js/core/stato-sync.js)
    Sincronizzato = verde discreto, Sincronizzazione = accento che gira, Offline = ambra.
    Su computer: due righe accanto al monogramma in fondo al menu; sotto i 1000px: pillola in alto.
    ===================================================================== */

@@ -1,83 +1,6 @@
-/* Stile ispirato a GitHub (Primer). Colori presi dai token Primer light/dark. */
-:root {
-  --fg-default: #1f2328;
-  --fg-muted: #59636e;
-  --fg-onEmphasis: #ffffff;
-  --canvas-default: #ffffff;
-  --canvas-subtle: #f6f8fa;
-  --canvas-inset: #f6f8fa;
-  --border-default: #d1d9e0;
-  --border-muted: #d1d9e0b3;
-  --accent-fg: #0969da;
-  --accent-emphasis: #0969da;
-  --accent-subtle: #ddf4ff;
-  --success-fg: #1a7f37;
-  --success-emphasis: #1f883d;
-  --success-hover: #1c8139;
-  --success-subtle: #dafbe1;
-  --danger-fg: #d1242f;
-  --danger-subtle: #ffebe9;
-  --attention-fg: #9a6700;
-  --attention-subtle: #fff8c5;
-  --done-fg: #8250df;
-  --done-subtle: #fbefff;
-  --header-bg: #f6f8fa;
-  --btn-bg: #f6f8fa;
-  --btn-hover: #eff2f5;
-  --btn-border: #d1d9e0;
-  --row-hover: #f6f8fa;
-  --heat-0: #eff2f5;
-  --heat-1: #aceebb;
-  --heat-2: #4ac26b;
-  --heat-3: #2da44e;
-  --heat-4: #116329;
-  --mono-1: #218bff;
-  --mono-2: #0550ae;
-  --shadow: 0 1px 0 rgba(31,35,40,.04);
-  --shadow-lg: 0 8px 24px rgba(66,74,83,.12);
-  --radius: 6px;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fg-default: #f0f6fc;
-    --fg-muted: #9198a1;
-    --canvas-default: #0d1117;
-    --canvas-subtle: #151b23;
-    --canvas-inset: #010409;
-    --border-default: #3d444d;
-    --border-muted: #3d444db3;
-    --accent-fg: #4493f8;
-    --accent-emphasis: #1f6feb;
-    --accent-subtle: #388bfd1a;
-    --success-fg: #3fb950;
-    --success-emphasis: #238636;
-    --success-hover: #29903b;
-    --success-subtle: #2ea04326;
-    --danger-fg: #f85149;
-    --danger-subtle: #f851491a;
-    --attention-fg: #d29922;
-    --attention-subtle: #bb800926;
-    --done-fg: #ab7df8;
-    --done-subtle: #ab7df826;
-    --header-bg: #010409;
-    --btn-bg: #212830;
-    --btn-hover: #262c36;
-    --btn-border: #3d444d;
-    --row-hover: #151b23;
-    --heat-0: #151b23;
-    --heat-1: #033a16;
-    --heat-2: #196c2e;
-    --heat-3: #2ea043;
-    --heat-4: #56d364;
-    --mono-1: #4493f8;
-    --mono-2: #1f6feb;
-    --shadow: none;
-    --shadow-lg: 0 8px 24px #010409;
-  }
-}
+/* Struttura e componenti di GS Hub (nati in stile GitHub/Primer).
+   Colori, font e impaginazione del tema Grafite: css/tema-grafite.css, caricato dopo questo file. */
+/* Le variabili di colore, font e raggio sono definite in css/tema-grafite.css (Dark e Light). */
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -96,8 +19,6 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .color-fg-success { color: var(--success-fg); }
 .rq-timesheet { display: flex; align-items: center; gap: 4px; }
 .rq-timesheet svg { width: 12px; height: 12px; fill: currentColor; }
-.text-mono { font-family: var(--font-mono); }
-.text-right { text-align: right; }
 .text-small { font-size: 12px; }
 .hidden { display: none !important; }
 
@@ -108,8 +29,6 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 }
 .AppHeader-left, .AppHeader-right { display: flex; align-items: center; gap: 12px; }
 .AppHeader-logo { display: inline-flex; }
-.logo .logo-bg { fill: #1f2328; } .logo .logo-tile { fill: #d1d9e0; } .logo .logo-acc { fill: #2da44e; }
-@media (prefers-color-scheme: dark) { .logo .logo-bg { fill: #21262d; } .logo .logo-tile { fill: #8b949e; } .logo .logo-acc { fill: #3fb950; } }
 .AppHeader-context { font-size: 14px; }
 .avatar { display: inline-flex; }
 .monogramma { display: block; filter: drop-shadow(0 1px 1px rgba(31,35,40,.15)); }
@@ -405,13 +324,12 @@ a.avatar:hover .monogramma, a.avatar-lg:hover .monogramma { filter: brightness(1
 .btn-danger-confirm { color: #fff; background: #cf222e; border-color: #cf222e; }
 
 /* ===== Smartphone ===== */
-.AppHeader-menu, .solo-mobile { display: none; }
+.solo-mobile { display: none; }
 @media (max-width: 700px) {
   .container { padding: 16px 12px; }
   .AppHeader { padding: 8px 12px; align-items: center; }
   .AppHeader-left, .AppHeader-right { gap: 8px; }
-  .AppHeader-menu { display: inline-flex; }
-  .AppHeader-sub, .hide-sm { display: none; }
+  .AppHeader-sub { display: none; }
   .AppHeader-right .Label { display: none; }
   .AppHeader-right .btn-sm { padding: 3px 8px; }
 
@@ -428,7 +346,6 @@ a.avatar:hover .monogramma, a.avatar-lg:hover .monogramma { filter: brightness(1
   /* Presenze: Oggi → calendario → giorni del mese → riepilogo */
   .presenze-layout { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
   .presenze-layout > aside, .presenze-layout > section { display: contents; }
-  .p-profilo { display: none; }
   .p-oggi { order: 1; }
   .p-mappa { order: 2; }
   .p-mese { order: 3; }
@@ -469,7 +386,7 @@ a.avatar:hover .monogramma, a.avatar-lg:hover .monogramma { filter: brightness(1
   /* To-do */
   .todo-new-row { grid-template-columns: 1fr 1fr; padding: 10px; }
   .todo-new-row button { grid-column: 1 / -1; }
-  .todo-toolbar, .todo-new + .row { flex-direction: column; align-items: stretch; }
+  .todo-new + .row { flex-direction: column; align-items: stretch; }
   .todo-new + .row .spacer { display: none; }
   #todo-cerca { max-width: none !important; width: 100%; font-size: 16px; }
   .todo-row { padding: 10px 12px; gap: 6px; }
@@ -540,8 +457,6 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .dash-day-lbl strong { color: var(--fg-default); }
 .dash-day.is-off .dash-day-col { opacity: .5; }
 .dash-day.is-today .dash-day-lbl strong { color: #fff; background: var(--accent-emphasis); border-radius: 10px; padding: 0 6px; }
-.dash-mancanti { display: flex; gap: 10px; align-items: flex-start; margin: 0; }
-.dash-mancanti svg { fill: var(--attention-fg); flex: none; margin-top: 2px; }
 .dash-comm { display: block; padding: 10px 16px; border-top: 1px solid var(--border-muted); color: inherit; }
 .dash-comm:hover { background: var(--row-hover); text-decoration: none; }
 .dash-comm-top { display: flex; align-items: center; gap: 8px; }
@@ -597,8 +512,6 @@ html { scroll-padding-top: 120px; } /* i campi messi a fuoco non finiscono sotto
 }
 /* Smartphone: menu più facile da toccare */
 @media (max-width: 700px) {
-  .AppHeader-menu { width: 44px; height: 44px; padding: 0; justify-content: center; align-items: center; }
-  .AppHeader-menu svg { width: 22px; height: 22px; }
   .AppHeader-logo svg.logo { width: 44px; height: 44px; }
   .AppHeader-context { font-size: 20px; }
   .AppHeader-right .monogramma { width: 40px; height: 40px; }
@@ -606,9 +519,8 @@ html { scroll-padding-top: 120px; } /* i campi messi a fuoco non finiscono sotto
   .UnderlineNav-item { height: 52px; font-size: 17px; gap: 12px; padding: 0 14px; }
   .UnderlineNav-item svg { width: 20px; height: 20px; }
 }
-/* Smartphone: niente pulsante ☰, il menu si apre dal logo */
+/* Smartphone: il menu si apre dal logo */
 @media (max-width: 700px) {
-  .AppHeader-menu { display: none !important; }
   .AppHeader-logo { border-radius: 10px; -webkit-tap-highlight-color: transparent; }
   .AppHeader-logo[aria-expanded="true"] svg.logo { outline: 2px solid var(--accent-fg); outline-offset: 2px; border-radius: 9px; }
 }
@@ -646,14 +558,12 @@ html { scroll-padding-top: 120px; } /* i campi messi a fuoco non finiscono sotto
 .rk-pronto { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
 .rk-pronto-file { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .rk-pronto-file svg { fill: var(--danger-fg); flex: none; width: 20px; height: 20px; }
-.rk-modulo-ok { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .rk-storico-voce { display: flex; align-items: center; gap: 4px; padding-right: 8px; }
 .rk-storico-voce:hover { background: var(--canvas-subtle); }
 .rk-storico-link { flex: 1; min-width: 0; color: inherit; }
 .rk-storico-link:hover { text-decoration: none; }
 .rk-storico-link .row { flex-wrap: nowrap; }
 .rk-elimina { flex: none; }
-.rk-elimina.is-conferma { color: #fff; background: #cf222e; border-color: #cf222e; }
 .rk-descr { width: 110px; }
 @media (max-width: 700px) {
   .rk-griglia { grid-template-columns: 1fr 1fr; column-gap: 10px; }
@@ -669,20 +579,10 @@ html { scroll-padding-top: 120px; } /* i campi messi a fuoco non finiscono sotto
 .rk-ric-campi .row { flex-wrap: nowrap; }
 @media (max-width: 700px) { .rk-num { display: none; } .rk-ricevuta { gap: 10px; } }
 .rk-sintesi { border-top: 0; }
-.rk-sintesi pre.rk-scontrino { margin: 10px auto 0; width: max-content; max-width: 100%; box-sizing: border-box; padding: 16px 18px; overflow-x: auto;
-  font: 12.5px/1.45 "Courier New", Courier, ui-monospace, monospace; white-space: pre; color: #1a1a1a; background: #fff;
-  border: 1px solid #c8c8c8; box-shadow: 2px 2px 0 rgba(0,0,0,.08); }
-.rk-scontrino .b { font-weight: 700; }
-.rk-scontrino .g { color: #737373; }
-.rk-scontrino .t { font-weight: 700; font-size: 17px; display: inline-block; width: 100%; text-align: center; }
-@media (max-width: 700px) { .rk-sintesi pre.rk-scontrino { font-size: 11px; padding: 12px; } .rk-scontrino .t { font-size: 15px; } }
 .rk-genera-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rk-matrice { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .rk-matrice svg { width: 12px; height: 12px; fill: currentColor; }
 .rk-matrice strong { color: var(--fg-default); font-weight: 600; word-break: break-all; }
-@font-face { font-family: "GS Firma"; src: url("../assets/fonts/HomemadeApple-Regular.ttf") format("truetype"); font-display: swap; }
-.rk-scontrino .f { display: inline-block; width: 100%; text-align: center; font-family: "GS Firma", cursive; font-size: 20px; line-height: 2.2; color: #142980; }
-@media (max-width: 700px) { .rk-scontrino .f { font-size: 17px; } }
 
 /* Richieste */
 .rq-tipo .btn { gap: 6px; }

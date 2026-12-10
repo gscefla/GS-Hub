@@ -11,9 +11,9 @@ const CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
 
 export async function createStore() {
   if (!firebaseConfig) return createLocalStore();
-  // Se la config ha databaseURL usa Realtime Database, altrimenti Firestore.
+  if (!firebaseConfig.databaseURL) throw new Error("manca databaseURL (Realtime Database) nella configurazione");
   // Realtime Database con copia locale e coda delle modifiche per l'uso senza rete (core/offline.js)
-  return firebaseConfig.databaseURL ? conOffline(await createRtdbStore(firebaseConfig)) : createFirebaseStore(firebaseConfig);
+  return conOffline(await createRtdbStore(firebaseConfig));
 }
 
 /* ---------- Auth comune ---------- */
@@ -102,63 +102,6 @@ async function createRtdbStore(config) {
     /** Stato della connessione al database (true/false), da .info/connected. */
     onConnessione(cb) {
       return rt.onValue(rt.ref(db, ".info/connected"), (snap) => cb(snap.val() === true));
-    },
-  };
-}
-
-/* ---------- Firebase ---------- */
-async function createFirebaseStore(config) {
-  const [{ initializeApp }, authMod, fs] = await Promise.all([
-    import(`${CDN}/firebase-app.js`),
-    import(`${CDN}/firebase-auth.js`),
-    import(`${CDN}/firebase-firestore.js`),
-  ]);
-  const app = initializeApp(config);
-  const auth = authMod.getAuth(app);
-  const db = fs.initializeFirestore(app, {
-    localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }),
-  });
-  let user = null;
-
-  const col = (name) => fs.collection(db, "users", user.uid, name);
-
-  return {
-    mode: "firebase",
-    get user() { return user; },
-    onAuth(cb) {
-      return authMod.onAuthStateChanged(auth, (u) => {
-        user = u ? { uid: u.uid, name: u.displayName, email: u.email, photo: u.photoURL } : null;
-        cb(user);
-      });
-    },
-    async signIn() {
-      const provider = new authMod.GoogleAuthProvider();
-      await authMod.signInWithPopup(auth, provider);
-    },
-    signOut: () => authMod.signOut(auth),
-
-    /** Documenti con campo `field` tra from e to (inclusi). */
-    async listRange(name, field, from, to) {
-      const q = fs.query(col(name), fs.where(field, ">=", from), fs.where(field, "<=", to));
-      const snap = await fs.getDocs(q);
-      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    },
-    async list(name) {
-      const snap = await fs.getDocs(col(name));
-      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    },
-    async set(name, id, data) {
-      await fs.setDoc(fs.doc(col(name), id), { ...data, aggiornato: fs.serverTimestamp() });
-    },
-    async update(name, id, data) {
-      await fs.setDoc(fs.doc(col(name), id), { ...data, aggiornato: fs.serverTimestamp() }, { merge: true });
-    },
-    async get(name, id) {
-      const d = await fs.getDoc(fs.doc(col(name), id));
-      return d.exists() ? { id, ...d.data() } : null;
-    },
-    async remove(name, id) {
-      await fs.deleteDoc(fs.doc(col(name), id));
     },
   };
 }

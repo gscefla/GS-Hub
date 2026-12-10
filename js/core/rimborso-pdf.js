@@ -33,7 +33,6 @@ export const CAMPI = {
   },
 };
 
-const pad = (n) => String(n).padStart(2, "0");
 /** "2026-11-05" → "05/11/26" */
 export function dataBreve(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
@@ -164,12 +163,11 @@ export function lineeScontrino(d, ricevute = []) {
 /** Stesso riepilogo in testo semplice "Voce: valore", da incollare in una mail. */
 export function testoRiepilogo(d, ricevute = []) {
   const out = [];
-  let sezione = "";
   for (const x of vociRiepilogo(d, ricevute)) {
     if (x.t === "firma") continue;
     if (x.t === "titolo" || x.t === "centro") out.push(x.s);
     else if (x.t === "sep") { if (out[out.length - 1] !== "") out.push(""); }
-    else if (x.t === "testo") { sezione = x.s.trim(); out.push(x.s.trim() === "nessuna" ? "  nessuna" : `${x.s.trim()}:`); }
+    else if (x.t === "testo") { out.push(x.s.trim() === "nessuna" ? "  nessuna" : `${x.s.trim()}:`); }
     else if (x.t === "kv" || x.t === "blocco") out.push(`${x.k.startsWith("  ") ? "  " : ""}${x.k.trim()}: ${x.v}`);
   }
   while (out[out.length - 1] === "") out.pop();

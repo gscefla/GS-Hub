@@ -19,7 +19,6 @@ import { attivaSuggerimentiCommesse } from "./core/suggerimenti-commesse.js";
 
 const versioneEl = document.getElementById("versione");
 versioneEl.textContent = `v${VERSIONE}`;
-versioneEl.href = "https://github.com/gscefla/GS-Hub/releases";
 
 const MODULES = [dashboard, presenze, todo, commesse, rimborsi, richieste, profiloMod];
 
@@ -94,7 +93,6 @@ async function route() {
   }
 }
 
-// Menu a scomparsa su smartphone (pulsante ☰)
 // Menu su smartphone: si apre toccando il logo (su desktop il logo porta alla Dashboard)
 const logo = document.querySelector(".AppHeader-logo");
 const TELEFONO = matchMedia("(max-width: 700px)");

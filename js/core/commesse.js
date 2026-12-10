@@ -1,5 +1,8 @@
 // Elenco commesse condiviso tra i moduli: users/{uid}/commesse/{chiave} = { nome }
+import { esc } from "./ui.js";
+
 export const COLL_COMMESSE = "commesse";
+// Chiave sicura per Realtime Database (niente . # $ [ ] /)
 export const chiaveCommessa = (nome) => encodeURIComponent(nome.trim().toLowerCase()).replace(/\./g, "%2E");
 
 export async function caricaCommesse(store) {
@@ -60,8 +63,7 @@ export const clienteDi = (clienti, codice) => clienti?.get((codice || "").trim()
 /** HTML: codice + cliente in grigio (testo già sicuro). */
 export function htmlCommessa(codice, clienti) {
   const cl = clienteDi(clienti, codice);
-  const e = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  return `${e(codice)}${cl ? ` <span class="cm-cliente">${e(cl)}</span>` : ""}`;
+  return `${esc(codice)}${cl ? ` <span class="cm-cliente">${esc(cl)}</span>` : ""}`;
 }
 /** Testo semplice: "codice · cliente". */
 export const testoCommessa = (codice, clienti) => { const cl = clienteDi(clienti, codice); return cl ? `${codice} · ${cl}` : codice; };

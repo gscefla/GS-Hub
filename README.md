@@ -59,19 +59,30 @@ Il mio assistente per il lavoro: web app personale pubblicata su GitHub Pages, c
 ```
 index.html                 pagina unica (intestazione, menu, contenuto, footer con versione)
 manifest.webmanifest       dati per l'installazione come app
+sw.js                      service worker: l'app si apre anche senza rete (elenco file da tools/versione.py)
 icons/                     icone per la schermata Home
-css/app.css                stile ispirato a GitHub (Primer), chiaro e scuro automatici
+assets/                    PDF modello (rimborso km, ferie) e caratteri (Inter, firma)
+css/app.css                struttura e componenti (nati in stile GitHub/Primer)
+css/tema-grafite.css       tema Grafite: colori, font, impaginazione; Dark predefinito, Light da Profilo → Aspetto
 js/version.js              numero di versione mostrato in fondo alla pagina
 js/firebase-config.js      configurazione web Firebase (pubblica)
 js/app.js                  avvio, login, menu e routing (#/modulo)
-js/core/store.js           accesso ai dati: Realtime Database, Firestore o localStorage
-js/core/ui.js              helper comuni (messaggi, icone, monogramma)
+js/core/store.js           accesso ai dati: Realtime Database oppure localStorage (modalità locale)
+js/core/offline.js         copia locale in IndexedDB e coda delle modifiche fatte senza rete
+js/core/stato-sync.js      indicatore Sincronizzato / Sincronizzazione / Offline
+js/core/ui.js              helper comuni (messaggi, tasto Annulla, icone, monogramma)
 js/core/commesse.js        elenco e anagrafica commesse condivisi tra i moduli
-js/core/profilo.js         campi e lettura del profilo
+js/core/suggerimenti-commesse.js  suggerimenti nei campi commessa (codice e cliente)
+js/core/profilo.js         campi e lettura del profilo, colori del monogramma
+js/core/promemoria.js      scadenze delle to-do (Dashboard e numero nel menu)
+js/core/pratiche.js        stato di rimborsi e richieste (da inviare → inviata → …)
+js/core/ferie-timesheet.js ferie approvate segnate nel Timesheet
+js/core/rimborso-pdf.js, richiesta-pdf.js, firma.js   generazione dei PDF
 js/core/drive.js           caricamento e cestino su Google Drive
 js/modules/*.js            moduli: dashboard, presenze (Timesheet), todo, commesse, rimborsi, richieste, profilo
+js/vendor/                 pdf-lib e fontkit (librerie esterne)
 database.rules.json        regole di sicurezza di Realtime Database
-firestore.rules            regole Firestore (non usate)
+tools/versione.py          cambia versione, cache-busting e elenco file del service worker
 ```
 
 Niente build, niente npm: HTML + JavaScript moderno, Firebase 13 caricato dal CDN ufficiale.
@@ -96,8 +107,8 @@ Poi apri http://localhost:8000. Se `firebaseConfig` è `null` l'app usa la **mod
 3. ⚙ Impostazioni progetto → App web → copia `firebaseConfig` (compreso `databaseURL`) in `js/firebase-config.js`. Non sono dati segreti.
 4. Per gli allegati: in Google Cloud Console, progetto `gs-hub-2`, abilita **Google Drive API**.
 
-Se `firebaseConfig` non ha `databaseURL` l'app usa Firestore. Nel dicembre 2026 la pubblicazione delle regole Firestore
-falliva con "Request contains an invalid argument", per questo si usa Realtime Database.
+Si usa Realtime Database perché nel dicembre 2026 la pubblicazione delle regole Firestore falliva
+con "Request contains an invalid argument"; il codice Firestore è stato tolto nella 1.19.1.
 Firebase Storage non è usato perché richiede il piano a pagamento: i file vanno su Google Drive.
 
 ## Pubblicazione

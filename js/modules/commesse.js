@@ -2,7 +2,7 @@
 // Dati: users/{uid}/commesse/{chiave} = { nome, cliente, stato, referente, contatti, note, allegati }
 //       users/{uid}/allegati/{id}     = { nome, tipo, dimensione, dati (base64) }  ← solo file caricati
 
-import { h, esc, flash, titoloPagina, annullabile } from "../core/ui.js";
+import { h, esc, flash, titoloPagina, annullabile, nuovoId } from "../core/ui.js";
 import { caricaFile, cartellaCommessa, cestinaFile, DriveScaduto } from "../core/drive.js";
 import { COLL_COMMESSE, STATI, chiaveCommessa, caricaCommesseComplete, rinominaCommessa } from "../core/commesse.js";
 
@@ -24,7 +24,6 @@ const ic = {
   back: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M7.78 12.53a.75.75 0 0 1-1.06 0L2.47 8.28a.75.75 0 0 1 0-1.06l4.25-4.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L4.81 7h7.44a.75.75 0 0 1 0 1.5H4.81l2.97 2.97a.75.75 0 0 1 0 1.06Z"/></svg>',
 };
 
-const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const fmtKB = (b) => (b >= 1024 * 1024 ? (b / 1024 / 1024).toLocaleString("it-IT", { maximumFractionDigits: 1 }) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB");
 const fmtOre = (n) => Number(n || 0).toLocaleString("it-IT", { maximumFractionDigits: 2 });
 const stessa = (a, b) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();

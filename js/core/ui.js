@@ -11,6 +11,9 @@ export function titoloPagina(titolo, icona = "", azioni = "") {
   return `<div class="PageHead">${icona ? `<span class="PageHead-icon" aria-hidden="true">${icona}</span>` : ""}<h1 class="PageHead-title">${esc(titolo)}</h1><span class="spacer"></span>${azioni}</div>`;
 }
 
+/** Id nuovo per un documento: tempo + caso (es. "mj0k2x1a9f3"). */
+export const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
 export function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }

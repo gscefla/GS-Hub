@@ -35,9 +35,10 @@ html = re.sub(r'href="css/tema-grafite\.css[^"]*"', f'href="css/tema-grafite.css
 # Service worker (modalità offline): versione della cache ed elenco dei file da salvare sul dispositivo
 statici = ["./", f"css/app.css?v={v}", f"css/tema-grafite.css?v={v}", f"js/app.js?v={v}", "manifest.webmanifest"]
 statici += [f"{f}?v={v}" for f in files]
-for cartella in ("js/vendor", "assets", "icons"):
+# librerie, PDF modello e caratteri (niente licenze); le icone solo con ?v=3, come le chiedono pagina e manifest
+for cartella in ("js/vendor", "assets"):
     statici += sorted(p.relative_to(root).as_posix() for p in (root / cartella).rglob("*")
-                      if p.is_file() and p.suffix not in (".md",))
+                      if p.is_file() and p.suffix not in (".md", ".txt"))
 statici += ["icons/apple-touch-icon.png?v=3", "icons/icon-192.png?v=3", "icons/icon-512.png?v=3"]
 sw = root / "sw.js"
 testo = sw.read_text()

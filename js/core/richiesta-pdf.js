@@ -4,7 +4,6 @@
 
 const LIB = "../vendor/pdf-lib-1.17.1.esm.min.js";
 
-const pad = (n) => String(n).padStart(2, "0");
 /** "2026-12-10" → "10/12/2026" */
 export function dataLunga(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");

@@ -1,7 +1,7 @@
 // Configurazione Firebase (web app) del progetto gs-hub-2.
 // Questi valori NON sono segreti: sono pensati per stare nel codice del browser.
 // La protezione dei dati la fanno le regole del database (vedi database.rules.json).
-// Con `databaseURL` l'app usa Realtime Database; senza, Firestore.
+// L'app usa Realtime Database (serve `databaseURL`).
 // Se imposti `firebaseConfig = null` l'app gira in "modalità locale" (dati solo nel browser).
 
 export const firebaseConfig = {

@@ -1,7 +1,7 @@
 // Modulo To-do: attività organizzate per commessa.
 // Dati: users/{uid}/todo/{id} = { titolo, commessa, scadenza, fatto, creato, completato }
 
-import { h, esc, flash, titoloPagina, icons, annullabile } from "../core/ui.js";
+import { h, esc, flash, titoloPagina, icons, annullabile, nuovoId } from "../core/ui.js";
 import { aggiornaBadgeTodo } from "../core/promemoria.js";
 import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa, testoCommessa } from "../core/commesse.js";
 
@@ -19,7 +19,6 @@ const ic = {
 
 const oggiIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const fmtData = (iso) => new Date(iso + "T00:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "short" });
-const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 export default {
   id: "todo",

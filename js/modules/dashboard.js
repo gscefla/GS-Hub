@@ -1,11 +1,11 @@
 // Dashboard: riepilogo di presenze, to-do e commesse, con azioni veloci.
 import { inSospeso, stato } from "../core/pratiche.js";
 import { bell, scadenzeVicine, aggiornaBadgeTodo, riassunto, nascostoOggi, nascondiOggi, htmlVoce, chiudi } from "../core/promemoria.js";
-import { h, esc, flash, icons, monogramma, annullabile } from "../core/ui.js";
+import { h, esc, flash, icons, monogramma, annullabile, nuovoId } from "../core/ui.js";
 import { nomeCompleto, oreStandard } from "../core/profilo.js";
-import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa } from "../core/commesse.js";
+import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa, chiaveCommessa } from "../core/commesse.js";
 import {
-  TIPI, TIPI_LAVORATIVI, TIPI_ASSENZA, iso, oggiIso, festivita, settimanaIso, isWeekend,
+  TIPI, TIPI_ASSENZA, iso, oggiIso, festivita, settimanaIso, isWeekend,
   parseOre, fmtOre, fmtSaldo, recordVuoto,
 } from "./presenze.js";
 
@@ -20,7 +20,6 @@ const ic = {
 
 const GIORNI = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
 const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
-const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const fmtData = (k) => new Date(k + "T00:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "short" });
 
 function saluto(d = new Date()) {
@@ -42,7 +41,6 @@ export default {
 
     // Lunedì della settimana corrente
     const lun = new Date(now); lun.setHours(0, 0, 0, 0); lun.setDate(lun.getDate() - ((lun.getDay() + 6) % 7));
-    const da = iso(new Date(Math.min(lun, new Date(anno, mese, 1))));
 
     let records = {}, todo = [], commesse = [], rimborsi = [], richieste = [], clienti = new Map();
     try {
@@ -330,7 +328,7 @@ export default {
       $("#dash-commesse").innerHTML = `
         <div class="Box-header"><span class="Box-title">${ic.briefcase} Ore per commessa · ${MESI[mese]}</span><span class="spacer"></span><a class="text-small" href="#/commesse">Commesse</a></div>
         ${righe.length ? righe.slice(0, 6).map(([c, o]) => `
-          <a class="dash-comm" href="#/commesse?c=${encodeURIComponent(encodeURIComponent(c.trim().toLowerCase()).replace(/\./g, "%2E"))}">
+          <a class="dash-comm" href="#/commesse?c=${encodeURIComponent(chiaveCommessa(c))}">
             <div class="dash-comm-top"><span class="dash-comm-nome">${htmlCommessa(c, clienti)}</span>
               ${aperte(c) ? `<span class="Counter" title="Attività aperte">${aperte(c)}</span>` : ""}
               <span class="spacer"></span><strong>${fmtOre(o)}h</strong></div>
