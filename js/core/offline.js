@@ -6,10 +6,15 @@
 // Lo stato (sincronizzato / sincronizzazione / offline + numero di modifiche in attesa) lo mostra core/stato-sync.js.
 //
 // La copia locale = dati del server + modifiche in coda applicate sopra.
+// Dal 1.21.0: se la copia ha già i dati chiesti, il server ha 1,5 s per rispondere, poi si mostra la copia
+// e la lettura finisce in background; una scrittura lenta non viene più inviata due volte;
+// all'uscita dall'account copia e coda si tolgono dal dispositivo.
 
 const DB_NOME = "gshub-offline";
 const ATTESA_LETTURA = 7000;   // ms: oltre, si usa la copia locale
 const ATTESA_SCRITTURA = 9000; // ms: oltre, la modifica va in coda
+const ATTESA_CON_COPIA = 1500; // ms: se la copia locale ha già i dati, oltre si mostra quella e il server aggiorna dopo
+const ATTESA_RETE_LENTA = 300; // ms: lo stesso, quando l'ultima lettura è già arrivata in ritardo
 // Collezioni senza copia locale: gli allegati sono file interi (base64), pesanti da tenere sul dispositivo
 // e da riscrivere a ogni modifica; si leggono solo con la rete (le modifiche senza rete vanno comunque in coda).
 const SENZA_COPIA = new Set(["allegati"]);
@@ -32,6 +37,11 @@ async function idbGet(k) {
 async function idbDel(k) {
   const db = await apriDb();
   return new Promise((ok, ko) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").delete(k); t.oncomplete = () => ok(); t.onerror = () => ko(t.error); });
+}
+async function idbSvuota(prefisso) {
+  const db = await apriDb();
+  const chiavi = await new Promise((ok, ko) => { const r = db.transaction("kv").objectStore("kv").getAllKeys(); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  await Promise.all(chiavi.filter((k) => String(k).startsWith(prefisso)).map((k) => idbDel(k)));
 }
 async function idbSet(k, v) {
   const db = await apriDb();
@@ -97,13 +107,69 @@ export function conOffline(remoto) {
   const avvisa = () => bus.dispatchEvent(new CustomEvent("stato", { detail: stato() }));
 
   /* --- copia locale --- */
+  // Ogni collezione è una sola voce in IndexedDB: le modifiche alla stessa collezione passano una alla volta,
+  // così due scritture vicine non si sovrascrivono a vicenda nella copia.
+  const code = new Map();
+  const inSerie = (name, fn) => {
+    const p = (code.get(name) || Promise.resolve()).then(fn, fn);
+    code.set(name, p.catch(() => {}));
+    return p;
+  };
+  const scritture = new Map();   // collezione → numero di scritture fatte (per non salvare letture superate)
+  const nScritture = (name) => scritture.get(name) || 0;
   const leggiColl = async (name) => (await idbGet(chiave("coll", name))) || {};
   const scriviColl = (name, mappa) => idbSet(chiave("coll", name), mappa);
   const salvaCoda = () => idbSet(chiave("coda"), coda);
   const conCoda = (name, mappa) => { coda.filter((o) => o.name === name).forEach((o) => applica(mappa, o)); return mappa; };
   const lista = (mappa) => Object.entries(mappa).map(([id, v]) => ({ id, ...clona(v) }));
 
-  /* --- invio della coda --- */
+  // Cosa c'è già nella copia di una collezione: tutta (list) o solo alcuni intervalli (listRange)
+  const leggiCaricato = async (name) => (await idbGet(chiave("caricato", name))) || { tutto: false, intervalli: [] };
+  async function copiaCopre(name, field, from, to) {
+    const c = await leggiCaricato(name);
+    return c.tutto || (field != null && c.intervalli.some(([f, a, b]) => f === field && a <= from && b >= to));
+  }
+  async function segnaCaricato(name, intervallo) {
+    const c = await leggiCaricato(name);
+    if (!intervallo) c.tutto = true;
+    else if (!c.intervalli.some((x) => x.join() === intervallo.join())) c.intervalli = [...c.intervalli, intervallo].slice(-20);
+    await idbSet(chiave("caricato", name), c);
+  }
+
+  // Dati arrivati dal server → copia locale (a meno che nel frattempo ci sia stata una scrittura:
+  // in quel caso la copia, che ha già la modifica, è più nuova di quello che è arrivato)
+  function salvaLettura(name, prima, aggiorna) {
+    return inSerie(name, async () => {
+      const mappa = await leggiColl(name);
+      if (nScritture(name) !== prima) return mappa;
+      aggiorna(mappa);
+      await scriviColl(name, mappa);
+      return mappa;
+    });
+  }
+  const salvaLista = (name, prima, dati) => salvaLettura(name, prima, (m) => {
+    for (const k of Object.keys(m)) delete m[k];
+    dati.forEach(({ id, ...v }) => { m[id] = v; });
+  }).then(async (m) => { await segnaCaricato(name); return m; });
+  const salvaRange = (name, prima, dati, field, from, to) => salvaLettura(name, prima, (m) => {
+    // sostituisce nella copia locale solo i documenti di quell'intervallo
+    for (const [id, v] of Object.entries(m)) if (v[field] >= from && v[field] <= to) delete m[id];
+    dati.forEach(({ id, ...v }) => { m[id] = v; });
+  }).then(async (m) => { await segnaCaricato(name, [field, from, to]); return m; });
+  const salvaDoc = (name, prima, id, dati) => salvaLettura(name, prima, (m) => {
+    if (dati) { const { id: _, ...v } = dati; m[id] = v; } else delete m[id];
+  });
+
+  // Una lettura arrivata tardi ha aggiornato la copia: chi tiene i dati in memoria (core/memoria.js) li rilegga
+  const avvisaAggiornato = (name) => bus.dispatchEvent(new CustomEvent("aggiornato", { detail: name }));
+
+  /* --- invio --- */
+  // Scritture partite direttamente ma lente (oltre ATTESA_SCRITTURA): Realtime Database le tiene comunque
+  // in sospeso e le completa da solo quando può. Restano in coda (per non perderle se l'app si chiude),
+  // ma al momento dell'invio si aspetta quella già partita invece di mandarla una seconda volta.
+  const pendenti = new Map();   // op.n → promessa della scrittura già partita
+  const chiamaRemoto = (op) => (op.tipo === "remove" ? remoto.remove(op.name, op.id) : remoto[op.tipo](op.name, op.id, op.dati));
+
   async function invia() {
     if (inInvio || !coda.length || !online()) { avvisa(); return; }
     inInvio = true; errore = null; avvisa();
@@ -111,10 +177,10 @@ export function conOffline(remoto) {
       while (coda.length && online()) {
         const op = coda[0];
         try {
-          if (op.tipo === "remove") await conTimeout(remoto.remove(op.name, op.id), ATTESA_SCRITTURA);
-          else await conTimeout(remoto[op.tipo](op.name, op.id, op.dati), ATTESA_SCRITTURA);
+          await conTimeout(pendenti.get(op.n) || chiamaRemoto(op), ATTESA_SCRITTURA);
         } catch (e) {
           if (!definitivo(e)) {
+            if (pendenti.get(op.n)) pendenti.get(op.n).catch(() => pendenti.delete(op.n));   // se fallisce davvero, al prossimo giro si rimanda
             errore = "Connessione instabile: riprovo tra poco";
             clearTimeout(riprova); riprova = setTimeout(invia, pausa); pausa = Math.min(pausa * 2, 120000);
             break;
@@ -122,6 +188,7 @@ export function conOffline(remoto) {
           console.error("Modifica scartata dal server", op, e);
           errore = `Una modifica (${op.name}) è stata rifiutata dal server`;
         }
+        pendenti.delete(op.n);
         coda.shift();
         await salvaCoda();
         avvisa();
@@ -136,21 +203,36 @@ export function conOffline(remoto) {
   async function scrivi(op) {
     await pronta;
     op = { ...op, dati: clona(op.dati), ts: Date.now(), n: Date.now() + Math.random() };
+    scritture.set(op.name, nScritture(op.name) + 1);
     // copia locale subito aggiornata (serve offline e per le letture successive)
+    let primaDellaModifica = null;
     if (!SENZA_COPIA.has(op.name)) {
-      const mappa = await leggiColl(op.name);
-      applica(mappa, op);
-      await scriviColl(op.name, mappa);
+      await inSerie(op.name, async () => {
+        const mappa = await leggiColl(op.name);
+        primaDellaModifica = op.id in mappa ? clona(mappa[op.id]) : undefined;
+        applica(mappa, op);
+        await scriviColl(op.name, mappa);
+      });
     }
     // con rete e coda vuota si scrive direttamente; altrimenti si accoda per non cambiare l'ordine
     if (online() && !coda.length) {
+      const invio = chiamaRemoto(op);
+      invio.catch(() => {});   // l'esito si gestisce sotto (o all'invio della coda)
       try {
-        if (op.tipo === "remove") await conTimeout(remoto.remove(op.name, op.id), ATTESA_SCRITTURA);
-        else await conTimeout(remoto[op.tipo](op.name, op.id, op.dati), ATTESA_SCRITTURA);
+        await conTimeout(invio, ATTESA_SCRITTURA);
         segnaSincronizzato();
         return;
       } catch (e) {
-        if (definitivo(e)) throw e;   // es. permessi: lo deve sapere chi ha chiamato
+        if (definitivo(e)) {
+          // es. permessi: la copia locale torna com'era e lo deve sapere chi ha chiamato
+          if (!SENZA_COPIA.has(op.name)) await inSerie(op.name, async () => {
+            const mappa = await leggiColl(op.name);
+            if (primaDellaModifica === undefined) delete mappa[op.id]; else mappa[op.id] = primaDellaModifica;
+            await scriviColl(op.name, mappa);
+          });
+          throw e;
+        }
+        if (e.rete) pendenti.set(op.n, invio);   // lenta, non fallita: la si aspetta al momento dell'invio
       }
     }
     coda.push(op);
@@ -159,18 +241,30 @@ export function conOffline(remoto) {
     invia();
   }
 
-  // Lettura dal server; { ok: false } se non c'è rete o non risponde in tempo
-  async function leggiRemoto(remota) {
+  let reteLenta = false;
+  // Lettura dal server.
+  // - { ok: true, dati } se arriva in tempo;
+  // - { ok: false } senza rete o se non risponde entro ATTESA_LETTURA;
+  // - se la copia locale ha già quei dati, si aspetta il server solo ATTESA_CON_COPIA: oltre si usa la copia
+  //   e la lettura continua in background ({ ok: false, tardi: promessa }).
+  async function leggiRemoto(remota, conCopia = false) {
     await pronta;
-    if (online()) {
-      try {
-        const dati = await conTimeout(remota(), ATTESA_LETTURA);
-        if (!coda.length) segnaSincronizzato();
-        return { ok: true, dati };
-      }
-      catch (e) { if (definitivo(e)) throw e; }
+    if (!online()) return { ok: false };
+    const lettura = conTimeout(remota(), ATTESA_LETTURA);
+    const fatto = (dati) => { if (!coda.length) segnaSincronizzato(); return dati; };
+    if (!conCopia) {
+      try { return { ok: true, dati: fatto(await lettura) }; }
+      catch (e) { if (definitivo(e)) throw e; return { ok: false }; }
     }
-    return { ok: false };
+    // se l'ultima lettura è arrivata tardi la rete è lenta: si aspetta ancora meno
+    const presto = await Promise.race([
+      lettura.then((dati) => ({ ok: true, dati }), (e) => ({ errore: e })),
+      new Promise((ok) => setTimeout(() => ok(null), reteLenta ? ATTESA_RETE_LENTA : ATTESA_CON_COPIA)),
+    ]);
+    if (presto?.ok) { reteLenta = false; return { ok: true, dati: fatto(presto.dati) }; }
+    if (presto?.errore) { if (definitivo(presto.errore)) throw presto.errore; return { ok: false }; }
+    reteLenta = true;
+    return { ok: false, tardi: lettura.then((d) => { reteLenta = false; return fatto(d); }) };
   }
 
   // Lettura solo dal server (collezioni senza copia locale)
@@ -178,6 +272,18 @@ export function conOffline(remoto) {
     const { ok, dati } = await leggiRemoto(remota);
     if (!ok) throw Object.assign(new Error("Serve la connessione per aprire questo file"), { rete: true });
     return dati;
+  }
+
+  // Lettura tardiva: aggiorna la copia in background e avvisa
+  const dopo = (tardi, salva, name) => { tardi?.then(salva).then(() => avvisaAggiornato(name)).catch(() => {}); };
+
+  /* --- uscita --- */
+  // Toglie dal dispositivo la copia e la coda dell'utente (all'uscita dall'account)
+  async function svuotaDispositivo() {
+    if (!uid) return;
+    await idbSvuota(uid + "|");
+    coda = []; pendenti.clear();
+    localStorage.removeItem("gs:sync-ultima"); ultima = null;
   }
 
   // Connessione: navigator.onLine + .info/connected di Realtime Database
@@ -219,38 +325,39 @@ export function conOffline(remoto) {
 
     async list(name) {
       if (SENZA_COPIA.has(name)) return soloRete(() => remoto.list(name));
-      const { ok, dati } = await leggiRemoto(() => remoto.list(name));
-      if (ok) {
-        const mappa = Object.fromEntries(dati.map(({ id, ...v }) => [id, v]));
-        await scriviColl(name, mappa);
-        return lista(conCoda(name, mappa));
-      }
+      const prima = nScritture(name);
+      const r = await leggiRemoto(() => remoto.list(name), await copiaCopre(name));
+      if (r.ok) return lista(conCoda(name, await salvaLista(name, prima, r.dati)));
+      dopo(r.tardi, (dati) => salvaLista(name, prima, dati), name);
       return lista(conCoda(name, await leggiColl(name)));
     },
 
     async listRange(name, field, from, to) {
       if (SENZA_COPIA.has(name)) return soloRete(() => remoto.listRange(name, field, from, to));
-      const { ok, dati } = await leggiRemoto(() => remoto.listRange(name, field, from, to));
-      const mappa = await leggiColl(name);
-      if (ok) {
-        // sostituisce nella copia locale solo i documenti di quell'intervallo
-        for (const [id, v] of Object.entries(mappa)) if (v[field] >= from && v[field] <= to) delete mappa[id];
-        dati.forEach(({ id, ...v }) => { mappa[id] = v; });
-        await scriviColl(name, mappa);
-      }
+      const prima = nScritture(name);
+      const r = await leggiRemoto(() => remoto.listRange(name, field, from, to), await copiaCopre(name, field, from, to));
+      let mappa;
+      if (r.ok) mappa = await salvaRange(name, prima, r.dati, field, from, to);
+      else { dopo(r.tardi, (dati) => salvaRange(name, prima, dati, field, from, to), name); mappa = await leggiColl(name); }
       return lista(conCoda(name, mappa)).filter((d) => d[field] >= from && d[field] <= to);
     },
 
     async get(name, id) {
       if (SENZA_COPIA.has(name)) return soloRete(() => remoto.get(name, id));
-      const { ok, dati } = await leggiRemoto(() => remoto.get(name, id));
-      const mappa = await leggiColl(name);
-      if (ok) {
-        if (dati) { const { id: _, ...v } = dati; mappa[id] = v; } else delete mappa[id];
-        await scriviColl(name, mappa);
-      }
+      const prima = nScritture(name);
+      const r = await leggiRemoto(() => remoto.get(name, id), await copiaCopre(name));
+      let mappa;
+      if (r.ok) mappa = await salvaDoc(name, prima, id, r.dati);
+      else { dopo(r.tardi, (dati) => salvaDoc(name, prima, id, dati), name); mappa = await leggiColl(name); }
       conCoda(name, mappa);
       return mappa[id] ? { id, ...clona(mappa[id]) } : null;
+    },
+
+    /** Esce dall'account togliendo dal dispositivo la copia dei dati e le modifiche non inviate. */
+    async signOut() {
+      await pronta;
+      await svuotaDispositivo().catch((e) => console.warn("Copia locale non svuotata", e));
+      return remoto.signOut();
     },
 
     set: (name, id, dati) => scrivi({ tipo: "set", name, id, dati }),
@@ -261,5 +368,7 @@ export function conOffline(remoto) {
     statoSync: stato,
     onStatoSync(cb) { const f = (e) => cb(e.detail); bus.addEventListener("stato", f); cb(stato()); return () => bus.removeEventListener("stato", f); },
     sincronizzaOra: invia,
+    /** cb(nome collezione) quando una lettura arrivata tardi ha aggiornato la copia locale. */
+    onAggiornato(cb) { const f = (e) => cb(e.detail); bus.addEventListener("aggiornato", f); return () => bus.removeEventListener("aggiornato", f); },
   };
 }

@@ -32,18 +32,28 @@ html = re.sub(r'href="css/app\.css[^"]*"', f'href="css/app.css?v={v}"', html)
 html = re.sub(r'href="css/tema-grafite\.css[^"]*"', f'href="css/tema-grafite.css?v={v}"', html)
 (root / "index.html").write_text(html)
 
-# Service worker (modalità offline): versione della cache ed elenco dei file da salvare sul dispositivo
-statici = ["./", f"css/app.css?v={v}", f"css/tema-grafite.css?v={v}", f"js/app.js?v={v}", "manifest.webmanifest"]
-statici += [f"{f}?v={v}" for f in files]
-# librerie, PDF modello e caratteri (niente licenze); le icone solo con ?v=3, come le chiedono pagina e manifest
-for cartella in ("js/vendor", "assets"):
+# Service worker (modalità offline): due elenchi di file da salvare sul dispositivo
+# - APP: pagina, CSS e JS dell'app, cambiano a ogni versione (cache nuova a ogni versione);
+# - STATICI: librerie, PDF modello, caratteri e icone, con nomi fissi: la loro cache ha un'impronta del
+#   contenuto, così si riscaricano solo quando uno di loro cambia davvero.
+import hashlib
+app = ["./", f"css/app.css?v={v}", f"css/tema-grafite.css?v={v}", f"js/app.js?v={v}", "manifest.webmanifest"]
+app += [f"{f}?v={v}" for f in files]
+statici = []
+for cartella in ("js/vendor", "assets"):   # niente licenze
     statici += sorted(p.relative_to(root).as_posix() for p in (root / cartella).rglob("*")
                       if p.is_file() and p.suffix not in (".md", ".txt"))
-statici += ["icons/apple-touch-icon.png?v=3", "icons/icon-192.png?v=3", "icons/icon-512.png?v=3"]
+icone = ["icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png"]
+statici += [f"{i}?v=3" for i in icone]   # le icone si chiedono con ?v=3 (pagina e manifest)
+impronta = hashlib.sha256()
+for f in statici:
+    impronta.update(f.encode()); impronta.update((root / f.split("?")[0]).read_bytes())
 sw = root / "sw.js"
 testo = sw.read_text()
 testo = re.sub(r'const VERSIONE = "[^"]*";', f'const VERSIONE = "{v}";', testo)
-elenco = "".join(f'  "{f}",\n' for f in dict.fromkeys(statici))
-testo = re.sub(r'(  // ELENCO-FILE[^\n]*\n).*?(\];)', lambda m: m.group(1) + elenco + m.group(2), testo, flags=re.S)
+testo = re.sub(r'const STATICI_VERSIONE = "[^"]*";', f'const STATICI_VERSIONE = "{impronta.hexdigest()[:10]}";', testo)
+for nome, elenco in (("APP", app), ("STATICI", statici)):
+    righe = "".join(f'  "{f}",\n' for f in dict.fromkeys(elenco))
+    testo = re.sub(r'(  // ELENCO-' + nome + r'[^\n]*\n).*?(\];)', lambda m: m.group(1) + righe + m.group(2), testo, flags=re.S)
 sw.write_text(testo)
 print(f"Versione {v}: {len(files)} file JS con ?v={v}")

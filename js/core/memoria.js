@@ -42,5 +42,7 @@ export function conMemoria(store) {
   }
   s.onAuth = (cb) => store.onAuth((u) => { memoria.clear(); cb(u); });
   s.dimenticaLetture = () => memoria.clear();
+  // una lettura arrivata in ritardo ha aggiornato la copia offline: la prossima richiesta la rilegge
+  store.onAggiornato?.((name) => dimentica(name));
   return s;
 }

@@ -65,7 +65,12 @@ export default {
         </section>
       </div>`));
 
-    root.querySelector("#p-esci")?.addEventListener("click", () => store.signOut());
+    // Uscendo, la copia dei dati e le modifiche non ancora inviate si tolgono da questo dispositivo
+    root.querySelector("#p-esci")?.addEventListener("click", () => {
+      const n = store.statoSync?.().attesa || 0;
+      if (n && !confirm(`Ci ${n === 1 ? "è 1 modifica" : `sono ${n} modifiche`} non ancora ${n === 1 ? "inviata" : "inviate"} al database: uscendo ${n === 1 ? "andrà persa" : "andranno perse"}.\n\nPer non perderle, annulla e aspetta di vedere "Sincronizzato". Vuoi uscire comunque?`)) return;
+      store.signOut();
+    });
     root.querySelector("#p-tema").addEventListener("change", (e) => {
       const light = e.target.value === "light";
       localStorage.setItem("gs:tema", light ? "light" : "dark");

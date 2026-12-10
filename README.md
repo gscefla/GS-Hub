@@ -59,7 +59,8 @@ Il mio assistente per il lavoro: web app personale pubblicata su GitHub Pages, c
 ```
 index.html                 pagina unica (intestazione, menu, contenuto, footer con versione)
 manifest.webmanifest       dati per l'installazione come app
-sw.js                      service worker: l'app si apre anche senza rete (elenco file da tools/versione.py)
+sw.js                      service worker: l'app si apre anche senza rete; cache dell'app per versione e cache
+                           dei file fissi (librerie, PDF, caratteri) che si riscarica solo se cambiano
 icons/                     icone per la schermata Home
 assets/                    PDF modello (rimborso km, ferie) e caratteri (Inter, firma)
 css/app.css                struttura e componenti (nati in stile GitHub/Primer)
