@@ -257,8 +257,8 @@ export default {
     const testoSintesi = () => testoRiepilogo(leggi(), ricevuteRiepilogo());
     const aggiornaSintesi = () => {
       $("#rk-sintesi-testo").innerHTML = lineeScontrino(leggi(), ricevuteRiepilogo()).map((r) => {
-        const cls = [r.bold && "b", r.grigio && "g", r.grande && "t"].filter(Boolean).join(" ");
-        return cls ? `<span class="${cls}">${esc(r.grande ? r.s.trim() : r.s)}</span>` : esc(r.s);
+        const cls = [r.bold && "b", r.grigio && "g", r.grande && "t", r.firma && "f"].filter(Boolean).join(" ");
+        return cls ? `<span class="${cls}">${esc(r.grande || r.firma ? r.s.trim() : r.s)}</span>` : esc(r.s);
       }).join("\n");
     };
     $("#rk-copia").addEventListener("click", async () => {

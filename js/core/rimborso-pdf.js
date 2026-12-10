@@ -123,7 +123,7 @@ function vociRiepilogo(d, ricevute) {
   v.push({ t: "sep", c: "=" });
   v.push({ t: "kv", k: "Pagine allegate", v: `${ricevute.length} ricevut${ricevute.length === 1 ? "a" : "e"}`, grigio: true });
   v.push({ t: "vuota" });
-  v.push({ t: "centro", s: "* * *  GS Hub  * * *", grigio: true });
+  if (d.nominativo) v.push({ t: "firma", s: d.nominativo });
   return v;
 }
 
@@ -150,6 +150,7 @@ export function lineeScontrino(d, ricevute = []) {
     else if (x.t === "centro") centro(x.s, o);
     else if (x.t === "sep") testo(x.c.repeat(N), { grigio: x.c === "-" });
     else if (x.t === "vuota") testo("");
+    else if (x.t === "firma") testo(x.s, { firma: true });
     else if (x.t === "testo") testo(x.s, o);
     else if (x.t === "blocco") { testo(x.k, o); a_capo(x.v, o, "  "); }
     else if (x.t === "kv") {
@@ -165,7 +166,8 @@ export function testoRiepilogo(d, ricevute = []) {
   const out = [];
   let sezione = "";
   for (const x of vociRiepilogo(d, ricevute)) {
-    if (x.t === "titolo" || x.t === "centro") { if (!x.s.includes("GS Hub")) out.push(x.s); }
+    if (x.t === "firma") continue;
+    if (x.t === "titolo" || x.t === "centro") out.push(x.s);
     else if (x.t === "sep") { if (out[out.length - 1] !== "") out.push(""); }
     else if (x.t === "testo") { sezione = x.s.trim(); out.push(x.s.trim() === "nessuna" ? "  nessuna" : `${x.s.trim()}:`); }
     else if (x.t === "kv" || x.t === "blocco") out.push(`${x.k.startsWith("  ") ? "  " : ""}${x.k.trim()}: ${x.v}`);
@@ -175,7 +177,7 @@ export function testoRiepilogo(d, ricevute = []) {
 }
 
 // Ultima pagina: il riepilogo impaginato come uno scontrino (colonna stretta, Courier, tratteggi).
-async function paginaScontrino(doc, d, ricevute, { StandardFonts, rgb }) {
+async function paginaScontrino(doc, d, ricevute, { StandardFonts, rgb }, fFirma = null) {
   const f = await doc.embedFont(StandardFonts.Courier);
   const fb = await doc.embedFont(StandardFonts.CourierBold);
   const N = COLONNE_SCONTRINO, size = 10, cw = size * 0.6, lh = 14.5;
@@ -185,7 +187,8 @@ async function paginaScontrino(doc, d, ricevute, { StandardFonts, rgb }) {
   const [W, H] = [595.28, 841.89];
   const page = doc.addPage([W, H]);
   const pad = 18, larg = N * cw + 2 * pad;
-  const alt = righe.reduce((t, r) => t + (r.grande ? lh + 6 : lh), 0) + 2 * pad + 8;
+  const altRiga = (r) => (r.grande ? lh + 6 : r.firma ? 30 : lh);
+  const alt = righe.reduce((t, r) => t + altRiga(r), 0) + 2 * pad + 8;
   const x0 = (W - larg) / 2, yTop = H - 60;
   const dente = 6, n = Math.round(larg / (dente * 2));
   const passo = larg / n;
@@ -200,12 +203,21 @@ async function paginaScontrino(doc, d, ricevute, { StandardFonts, rgb }) {
 
   let y = yTop - pad - dente - size;
   for (const r of righe) {
+    if (r.firma) {
+      // firma a mano, centrata, in inchiostro blu (Courier se il carattere non è disponibile)
+      const ff = fFirma || f, szF = fFirma ? 16 : size;
+      const s = r.s.trim();
+      y -= fFirma ? 12 : 0;
+      page.drawText(s, { x: x0 + (larg - ff.widthOfTextAtSize(s, szF)) / 2, y, size: szF, font: ff, color: rgb(0.08, 0.16, 0.5) });
+      y -= 30 - (fFirma ? 12 : 0);
+      continue;
+    }
     const sz = r.grande ? 15 : size;
     const s = r.grande ? r.s.trim() : r.s;
     const font = r.bold ? fb : f;
     const x = r.grande ? x0 + (larg - font.widthOfTextAtSize(s, sz)) / 2 : x0 + pad;
     if (s) page.drawText(s, { x, y, size: sz, font, color: r.grigio ? rgb(0.45, 0.45, 0.45) : rgb(0.1, 0.1, 0.1) });
-    y -= r.grande ? lh + 6 : lh;
+    y -= altRiga(r);
   }
 }
 
@@ -270,10 +282,11 @@ export async function generaRimborso(modulo, d, ricevute = [], lib = null, firma
   scrivi(p1, c1.ditta, d.ditta);
   scrivi(p1, c1.commessa, d.commessa, { multiriga: true });
   scrivi(p1, c1.km, testoKm(...kmDi(d)));
+  let fF = null;
   if (firma?.font && firma?.fontkit) {
     // Firma con un carattere che sembra scritto a mano, in inchiostro blu.
     doc.registerFontkit(firma.fontkit);
-    const fF = await doc.embedFont(firma.font, { subset: firma.subset !== false });
+    fF = await doc.embedFont(firma.font, { subset: firma.subset !== false });
     const [x1, y1, x2, y2] = c1.firma, w = x2 - x1;
     page_firma: {
       // riquadro un po' più alto del normale: le lettere della firma (G, S…) salgono e scendono di più
@@ -322,7 +335,7 @@ export async function generaRimborso(modulo, d, ricevute = [], lib = null, firma
     page.drawImage(img, { x: (A4w - w) / 2, y: A4h - m - h, width: w, height: h });
   }
 
-  await paginaScontrino(doc, d, ricevute, { StandardFonts, rgb });
+  await paginaScontrino(doc, d, ricevute, { StandardFonts, rgb }, fF);
 
   doc.setTitle(`Rimborso km ${d.nominativo || ""} ${dal}`.trim());
   doc.setProducer("GS Hub");

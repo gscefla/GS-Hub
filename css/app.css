@@ -648,3 +648,6 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .rk-matrice { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .rk-matrice svg { width: 12px; height: 12px; fill: currentColor; }
 .rk-matrice strong { color: var(--fg-default); font-weight: 600; word-break: break-all; }
+@font-face { font-family: "GS Firma"; src: url("../assets/fonts/HomemadeApple-Regular.ttf") format("truetype"); font-display: swap; }
+.rk-scontrino .f { display: inline-block; width: 100%; text-align: center; font-family: "GS Firma", cursive; font-size: 20px; line-height: 2.2; color: #142980; }
+@media (max-width: 700px) { .rk-scontrino .f { font-size: 17px; } }
