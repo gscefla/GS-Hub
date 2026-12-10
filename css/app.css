@@ -636,3 +636,5 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .rk-num { width: auto; white-space: nowrap; }
 .rk-ric-campi .row { flex-wrap: nowrap; }
 @media (max-width: 700px) { .rk-num { display: none; } .rk-ricevuta { gap: 10px; } }
+.rk-sintesi { border-top: 0; }
+.rk-sintesi pre { margin: 8px 0 0; padding: 10px 12px; font: inherit; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; background: var(--canvas-subtle); border: 1px solid var(--border-muted); border-radius: var(--radius); }

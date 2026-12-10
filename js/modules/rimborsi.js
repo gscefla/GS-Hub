@@ -17,10 +17,13 @@ const ic = {
   car: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M5.2 2.5h5.6c.62 0 1.2.33 1.51.87L13.9 6.1c.65.3 1.1.95 1.1 1.7v3.45a.75.75 0 0 1-.75.75h-.75v.75a1.25 1.25 0 0 1-2.5 0V12H5v.75a1.25 1.25 0 0 1-2.5 0V12h-.75a.75.75 0 0 1-.75-.75V7.8c0-.75.45-1.4 1.1-1.7l1.59-2.73A1.75 1.75 0 0 1 5.2 2.5Zm0 1.5a.25.25 0 0 0-.22.13L3.8 6.25h8.4l-1.18-2.12a.25.25 0 0 0-.22-.13Zm-2.45 3.75a.25.25 0 0 0-.25.25v2.5h11V8a.25.25 0 0 0-.25-.25ZM4.25 8.25a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm7.5 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/></svg>',
   file: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg>',
   upload: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14Z"/><path d="M11.78 4.72a.749.749 0 1 1-1.06 1.06L8.75 3.811V9.5a.75.75 0 0 1-1.5 0V3.811L5.28 5.78a.749.749 0 1 1-1.06-1.06l3.25-3.25a.749.749 0 0 1 1.06 0l3.25 3.25Z"/></svg>',
+  copy: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>',
+  check: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>',
   trash: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M11 1.75V3h2.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H5V1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75ZM4.496 6.675l.66 6.6a.25.25 0 0 0 .249.225h5.19a.25.25 0 0 0 .249-.225l.66-6.6a.75.75 0 0 1 1.492.149l-.66 6.6A1.748 1.748 0 0 1 10.595 15h-5.19a1.75 1.75 0 0 1-1.741-1.575l-.66-6.6a.75.75 0 1 1 1.492-.15ZM6.5 1.75V3h3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25Z"/></svg>',
   history: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="m.427 1.927 1.215 1.215a8.002 8.002 0 1 1-1.6 5.685.75.75 0 1 1 1.493-.154 6.5 6.5 0 1 0 1.18-4.458l1.358 1.358A.25.25 0 0 1 3.896 6H.25A.25.25 0 0 1 0 5.75V2.104a.25.25 0 0 1 .427-.177ZM7.75 4a.75.75 0 0 1 .75.75v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5A.75.75 0 0 1 7.75 4Z"/></svg>',
 };
 
+const maiuscola = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const fmtEuro = (n) => "€ " + (Number(n) || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const numero = (s) => { const n = Number(String(s ?? "").replace(",", ".").trim()); return Number.isFinite(n) ? n : 0; };
@@ -118,6 +121,11 @@ export default {
           </div>
 
           <div class="Box rk-genera">
+            <div class="Box-row rk-sintesi">
+              <div class="row"><strong class="text-small">Riepilogo</strong><span class="spacer"></span>
+                <button class="btn btn-sm" type="button" id="rk-copia">${ic.copy}<span>Copia</span></button></div>
+              <pre id="rk-sintesi-testo"></pre>
+            </div>
             <div class="Box-body row">
               <button class="btn btn-primary" id="rk-genera" type="button">${ic.file}<span>Genera PDF</span></button>
               <span class="text-small text-muted" id="rk-riepilogo"></span>
@@ -206,7 +214,7 @@ export default {
       const r = ricevute.find((x) => x.id === e.target.closest(".rk-ricevuta")?.dataset.id);
       if (!r) return;
       if (e.target.classList.contains("rk-importo")) r.importo = e.target.value;
-      if (e.target.classList.contains("rk-descr")) { r.descrizione = e.target.value; return; }
+      if (e.target.classList.contains("rk-descr")) { r.descrizione = e.target.value; aggiornaSintesi(); return; }
       const totale = ricevute.reduce((s, x) => s + numero(x.importo), 0);
       root.querySelector(".rk-totale strong").textContent = fmtEuro(totale);
       aggiornaStato();
@@ -222,7 +230,29 @@ export default {
     });
 
     // ---- Riepilogo e generazione ----
+    // Riepilogo testuale (data, destinazione, km, importi) da copiare nella mail.
+    const testoSintesi = () => {
+      const d = leggi();
+      const date = d.dataFine && d.dataFine !== d.dataIncarico ? `dal ${dataBreve(d.dataIncarico)} al ${dataBreve(d.dataFine)}` : dataBreve(d.dataIncarico);
+      const dest = [d.ditta, d.motivo].filter(Boolean).join(", ");
+      const righe = [`Data: ${date || "—"}`, `Destinazione: ${dest || "—"}`, `Km: ${testoKm(d.kmAndata, d.kmRitorno) || "—"}`];
+      const spese = ricevute.filter((r) => numero(r.importo) > 0);
+      spese.forEach((r) => righe.push(`${maiuscola((r.descrizione || "autost.").trim())}: ${fmtEuro(numero(r.importo))}`));
+      if (spese.length > 1) righe.push(`Totale altre spese: ${fmtEuro(spese.reduce((t, r) => t + numero(r.importo), 0))}`);
+      return righe.join("\n");
+    };
+    const aggiornaSintesi = () => { $("#rk-sintesi-testo").textContent = testoSintesi(); };
+    $("#rk-copia").addEventListener("click", async () => {
+      const b = $("#rk-copia");
+      try {
+        await navigator.clipboard.writeText(testoSintesi());
+        b.innerHTML = `${ic.check}<span>Copiato</span>`;
+        setTimeout(() => { b.innerHTML = `${ic.copy}<span>Copia</span>`; }, 1800);
+      } catch { flash("Non riesco a copiare: seleziona il testo e copialo a mano.", "error"); }
+    });
+
     const aggiornaStato = () => {
+      aggiornaSintesi();
       const pagine = 2 + ricevute.length;
       const totale = ricevute.reduce((s, r) => s + numero(r.importo), 0);
       $("#rk-riepilogo").textContent =
