@@ -1,0 +1,157 @@
+/* Proposta di tema "Grafite" per GS Hub: scuro, professionale, non legato a GitHub.
+   Solo presentazione: si carica dopo app.css e ridefinisce colori, font e impaginazione.
+   Principi (vedi lo studio):
+   - grigi neutri e un po' caldi, mai nero puro né bianco puro;
+   - la profondità si dà con superfici più chiare (4 livelli), non con ombre o bordi marcati;
+   - un solo colore d'accento (blu fiordaliso), colori di stato solo per gli stati;
+   - menu laterale su computer, "attenuato", così il contenuto ha la scena;
+   - Inter con cifre tabellari per i numeri. */
+
+@font-face { font-family: "GS Inter"; src: local("Inter"), local("Inter Regular"); font-weight: 400; }
+@font-face { font-family: "GS Inter"; src: local("Inter Medium"), local("Inter"); font-weight: 500; }
+@font-face { font-family: "GS Inter"; src: local("Inter SemiBold"), local("Inter"); font-weight: 600; }
+@font-face { font-family: "GS Inter"; src: local("Inter Bold"), local("Inter"); font-weight: 700; }
+
+:root, :root:root {
+  color-scheme: dark;
+  /* Superfici: base → card → card in rilievo → menu e popup */
+  --bg-0: #0f1012;
+  --bg-1: #16171a;
+  --bg-2: #1c1d21;
+  --bg-3: #24252a;
+  --fg-default: #e8e8ec;
+  --fg-muted: #93949c;
+  --fg-onEmphasis: #ffffff;
+  --canvas-default: var(--bg-1);
+  --canvas-subtle: var(--bg-2);
+  --canvas-inset: var(--bg-0);
+  --border-default: rgba(255, 255, 255, .08);
+  --border-muted: rgba(255, 255, 255, .05);
+  --accent-fg: #93a6ff;
+  --accent-emphasis: #5d72f2;
+  --accent-subtle: rgba(110, 132, 255, .14);
+  --success-fg: #5cc98a;
+  --success-emphasis: #2f9e62;
+  --success-hover: #36ad6d;
+  --success-subtle: rgba(92, 201, 138, .13);
+  --danger-fg: #f2777a;
+  --danger-subtle: rgba(242, 119, 122, .13);
+  --attention-fg: #e5b45a;
+  --attention-subtle: rgba(229, 180, 90, .13);
+  --done-fg: #b79cf6;
+  --done-subtle: rgba(183, 156, 246, .14);
+  --header-bg: var(--bg-0);
+  --btn-bg: var(--bg-2);
+  --btn-hover: var(--bg-3);
+  --btn-border: rgba(255, 255, 255, .08);
+  --row-hover: rgba(255, 255, 255, .03);
+  --heat-0: #222328;
+  --heat-1: #1f4a35;
+  --heat-2: #2b7a52;
+  --heat-3: #3fae73;
+  --heat-4: #7ad9a1;
+  --mono-1: #93a6ff;
+  --mono-2: #5d72f2;
+  --shadow: none;
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, .45);
+  --radius: 10px;
+  --font: "GS Inter", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+body { background: var(--bg-0); font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; letter-spacing: -0.005em; }
+h1, h2, h3, .PageHead-title, .dash-title { letter-spacing: -0.02em; }
+.dash-card-val, .dash-sett-ore, .stat-value, .dash-prat-num, .Counter, td, .dash-day-val { font-variant-numeric: tabular-nums; }
+
+/* ---- Card: rilievo con la luminosità, bordi quasi invisibili ---- */
+.Box { background: var(--bg-1); border: 1px solid var(--border-muted); border-radius: 12px; }
+.Box-header { background: transparent; border-bottom: 1px solid var(--border-muted); border-radius: 12px 12px 0 0; padding: 14px 18px; }
+.Box-title { font-size: 14px; font-weight: 600; }
+.Box-title svg { fill: var(--accent-fg); opacity: .9; }
+.Box-body { padding: 18px; }
+.Box-row { border-top-color: var(--border-muted); }
+
+/* ---- Pulsanti e campi ---- */
+.btn { border-radius: 8px; font-weight: 500; background: var(--bg-2); border-color: var(--btn-border); }
+.btn:hover { background: var(--bg-3); }
+.btn-primary { background: var(--accent-emphasis); border-color: transparent; color: #fff; }
+.btn-primary:hover { background: #6b80ff; }
+.btn-invisible { background: transparent; border-color: transparent; }
+.form-control { background: var(--bg-0); border-color: rgba(255, 255, 255, .09); border-radius: 8px; }
+.form-control:hover { border-color: rgba(255, 255, 255, .16); }
+.form-control:focus { outline: 2px solid rgba(110, 132, 255, .55); outline-offset: 0; border-color: var(--accent-emphasis); }
+.form-group label { font-weight: 500; color: var(--fg-muted); font-size: 13px; }
+
+/* ---- Etichette di stato: pillole piene e tenui al posto del contorno ---- */
+.Label { border: 0; padding: 1px 8px; font-weight: 500; background: rgba(255, 255, 255, .06); }
+.Label--success { background: var(--success-subtle); }
+.Label--accent { background: var(--accent-subtle); }
+.Label--attention { background: var(--attention-subtle); }
+.Label--danger { background: var(--danger-subtle); }
+.Label--done { background: var(--done-subtle); }
+.Counter { background: rgba(255, 255, 255, .07); }
+.flash { border-radius: 10px; background-color: var(--bg-3); }
+
+/* ---- Titoli di pagina più "editoriali" ---- */
+.PageHead { border-bottom: 0; margin-bottom: 16px; padding-bottom: 0; }
+.PageHead-title { font-size: 24px; font-weight: 600; }
+.PageHead-icon { color: var(--accent-fg); }
+
+/* ---- Dashboard ---- */
+.dash { max-width: 1180px; }
+.dash-title { font-size: 26px; }
+.dash-card { background: var(--bg-1); padding: 16px 18px; }
+.dash-card-label { text-transform: uppercase; letter-spacing: .06em; font-size: 11px; font-weight: 600; color: var(--fg-muted); }
+.dash-card-val { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; margin-top: 6px; }
+.dash-bar { height: 4px; background: rgba(255, 255, 255, .07); }
+.dash-bar span { background: var(--accent-emphasis); }
+.dash-day-col { border-radius: 8px; background: var(--heat-0); }
+.dash-day-col span { background: var(--accent-emphasis); border-radius: 8px; }
+.dash-day-col span.is-extra { background: var(--accent-fg); }
+.dash-comm .dash-bar span { background: var(--accent-fg); }
+.avatar-lg .monogramma circle { fill: var(--accent-emphasis); }
+
+/* ---- Menu laterale su computer (≥ 1000px) ---- */
+@media (min-width: 1000px) {
+  .AppTop {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 232px; z-index: 50;
+    display: flex; flex-direction: column; background: var(--bg-0);
+    border-right: 1px solid var(--border-muted);
+  }
+  .AppHeader { display: contents; }
+  .AppHeader-left { order: 0; padding: 20px 18px 18px; gap: 10px; }
+  .AppHeader-context strong { font-size: 15px; letter-spacing: -0.01em; }
+  .AppHeader-sub { display: none; }
+  .AppHeader-context { line-height: 1.25; }
+  .UnderlineNav {
+    order: 1; flex-direction: column; gap: 2px; padding: 4px 10px; background: transparent;
+    border: 0; overflow: visible; flex: 1;
+  }
+  .UnderlineNav-item { height: 36px; padding: 0 12px; color: var(--fg-muted); font-size: 14px; border-radius: 8px; gap: 10px; }
+  .UnderlineNav-item:hover { background: rgba(255, 255, 255, .04); color: var(--fg-default); }
+  .UnderlineNav-item:hover::before { display: none; }
+  .UnderlineNav-item svg { fill: currentColor; opacity: .8; width: 16px; height: 16px; }
+  .UnderlineNav-item[aria-current="page"] { color: var(--fg-default); background: var(--bg-2); font-weight: 500; }
+  .UnderlineNav-item[aria-current="page"] svg { fill: var(--accent-fg); opacity: 1; }
+  .UnderlineNav-item[aria-current="page"]::after { left: -10px; right: auto; top: 9px; bottom: 9px; width: 3px; height: auto; background: var(--accent-emphasis); border-radius: 0 3px 3px 0; }
+  .AppHeader-right {
+    order: 2; padding: 14px 16px 18px; border-top: 1px solid var(--border-muted);
+    display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 10px;
+  }
+  body { padding-left: 232px; }
+  html { scroll-padding-top: 24px; }
+  .container { padding: 32px 40px; }
+  .AppFooter { border-top-color: var(--border-muted); }
+}
+
+/* ---- Telefono: barra in alto con gli stessi colori ---- */
+@media (max-width: 999px) {
+  .AppHeader, .UnderlineNav { background: var(--bg-0); }
+  .UnderlineNav { border-bottom-color: var(--border-muted); }
+  .UnderlineNav-item[aria-current="page"]::after { background: var(--accent-emphasis); }
+}
+@media (max-width: 700px) {
+  .Box { border-radius: 14px; }
+  .dash-card-val { font-size: 24px; }
+  .UnderlineNav-item[aria-current="page"] { background: var(--bg-2); }
+}
