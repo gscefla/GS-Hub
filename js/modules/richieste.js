@@ -3,6 +3,7 @@
 // Dati: users/{uid}/richieste/{id} = dati della richiesta (storico)
 
 import { h, esc, flash, titoloPagina, icons, annullabile, nuovoId } from "../core/ui.js";
+import { mostraTrovato } from "../core/ricerca.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
@@ -221,6 +222,8 @@ export default {
           </div>`).join("")
         : `<div class="Box-body text-small text-muted">${storico.length ? "Nessuna richiesta in sospeso." : "Qui compariranno le richieste generate. Toccane una per ricompilarla con gli stessi dati, e segna lo stato: inviata, approvata, rifiutata."}</div>`);
     };
+    // arrivo dalla ricerca rapida (#/…?vedi=id): mostra la voce nello storico
+    if (params.get("vedi")) setTimeout(() => mostraTrovato(root.querySelector(`#rq-storico .rk-storico-voce[data-id="${CSS.escape(params.get("vedi"))}"]`)), 50);
     collegaStati($("#rq-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico(),
       // Ferie approvate → giorni segnati nel Timesheet (e tolti se lo stato torna indietro)
       dopo: async (voce, statoPrima) => { const msg = await allineaFerie(store, COLL, voce, statoPrima); if (msg) flash(msg, "success"); } });

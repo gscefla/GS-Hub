@@ -4,6 +4,7 @@
 // Dati: users/{uid}/rimborsi/{id} = { dati del modulo, ricevute: [{nome, importo}] }  ← storico
 
 import { h, esc, flash, titoloPagina, icons, annullabile, nuovoId } from "../core/ui.js";
+import { mostraTrovato } from "../core/ricerca.js";
 import { caricaCommesse, caricaClienti, testoCommessa } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
@@ -303,6 +304,8 @@ export default {
           </div>`).join("")
         : `<div class="Box-body text-small text-muted">${storico.length ? "Nessun rimborso in sospeso." : "Qui compariranno i rimborsi generati. Toccane uno per ricompilarlo con gli stessi dati, e segna lo stato: inviato, approvato, pagato."}</div>`);
     };
+    // arrivo dalla ricerca rapida (#/…?vedi=id): mostra la voce nello storico
+    if (params.get("vedi")) setTimeout(() => mostraTrovato(root.querySelector(`#rk-storico .rk-storico-voce[data-id="${CSS.escape(params.get("vedi"))}"]`)), 50);
     collegaStati($("#rk-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico() });
 
     // Elimina dallo storico subito, con "Annulla" per qualche secondo.

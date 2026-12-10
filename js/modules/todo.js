@@ -2,6 +2,7 @@
 // Dati: users/{uid}/todo/{id} = { titolo, commessa, scadenza, fatto, creato, completato }
 
 import { h, esc, flash, titoloPagina, icons, annullabile, nuovoId } from "../core/ui.js";
+import { mostraTrovato } from "../core/ricerca.js";
 import { aggiornaBadgeTodo } from "../core/promemoria.js";
 import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa, testoCommessa } from "../core/commesse.js";
 
@@ -29,6 +30,9 @@ export default {
     const clienti = await caricaClienti(store);
     const state = { todo: [], commesse: await caricaCommesse(store), filtro: params?.get("filtro") === "scadenza" ? "scadenza" : "aperte", cerca: "", modifica: null };
     state.todo = (await store.list(COLLEZIONE)).filter((t) => t.titolo);
+    // arrivo dalla ricerca rapida (#/todo?vedi=id): apre la scheda giusta e mostra l'attività
+    const vedi = params?.get("vedi") && state.todo.find((t) => t.id === params.get("vedi"));
+    if (vedi) state.filtro = vedi.fatto ? "fatte" : "aperte";
 
     root.appendChild(h(`
       <div class="stack" style="max-width:960px;margin:0 auto">
@@ -274,5 +278,6 @@ export default {
 
     renderCommesse();
     render();
+    if (vedi) mostraTrovato(root.querySelector(`.todo-row[data-id="${CSS.escape(vedi.id)}"]`));
   },
 };

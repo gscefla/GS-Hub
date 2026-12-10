@@ -313,3 +313,95 @@ h1, h2, h3, .PageHead-title, .dash-title { letter-spacing: -0.02em; }
   .SyncStato.is-sincronizzato { background: var(--bg-2); }
   .SyncPop { position: fixed; top: 64px; left: 12px; right: 12px; width: auto; }
 }
+
+/* =====================================================================
+   Ricerca rapida (Ctrl+K / ⌘K / lente nella barra): core/ricerca.js
+   ===================================================================== */
+.AppHeader-cerca {
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 10px; margin: 0 12px 0 auto;
+  background: var(--bg-2); color: var(--fg-muted); border: 1px solid var(--border-default); border-radius: 8px;
+  font: inherit; font-size: 13px; cursor: pointer; min-width: 200px;
+}
+.AppHeader-cerca[hidden] { display: none; }
+.AppHeader-cerca:hover { color: var(--fg-default); border-color: var(--border-default); background: var(--bg-3); }
+.AppHeader-cerca svg { fill: currentColor; flex: none; }
+.AppHeader-cerca-testo { flex: 1; text-align: left; }
+.AppHeader-cerca kbd, .Ricerca kbd {
+  font: 500 11px/1 var(--font); color: var(--fg-muted); background: var(--bg-1); border: 1px solid var(--border-default);
+  border-bottom-width: 2px; border-radius: 5px; padding: 3px 5px; letter-spacing: 0;
+}
+@media (min-width: 1000px) {
+  .AppHeader-cerca { order: 1; margin: 0 12px 10px; min-width: 0; height: 34px; }
+}
+@media (max-width: 700px) {
+  .AppHeader-cerca { width: 40px; height: 40px; min-width: 0; padding: 0; margin-right: 8px; justify-content: center; border-radius: 50%; }
+  .AppHeader-cerca svg { width: 18px; height: 18px; }
+  .AppHeader-cerca-testo, .AppHeader-cerca kbd { display: none; }
+}
+
+.Ricerca {
+  width: min(640px, calc(100vw - 32px)); max-height: min(560px, 76vh); margin: 11vh auto auto; padding: 0;
+  background: var(--bg-1); color: var(--fg-default); border: 1px solid var(--border-default); border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .5); overflow: hidden;
+}
+[data-tema="light"] .Ricerca { box-shadow: 0 24px 64px rgba(20, 22, 30, .22); }
+.Ricerca[open] { display: flex; }
+.Ricerca::backdrop { background: rgba(5, 6, 8, .6); backdrop-filter: blur(2px); }
+[data-tema="light"] .Ricerca::backdrop { background: rgba(30, 32, 40, .28); }
+.Ricerca-box { display: flex; flex-direction: column; width: 100%; min-height: 0; }
+.Ricerca-campo { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border-muted); }
+.Ricerca-campo > svg { fill: var(--fg-muted); width: 18px; height: 18px; flex: none; }
+.Ricerca-campo input {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--fg-default);
+  font: inherit; font-size: 17px; padding: 2px 0; -webkit-appearance: none; appearance: none;
+}
+.Ricerca-campo input::-webkit-search-cancel-button { display: none; }
+.Ricerca-campo input::placeholder { color: var(--fg-muted); opacity: .8; }
+.Ricerca-chiudi { display: none; border: 0; background: none; color: var(--accent-fg); font: inherit; font-size: 15px; padding: 4px 2px; cursor: pointer; }
+.Ricerca-risultati { overflow-y: auto; padding: 6px 8px 10px; flex: 1; min-height: 0; overscroll-behavior: contain; }
+.Ricerca-gruppo-titolo { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-muted); padding: 10px 10px 4px; }
+.Ricerca-gruppo-titolo span { font-weight: 500; letter-spacing: 0; text-transform: none; opacity: .8; }
+.Ricerca-voce {
+  display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 9px;
+  color: var(--fg-default); text-decoration: none; scroll-margin: 8px;
+}
+.Ricerca-voce:hover { text-decoration: none; }
+.Ricerca-voce.is-scelta { background: var(--accent-subtle); }
+.Ricerca-icona {
+  width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 8px;
+  background: var(--bg-2); border: 1px solid var(--border-muted);
+}
+.Ricerca-icona svg { fill: var(--fg-muted); width: 15px; height: 15px; }
+.Ricerca-voce.is-scelta .Ricerca-icona svg { fill: var(--accent-fg); }
+.Ricerca-testi { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
+.Ricerca-titolo, .Ricerca-sotto { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.Ricerca-titolo { font-size: 14px; font-weight: 500; }
+.Ricerca-sotto { font-size: 12px; color: var(--fg-muted); }
+.Ricerca mark { background: none; color: var(--accent-fg); font-weight: 650; }
+.Ricerca-voce .Label { flex: none; }
+.Ricerca-invio { color: var(--fg-muted); font-size: 14px; width: 14px; visibility: hidden; }
+.Ricerca-voce.is-scelta .Ricerca-invio { visibility: visible; }
+.Ricerca-vuoto { padding: 28px 16px; text-align: center; color: var(--fg-default); font-size: 14px; line-height: 1.6; }
+.Ricerca-vuoto span { color: var(--fg-muted); font-size: 13px; }
+.Ricerca-piede { display: flex; gap: 16px; padding: 9px 16px; border-top: 1px solid var(--border-muted); font-size: 12px; color: var(--fg-muted); }
+.Ricerca-piede kbd { margin-right: 3px; }
+html.ricerca-aperta { overflow: hidden; }
+@media (max-width: 700px) {
+  .Ricerca { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  .Ricerca-campo { padding: 10px 12px 10px 16px; gap: 8px; }
+  .Ricerca-campo input { background: var(--bg-2); border-radius: 10px; padding: 9px 12px; }
+  .Ricerca-campo > svg { display: none; }
+  .Ricerca-chiudi { display: block; }
+  .Ricerca-voce { padding: 9px 8px; }
+  .Ricerca-voce.is-scelta { background: none; }
+  .Ricerca-voce.is-scelta .Ricerca-icona svg { fill: var(--fg-muted); }
+  .Ricerca-voce:active { background: var(--accent-subtle); }
+  .Ricerca-invio, .Ricerca-piede { display: none; }
+}
+
+/* Voce appena raggiunta dalla ricerca: si illumina per un attimo */
+.is-trovato { animation: trovato 2.6s ease-out; }
+@keyframes trovato {
+  0%, 35% { background-color: var(--accent-subtle); box-shadow: inset 3px 0 0 var(--accent-emphasis); }
+  100% { background-color: transparent; box-shadow: inset 3px 0 0 transparent; }
+}
