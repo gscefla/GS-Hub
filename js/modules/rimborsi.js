@@ -85,7 +85,7 @@ export default {
               <div class="form-group"><label for="rk-ditta">Presso la ditta</label>
                 <input class="form-control" id="rk-ditta" name="ditta" list="rk-elenco-ditte" value="${esc(dati.ditta)}" placeholder="es. Cefla Imola" required></div>
               <div class="form-group"><label for="rk-commessa">Commessa</label>
-                <input class="form-control" id="rk-commessa" name="commessa" data-commessa="rk-elenco-commesse" autocomplete="off" value="${esc(dati.commessa)}" placeholder="Codice o cliente" required></div>
+                <input class="form-control" id="rk-commessa" name="commessa" data-commessa="rk-elenco-commesse" autocomplete="off" value="${esc(dati.commessa)}" placeholder="Codice" required></div>
               <div class="form-group rk-largo"><label for="rk-motivo">Indirizzo della visita</label>
                 <input class="form-control" id="rk-motivo" name="motivo" value="${esc(dati.motivo)}" placeholder="es. Via Selice Provinciale 23/a, Imola"></div>
               <div class="form-group rk-largo"><label for="rk-prest">Tipo di prestazione</label>

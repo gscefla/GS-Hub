@@ -62,11 +62,20 @@ function clienteDiCampo(input) {
   return (k && cache.lista.find((c) => c.nome.toLowerCase() === k)?.cliente) || "";
 }
 function aggiornaHint(input) {
-  let hint = input.nextElementSibling;
-  if (!hint?.classList.contains("sc-hint")) {
+  // Campo e cliente stanno in un contenitore: su computer affiancati (campo corto), su telefono il cliente va sotto.
+  let wrap = input.parentElement;
+  if (!wrap.classList.contains("sc-wrap")) {
+    const aveva = document.activeElement === input, sel = aveva ? [input.selectionStart, input.selectionEnd] : null;
+    wrap = document.createElement("span");
+    wrap.className = "sc-wrap";
+    input.before(wrap); wrap.append(input);
+    if (aveva) { input.focus(); try { input.setSelectionRange(...sel); } catch { /* niente */ } }
+  }
+  let hint = wrap.querySelector(":scope > .sc-hint");
+  if (!hint) {
     hint = document.createElement("span");
     hint.className = "sc-hint";
-    input.after(hint);
+    wrap.append(hint);
   }
   const cl = clienteDiCampo(input);
   if (hint.textContent !== cl) { hint.textContent = cl; hint.title = cl; } // evita di riattivare l'observer a vuoto
@@ -75,6 +84,7 @@ function aggiornaHint(input) {
 async function aggiornaHints() {
   const campi = [...document.querySelectorAll("input[data-commessa]")];
   if (!campi.length) return;
+  campi.forEach((el) => { if (!el.parentElement.classList.contains("sc-wrap")) aggiornaHint(el); }); // subito, senza aspettare il caricamento
   await commesseSalvate();
   campi.forEach(aggiornaHint);
 }
