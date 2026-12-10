@@ -193,7 +193,7 @@ export default {
             const manca = !festa && k < oggi && recordVuoto(r) && primoCompilato && k >= primoCompilato;
             return `<a class="dash-day ${k === oggi ? "is-today" : ""} ${festa ? "is-off" : ""} ${manca ? "is-manca" : ""}" href="#/presenze?g=${k}" title="Apri il ${fmtData(k)} nel Timesheet">
               <div class="dash-day-val">${o ? fmtOre(o) : assenza ? esc(TIPI[r.tipo].label.slice(0, 3)) : manca ? "da<br>compilare" : ""}</div>
-              <div class="dash-day-col"><span class="${assenza ? "is-assenza" : o > ORE ? "is-extra" : ""}" style="height:${assenza ? 100 : ((o / max) * 100).toFixed(0)}%"></span></div>
+              <div class="dash-day-col"><span class="${assenza ? "is-assenza" : o > ORE ? "is-extra" : ""}" style="height:${assenza ? 100 : ((o / max) * 100).toFixed(0)}%${o > ORE ? `;--x:${(((o - ORE) / o) * 100).toFixed(0)}%` : ""}"></span></div>
               <div class="dash-day-lbl">${GIORNI[d.getDay()]}<br><strong>${d.getDate()}</strong></div>
             </a>`;
           }).join("")}

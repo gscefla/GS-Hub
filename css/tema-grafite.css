@@ -105,8 +105,15 @@ h1, h2, h3, .PageHead-title, .dash-title { letter-spacing: -0.02em; }
 .dash-card-val { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; margin-top: 6px; }
 .dash-bar { height: 4px; background: rgba(255, 255, 255, .07); }
 .dash-bar span { background: var(--accent-emphasis); }
-/* "Questa settimana": barre con i colori di prima (scelta di Giulio) */
-.dash-week { --heat-0: #151b23; --heat-3: #2ea043; --heat-4: #56d364; --done-fg: #ab7df8; }
+/* "Questa settimana" in verde Grafite (scelta "B" di Giulio): ore in verde tenue, la parte oltre le ore
+   standard più chiara (--x = quota di straordinario), assenze in lilla, giorni vuoti grigio neutro, oggi con un anello */
+.dash-day-col { background: #1f2025; border-radius: 8px; }
+.dash-day-col span { background: #3fae73; border-radius: 8px; }
+.dash-day-col span.is-extra { background: linear-gradient(#7ad9a1 0 var(--x, 15%), #3fae73 0); }
+.dash-day-col span.is-assenza { background: rgba(183, 156, 246, .28); box-shadow: inset 0 0 0 1px rgba(183, 156, 246, .35); }
+.dash-day.is-off .dash-day-col { opacity: 1; background: #1a1b1f; }
+.dash-day.is-manca .dash-day-col { box-shadow: inset 0 0 0 1.5px var(--attention-fg); background: rgba(229, 180, 90, .08); }
+.dash-day.is-today .dash-day-col { box-shadow: 0 0 0 2px var(--bg-1), 0 0 0 3px rgba(147, 166, 255, .6); }
 .dash-comm .dash-bar span { background: var(--accent-fg); }
 .avatar-lg .monogramma circle { fill: var(--accent-emphasis); }
 
