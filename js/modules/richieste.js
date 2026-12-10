@@ -7,6 +7,7 @@ import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
 import { htmlStato, htmlFiltro, collegaStati, inSospeso } from "../core/pratiche.js";
+import { allineaFerie, togliFerie } from "../core/ferie-timesheet.js";
 import { generaRichiesta, testoRichiesta, nomeFileRichiesta, dataLunga } from "../core/richiesta-pdf.js";
 
 const COLL = "richieste";
@@ -212,6 +213,7 @@ export default {
             <div class="pr-info">
               <a class="rk-storico-link" href="#/richieste?r=${encodeURIComponent(s.id)}" title="Riapri con questi dati">
                 <div class="row"><strong>${esc(descr(s))}</strong></div>
+                ${s.tipo === "ferie" && s.stato === "approvata" && s.giorniFerie?.length ? `<div class="text-small color-fg-success rq-timesheet">${ic.check} ${s.giorniFerie.length === 1 ? "1 giorno" : s.giorniFerie.length + " giorni"} nel Timesheet</div>` : ""}
                 <div class="text-small text-muted text-truncate">${esc([dettaglio(s), s.motivo].filter(Boolean).join(" · ") || "—")}</div>
               </a>
               ${htmlStato("richieste", s)}
@@ -220,7 +222,9 @@ export default {
           </div>`).join("")
         : `<div class="Box-body text-small text-muted">${storico.length ? "Nessuna richiesta in sospeso." : "Qui compariranno le richieste generate. Toccane una per ricompilarla con gli stessi dati, e segna lo stato: inviata, approvata, rifiutata."}</div>`);
     };
-    collegaStati($("#rq-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico() });
+    collegaStati($("#rq-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico(),
+      // Ferie approvate → giorni segnati nel Timesheet (e tolti se lo stato torna indietro)
+      dopo: async (voce, statoPrima) => { const msg = await allineaFerie(store, COLL, voce, statoPrima); if (msg) flash(msg, "success"); } });
     $("#rq-storico").addEventListener("click", async (e) => {
       const fb = e.target.closest(".pr-filtro");
       if (fb) { filtro = fb.dataset.filtro; renderStorico(); return; }
@@ -232,11 +236,13 @@ export default {
         return;
       }
       const id = b.closest(".rk-storico-voce").dataset.id;
+      const voce = storico.find((s) => s.id === id);
       try {
+        const tolti = voce?.tipo === "ferie" && voce.stato === "approvata" ? await togliFerie(store, voce) : 0;
         await store.remove(COLL, id);
         storico.splice(storico.findIndex((s) => s.id === id), 1);
         renderStorico();
-        flash("Richiesta eliminata dallo storico.", "success");
+        flash("Richiesta eliminata dallo storico." + (tolti ? ` Tolt${tolti === 1 ? "o" : "i"} anche ${tolti === 1 ? "1 giorno" : tolti + " giorni"} di ferie dal Timesheet.` : ""), "success");
       } catch (err) { console.error(err); flash("Non riesco a eliminarla: " + err.message, "error"); }
     });
 

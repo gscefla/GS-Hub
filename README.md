@@ -40,6 +40,7 @@ Il mio assistente per il lavoro: web app personale pubblicata su GitHub Pages, c
 
 ### Stato delle pratiche
 - Nello storico di Rimborso km e Richieste ogni pratica ha uno stato modificabile (da inviare, inviata, approvata, pagata per i rimborsi, rifiutata), con la data del cambio, il conteggio di quelle in sospeso e il filtro Tutte / In sospeso. La Dashboard mostra il riquadro "Pratiche in sospeso".
+- Quando una richiesta di **ferie** passa ad "Approvata", i giorni lavorativi del periodo (esclusi weekend e festivi) vengono segnati come Ferie nel Timesheet; i giorni già compilati restano come sono. Se lo stato torna indietro o la richiesta viene eliminata, si tolgono solo i giorni messi dalla richiesta e non modificati a mano.
 
 ### Profilo
 - Dati personali e di lavoro, ore standard giornaliere (usate dal Timesheet).

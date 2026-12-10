@@ -48,7 +48,7 @@ export function htmlFiltro(tipo, storico, filtro) {
 }
 
 /** Collega i menu dello stato: salva subito la modifica e ridisegna lo storico. */
-export function collegaStati(contenitore, { store, coll, storico, ridisegna }) {
+export function collegaStati(contenitore, { store, coll, storico, ridisegna, dopo }) {
   contenitore.addEventListener("change", async (e) => {
     const sel = e.target.closest(".pr-stato");
     if (!sel) return;
@@ -65,6 +65,11 @@ export function collegaStati(contenitore, { store, coll, storico, ridisegna }) {
       Object.assign(voce, prima);
       ridisegna();
       flash("Non riesco a salvare lo stato: " + err.message, "error");
+      return;
+    }
+    if (dopo) {
+      try { await dopo(voce, prima.stato); } catch (err) { console.error(err); flash("Stato salvato, ma qualcosa non è andato: " + err.message, "error"); }
+      ridisegna();
     }
   });
 }
