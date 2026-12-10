@@ -14,6 +14,7 @@ export function dataLunga(iso) {
 /** Testo semplice del riepilogo (solo sulla pagina, non nel PDF). */
 export function testoRichiesta(d) {
   const r = [];
+  if (d.nome) r.push(`Richiedente: ${d.nome}`);
   if (d.tipo === "ferie") {
     const al = d.ferieAl && d.ferieAl !== d.ferieDal ? ` al ${dataLunga(d.ferieAl)} compresi` : "";
     r.push(`Richiesta ferie: ${al ? "dal" : "il"} ${dataLunga(d.ferieDal) || "-"}${al}`);

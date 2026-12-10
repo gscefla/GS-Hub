@@ -44,6 +44,11 @@ export function nomeCompleto(profilo, user) {
   return n || user?.name || "Utente";
 }
 
+/** Nome come va scritto nei moduli (rimborso km, richieste): sempre "Cognome Nome". */
+export function nomeModuli(profilo) {
+  return [profilo?.cognome, profilo?.nome].filter(Boolean).join(" ").trim();
+}
+
 export function oreStandard(profilo) {
   const o = Number(profilo?.oreGiornaliere);
   return o > 0 && o <= 24 ? o : ORE_DEFAULT;

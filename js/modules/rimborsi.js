@@ -7,6 +7,7 @@ import { h, esc, flash, titoloPagina, icons } from "../core/ui.js";
 import { caricaCommesse } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
+import { nomeModuli } from "../core/profilo.js";
 import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve, lineeScontrino, testoRiepilogo } from "../core/rimborso-pdf.js";
 
 const COLL = "rimborsi";
@@ -58,7 +59,7 @@ export default {
     ]);
     storico.sort((a, b) => String(b.creato || "").localeCompare(String(a.creato || "")));
 
-    const nominativo = [profilo.cognome, profilo.nome].filter(Boolean).join(" ");
+    const nominativo = nomeModuli(profilo);
     const base = { dataCompilazione: oggiIso(), dataIncarico: oggiIso(), dataFine: "", ditta: "", commessa: "", motivo: "",
       prestazione: "", kmAndata: "", kmRitorno: "", autoModello: "", autoTarga: "", nominativo };
     const daStorico = params.get("r") ? storico.find((s) => s.id === params.get("r")) : null;

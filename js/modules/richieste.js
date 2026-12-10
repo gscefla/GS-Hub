@@ -5,6 +5,7 @@
 import { h, esc, flash, titoloPagina, icons } from "../core/ui.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
+import { nomeModuli } from "../core/profilo.js";
 import { generaRichiesta, testoRichiesta, nomeFileRichiesta, dataLunga } from "../core/richiesta-pdf.js";
 
 const COLL = "richieste";
@@ -29,7 +30,7 @@ export default {
 
   async render(root, { store, profilo, params }) {
     const storico = (await store.list(COLL).catch(() => [])).sort((a, b) => String(b.creato || "").localeCompare(String(a.creato || "")));
-    const nomeProfilo = [profilo.nome, profilo.cognome].filter(Boolean).join(" ");
+    const nomeProfilo = nomeModuli(profilo); // regola unica: "Cognome Nome"
     const base = { reparto: profilo.reparto || storico[0]?.reparto || "", data: oggiIso(), nome: nomeProfilo, tipo: "ferie",
       giorno: oggiIso(), ingresso: "", uscita: "", assenzaDa: "", assenzaA: "", ferieDal: oggiIso(), ferieAl: "", motivo: "" };
     const daStorico = params.get("r") ? storico.find((s) => s.id === params.get("r")) : null;
@@ -49,8 +50,8 @@ export default {
                   <input class="form-control" id="rq-reparto" name="reparto" value="${esc(dati.reparto)}" placeholder="es. UTE CEFLA PESARO" required></div>
                 <div class="form-group"><label for="rq-data">Data</label>
                   <input class="form-control" type="date" id="rq-data" name="data" value="${esc(dati.data)}" required></div>
-                <div class="form-group"><label for="rq-nome">Nome</label>
-                  <input class="form-control" id="rq-nome" name="nome" value="${esc(dati.nome)}" placeholder="Nome Cognome" required></div>
+                <div class="form-group"><label for="rq-nome">Nome <span class="text-muted text-small">(Cognome Nome)</span></label>
+                  <input class="form-control" id="rq-nome" name="nome" value="${esc(dati.nome)}" placeholder="Cognome Nome" required></div>
               </div>
 
               <div class="form-group"><label>Tipo di richiesta</label>
@@ -174,7 +175,7 @@ export default {
       try {
         const firma = await caricaFirma().catch((e) => { console.warn("Firma in stampatello:", e); return null; });
         const bytes = await generaRichiesta(await scaricaPdf(URL_MATRICE), d, firma);
-        const nome = nomeFileRichiesta(profilo.cognome || d.nome.split(" ").pop(), d);
+        const nome = nomeFileRichiesta(profilo.cognome || d.nome.split(" ")[0], d);
         const blob = new Blob([bytes], { type: "application/pdf" });
         aggiorna();
         risultato = { url: URL.createObjectURL(blob) };
