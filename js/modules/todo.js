@@ -2,6 +2,7 @@
 // Dati: users/{uid}/todo/{id} = { titolo, commessa, scadenza, fatto, creato, completato }
 
 import { h, esc, flash, titoloPagina, icons, annullabile } from "../core/ui.js";
+import { aggiornaBadgeTodo } from "../core/promemoria.js";
 import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa, testoCommessa } from "../core/commesse.js";
 
 const COLLEZIONE = "todo";
@@ -25,9 +26,9 @@ export default {
   title: "To-do",
   icon: ic.checklist,
 
-  async render(root, { store }) {
+  async render(root, { store, params }) {
     const clienti = await caricaClienti(store);
-    const state = { todo: [], commesse: await caricaCommesse(store), filtro: "aperte", cerca: "", modifica: null };
+    const state = { todo: [], commesse: await caricaCommesse(store), filtro: params?.get("filtro") === "scadenza" ? "scadenza" : "aperte", cerca: "", modifica: null };
     state.todo = (await store.list(COLLEZIONE)).filter((t) => t.titolo);
 
     root.appendChild(h(`
@@ -56,6 +57,7 @@ export default {
     };
 
     function render() {
+      aggiornaBadgeTodo(state.todo);
       const aperte = state.todo.filter((t) => !t.fatto).length;
       const chiuse = state.todo.length - aperte;
       const conScad = state.todo.filter((t) => !t.fatto && t.scadenza).length;

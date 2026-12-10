@@ -1,5 +1,6 @@
 // Dashboard: riepilogo di presenze, to-do e commesse, con azioni veloci.
 import { inSospeso, stato } from "../core/pratiche.js";
+import { bell, scadenzeVicine, aggiornaBadgeTodo, riassunto, nascostoOggi, nascondiOggi, htmlVoce, chiudi } from "../core/promemoria.js";
 import { h, esc, flash, icons, monogramma, annullabile } from "../core/ui.js";
 import { nomeCompleto, oreStandard } from "../core/profilo.js";
 import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa } from "../core/commesse.js";
@@ -103,6 +104,8 @@ export default {
             <a class="btn" href="#/commesse?modo=nuova">${ic.plus}<span>Nuova commessa</span></a>
           </div>
         </div>
+        <!-- Promemoria: attività scadute, in scadenza oggi o domani (compare solo se ce ne sono) -->
+        <div id="dash-promemoria"></div>
         <!-- Riepilogo numerico: settimana, mese, saldo e giorni da compilare -->
         <div class="dash-kpi" id="dash-kpi"></div>
         <div class="dash-grid">
@@ -268,8 +271,8 @@ export default {
         const id = cb.closest("[data-id]").dataset.id;
         const t = todo.find((x) => x.id === id);
         try {
-          await store.update("todo", id, { fatto: true, completato: Date.now() }); t.fatto = true; renderTodo();
-          annullabile(`Completata: ${t.titolo}`, async () => { await store.update("todo", id, { fatto: false, completato: null }); t.fatto = false; renderTodo(); });
+          await store.update("todo", id, { fatto: true, completato: Date.now() }); t.fatto = true; renderTodo(); renderPromemoria();
+          annullabile(`Completata: ${t.titolo}`, async () => { await store.update("todo", id, { fatto: false, completato: null }); t.fatto = false; renderTodo(); renderPromemoria(); });
         }
         catch (e) { console.error(e); cb.checked = false; flash("Aggiornamento non riuscito.", "error"); }
       }));
@@ -285,11 +288,33 @@ export default {
           if (t.commessa) registraCommessa(store, t.commessa);
           todo.push({ id, ...t });
           flash("Attività aggiunta.", "success");
-          renderTodo(); renderCommesse();
+          renderTodo(); renderCommesse(); renderPromemoria();
           $("#dash-todo-form [name=titolo]").focus();
         }
         catch (err) { console.error(err); flash("Salvataggio non riuscito.", "error"); }
       });
+    }
+
+    // Striscia in alto con le attività scadute, di oggi e di domani.
+    // "×" la nasconde fino a domani.
+    function renderPromemoria() {
+      const box = $("#dash-promemoria");
+      aggiornaBadgeTodo(todo);
+      const s = scadenzeVicine(todo, now);
+      const r = riassunto(s);
+      if (!r.n || nascostoOggi(oggi)) { box.className = ""; box.innerHTML = ""; return; }
+      const urgente = s.scadute.length + s.perOggi.length > 0;
+      const voci = [...s.scadute.map((t) => htmlVoce(t, "scaduta", fmtData)), ...s.perOggi.map((t) => htmlVoce(t, "oggi", fmtData)), ...s.perDomani.map((t) => htmlVoce(t, "domani", fmtData))];
+      box.className = `promemoria ${urgente ? "is-urgente" : ""}`;
+      box.innerHTML = `
+        <span class="promemoria-icona">${bell}</span>
+        <div class="promemoria-corpo">
+          <div class="promemoria-titolo"><strong>${esc(r.testo)}</strong></div>
+          <div class="promemoria-voci">${voci.slice(0, 4).join("")}${voci.length > 4 ? `<a class="promemoria-altre" href="#/todo?filtro=scadenza">+${voci.length - 4}</a>` : ""}</div>
+        </div>
+        <a class="btn btn-sm promemoria-apri" href="#/todo?filtro=scadenza">Apri</a>
+        <button type="button" class="promemoria-chiudi" title="Nascondi fino a domani" aria-label="Nascondi fino a domani">${chiudi}</button>`;
+      box.querySelector(".promemoria-chiudi").addEventListener("click", () => { nascondiOggi(oggi); renderPromemoria(); });
     }
 
     function renderCommesse() {
@@ -313,7 +338,7 @@ export default {
           </a>`).join("") : `<div class="Box-body text-muted text-small">Nessuna ora assegnata a una commessa questo mese.</div>`}`;
     }
 
-    function aggiornaTutto() { renderKpi(); renderOggi(); renderSettimana(); renderPratiche(); renderTodo(); renderCommesse(); }
+    function aggiornaTutto() { renderPromemoria(); renderKpi(); renderOggi(); renderSettimana(); renderPratiche(); renderTodo(); renderCommesse(); }
     aggiornaTutto();
   },
 };

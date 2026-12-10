@@ -12,6 +12,7 @@ import commesse from "./modules/commesse.js";
 import rimborsi from "./modules/rimborsi.js";
 import richieste from "./modules/richieste.js";
 import { caricaProfilo, nomeCompleto, applicaColoreMonogramma } from "./core/profilo.js";
+import { aggiornaBadgeTodo } from "./core/promemoria.js";
 import { VERSIONE } from "./version.js";
 import { attivaSuggerimentiCommesse } from "./core/suggerimenti-commesse.js";
 
@@ -34,6 +35,7 @@ function renderNav(current) {
     <a class="UnderlineNav-item" href="#/${m.id}" ${m.id === current ? 'aria-current="page"' : ""}>
       ${m.icon || ""}<span>${esc(m.title)}</span>
     </a>`).join("");
+  aggiornaBadgeTodo(); // rimette il numero delle scadenze accanto a "To-do"
 }
 
 function renderUser(user) {
@@ -119,6 +121,7 @@ async function start() {
   store.onAuth(async (user) => {
     profilo = user ? await caricaProfilo(store, user) : null;
     if (user) attivaSuggerimentiCommesse(store);
+    if (user) store.list("todo").then(aggiornaBadgeTodo).catch(() => {});
     renderUser(user);
     route();
   });

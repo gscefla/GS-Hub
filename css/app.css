@@ -800,3 +800,48 @@ tr.is-evidenziata td { background: var(--accent-subtle) !important; transition: 
   .mono-colori { grid-template-columns: repeat(7, 34px); gap: 12px; }
   .mono-colore { width: 34px; height: 34px; }
 }
+
+/* Promemoria scadenze (Dashboard) e numero accanto a "To-do" nel menu */
+.promemoria {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent-fg) 35%, transparent); border-left-width: 3px; border-left-color: var(--accent-fg);
+  border-radius: var(--radius); background: var(--accent-subtle);
+}
+.promemoria.is-urgente { border-color: color-mix(in srgb, var(--attention-fg) 40%, transparent); border-left-color: var(--attention-fg); background: var(--attention-subtle); }
+.promemoria-icona { flex: none; display: flex; width: 32px; height: 32px; align-items: center; justify-content: center; border-radius: 50%; background: color-mix(in srgb, var(--accent-fg) 18%, transparent); }
+.promemoria-icona svg { fill: var(--accent-fg); }
+.promemoria.is-urgente .promemoria-icona { background: color-mix(in srgb, var(--attention-fg) 20%, transparent); }
+.promemoria.is-urgente .promemoria-icona svg { fill: var(--attention-fg); }
+.promemoria-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.promemoria-titolo { font-size: 14px; }
+.promemoria-voci { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.promemoria-voce { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; color: var(--fg-default); font-size: 13px; }
+.promemoria-voce:hover { text-decoration: none; color: var(--accent-fg); }
+.promemoria-voce .Label { flex: none; }
+.promemoria-altre { font-size: 13px; color: var(--fg-muted); align-self: center; }
+.promemoria-apri { flex: none; }
+.promemoria-chiudi { flex: none; display: flex; padding: 6px; border: 0; background: none; border-radius: 6px; cursor: pointer; }
+.promemoria-chiudi svg { fill: var(--fg-muted); }
+.promemoria-chiudi:hover { background: var(--btn-hover); }
+.nav-badge {
+  margin-left: 6px; min-width: 18px; padding: 0 5px; font-size: 11px; font-weight: 600; line-height: 18px;
+  text-align: center; border-radius: 2em; background: var(--btn-hover); color: var(--fg-default);
+}
+.nav-badge.is-urgente { background: var(--danger-fg); color: #fff; }
+@media (min-width: 1000px) { .nav-badge { margin-left: auto; } }
+@media (max-width: 900px) { #dash-promemoria { order: 0; } .dash-head { order: -1; } }
+@media (max-width: 700px) {
+  .promemoria { flex-wrap: wrap; align-items: flex-start; padding: 10px 10px 10px 12px; }
+  .promemoria-corpo { flex-basis: calc(100% - 90px); }
+  .promemoria-voci { flex-direction: column; gap: 6px; }
+  .promemoria-apri { display: none; }
+  .promemoria-chiudi { margin: -4px -4px 0 auto; }
+}
+@media (max-width: 700px) { .UnderlineNav-item .nav-badge { margin-left: auto; } }
+@media (max-width: 700px) {
+  .AppHeader-logo { position: relative; }
+  .AppHeader-logo.has-promemoria::after {
+    content: ""; position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--danger-fg); border: 2px solid var(--header-bg);
+  }
+}
