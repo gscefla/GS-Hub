@@ -663,7 +663,9 @@ a.dash-day:hover { text-decoration: none; background: var(--row-hover); }
 .dash-day.is-manca .dash-day-col { box-shadow: inset 0 0 0 1.5px var(--attention-fg); background: color-mix(in srgb, var(--attention-fg) 10%, transparent); }
 .dash-sett-tot { color: var(--fg-default); }
 /* Timesheet: giorno aperto dalla Dashboard */
-tr.is-evidenziata td { background: var(--accent-subtle) !important; transition: background .4s; }
+/* Un'unica fascia sulla riga (non sulle singole celle) con la barra a sinistra come "oggi"; poi sfuma */
+.table.tabella-presenze tbody tr { transition: background-color .6s ease, box-shadow .6s ease; }
+.table.tabella-presenze tbody tr.is-evidenziata { background-color: color-mix(in srgb, var(--accent-emphasis) 12%, transparent); box-shadow: inset 3px 0 0 var(--accent-emphasis); }
 /* Timesheet su computer: colonne strette dove basta, così le Note hanno più spazio (vale per Dark e Light) */
 @media (min-width: 701px) {
   .tabella-presenze th, .tabella-presenze td { padding-left: 8px; padding-right: 8px; }

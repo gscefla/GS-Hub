@@ -444,7 +444,8 @@ export default {
       if (giornoDaEvidenziare) {
         const tr = root.querySelector(`tr[data-giorno="${giornoDaEvidenziare}"]`);
         tr?.scrollIntoView({ block: "center", behavior: "smooth" });
-        tr?.querySelector('[name="ore"]')?.focus();
+        // Su telefono niente focus: farebbe comparire l'anello blu (e la tastiera) sul campo ore
+        if (!TELEFONO.matches) tr?.querySelector('[name="ore"]')?.focus({ preventScroll: true });
       }
     }
 
