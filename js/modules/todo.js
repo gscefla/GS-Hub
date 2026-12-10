@@ -1,7 +1,7 @@
 // Modulo To-do: attività organizzate per commessa.
 // Dati: users/{uid}/todo/{id} = { titolo, commessa, scadenza, fatto, creato, completato }
 
-import { h, esc, flash, titoloPagina, icons } from "../core/ui.js";
+import { h, esc, flash, titoloPagina, icons, annullabile } from "../core/ui.js";
 import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa, testoCommessa } from "../core/commesse.js";
 
 const COLLEZIONE = "todo";
@@ -237,7 +237,11 @@ export default {
           await store.remove(COLLEZIONE, id);
           state.todo = state.todo.filter((x) => x.id !== id);
           render();
-          flash(`Eliminata: ${t?.titolo || ""}`);
+          annullabile(`Attività eliminata: ${t?.titolo || ""}`, async () => {
+            const { id: _, ...dati } = t;
+            await store.set(COLLEZIONE, id, dati);
+            state.todo.push(t); render();
+          });
         } catch (err) { flash("Errore: " + (err.code || err.message), "error"); }
       }
     });
@@ -254,6 +258,11 @@ export default {
         await store.set(COLLEZIONE, id, dati);
         e.target.closest(".todo-row").classList.toggle("is-done", t.fatto);
         setTimeout(render, 350); // lascia vedere la spunta prima di spostarla
+        if (t.fatto) annullabile(`Completata: ${t.titolo}`, async () => {
+          t.fatto = false; t.completato = null;
+          const { id: _, ...d } = t;
+          await store.set(COLLEZIONE, id, d); render();
+        });
       } catch (err) {
         flash("Errore: " + (err.code || err.message), "error");
         t.fatto = !t.fatto; render();

@@ -232,6 +232,24 @@ textarea.form-control { height: auto; min-height: 64px; resize: vertical; }
 .flash-success { border-color: var(--success-fg); background-image: linear-gradient(var(--success-subtle), var(--success-subtle)); }
 .flash-error { border-color: var(--danger-fg); background-image: linear-gradient(var(--danger-subtle), var(--danger-subtle)); }
 .flash-warn { border-color: var(--attention-fg); background-image: linear-gradient(var(--attention-subtle), var(--attention-subtle)); }
+/* Avviso con "Annulla" */
+.flash-undo { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px 16px;
+  border-color: var(--border-default); background-image: none; animation: flash-in .18s ease-out; }
+.flash-undo.is-uscita { opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .18s; }
+.flash-undo-msg { flex: 1; min-width: 0; }
+.flash-undo-btn { font: inherit; font-weight: 600; color: var(--accent-fg); background: none; border: 0; padding: 6px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.flash-undo-btn:hover { background: var(--accent-subtle); }
+.flash-undo-x { font-size: 18px; line-height: 1; color: var(--fg-muted); background: none; border: 0; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.flash-undo-x:hover { color: var(--fg-default); background: var(--btn-hover); }
+.flash-undo-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--accent-emphasis); transform-origin: left; animation: flash-tempo linear forwards; }
+.flash-undo.is-pausa .flash-undo-bar { animation-play-state: paused; }
+@keyframes flash-tempo { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes flash-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 700px) {
+  .flash-area { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .flash { max-width: none; min-width: 0; }
+  .flash-undo-btn { padding: 10px 12px; }
+}
 .flash-inline { position: static; box-shadow: none; max-width: none; margin-bottom: 16px; }
 
 /* Blankslate */

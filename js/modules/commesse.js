@@ -2,7 +2,7 @@
 // Dati: users/{uid}/commesse/{chiave} = { nome, cliente, stato, referente, contatti, note, allegati }
 //       users/{uid}/allegati/{id}     = { nome, tipo, dimensione, dati (base64) }  ← solo file caricati
 
-import { h, esc, flash, titoloPagina } from "../core/ui.js";
+import { h, esc, flash, titoloPagina, annullabile } from "../core/ui.js";
 import { caricaFile, cartellaCommessa, cestinaFile, DriveScaduto } from "../core/drive.js";
 import { COLL_COMMESSE, STATI, chiaveCommessa, caricaCommesseComplete, rinominaCommessa } from "../core/commesse.js";
 
@@ -278,16 +278,22 @@ export default {
           const vecchio = allegati[id];
           delete allegati[id];
           try {
+            const file = !vecchio.url ? await store.get(COLL_FILE, id) : null;
             await salvaAllegati();
-            if (!vecchio.url) await store.remove(COLL_FILE, id);
+            if (file) await store.remove(COLL_FILE, id);
             disegnaAllegati();
-            let nota = "";
-            if (vecchio.driveId) {
-              const token = store.driveTokenSalvato?.();
-              try { if (!token) throw new DriveScaduto(); await cestinaFile(token, vecchio.driveId); nota = " (spostato nel cestino di Drive)"; }
-              catch { nota = " (il file resta nel tuo Drive)"; }
-            }
-            flash(`Allegato eliminato: ${vecchio.nome}${nota}`);
+            annullabile(`Allegato eliminato: ${vecchio.nome}`, async () => {
+              if (file) { const { id: _, ...f } = file; await store.set(COLL_FILE, id, f); }
+              allegati[id] = vecchio; await salvaAllegati(); disegnaAllegati();
+            }, {
+              // Il file su Drive va nel cestino solo quando non si può più annullare
+              definitivo: async () => {
+                if (!vecchio.driveId) return;
+                const token = store.driveTokenSalvato?.();
+                try { if (!token) throw new DriveScaduto(); await cestinaFile(token, vecchio.driveId); flash("File spostato nel cestino di Drive.", "info", 2500); }
+                catch { flash("Il file resta nel tuo Drive.", "info", 2500); }
+              },
+            });
           } catch (err) { allegati[id] = vecchio; flash("Errore: " + (err.code || err.message), "error"); }
         }
       });

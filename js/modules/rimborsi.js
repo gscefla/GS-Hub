@@ -3,7 +3,7 @@
 // Il modulo vuoto (matrice) è in assets/: per aggiornarlo basta sostituire il file e URL_MODULO.
 // Dati: users/{uid}/rimborsi/{id} = { dati del modulo, ricevute: [{nome, importo}] }  ← storico
 
-import { h, esc, flash, titoloPagina, icons } from "../core/ui.js";
+import { h, esc, flash, titoloPagina, icons, annullabile } from "../core/ui.js";
 import { caricaCommesse, caricaClienti, testoCommessa } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
@@ -306,23 +306,23 @@ export default {
     };
     collegaStati($("#rk-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico() });
 
-    // Elimina dallo storico: primo tocco chiede conferma, il secondo elimina.
+    // Elimina dallo storico subito, con "Annulla" per qualche secondo.
     $("#rk-storico").addEventListener("click", async (e) => {
       const fb = e.target.closest(".pr-filtro");
       if (fb) { filtro = fb.dataset.filtro; renderStorico(); return; }
       const b = e.target.closest(".rk-elimina");
       if (!b) return;
-      if (!b.classList.contains("is-conferma")) {
-        root.querySelectorAll(".rk-elimina.is-conferma").forEach((x) => { x.classList.remove("is-conferma"); x.innerHTML = ic.trash; });
-        b.classList.add("is-conferma"); b.innerHTML = "Elimina?";
-        return;
-      }
       const id = b.closest(".rk-storico-voce").dataset.id;
+      const pos = storico.findIndex((s) => s.id === id), voce = storico[pos];
       try {
         await store.remove(COLL, id);
-        storico.splice(storico.findIndex((s) => s.id === id), 1);
+        storico.splice(pos, 1);
         renderStorico();
-        flash("Rimborso eliminato dallo storico.", "success");
+        annullabile("Rimborso eliminato dallo storico.", async () => {
+          const { id: _, ...dati } = voce;
+          await store.set(COLL, id, dati);
+          storico.splice(Math.min(pos, storico.length), 0, voce); renderStorico();
+        });
       } catch (err) { console.error(err); flash("Non riesco a eliminarlo: " + err.message, "error"); }
     });
 

@@ -2,7 +2,7 @@
 // Dati: users/{uid}/presenze/{YYYY-MM-DD} = { data, ore, tipo, commessa, note, aggiornato }
 // Elenco commesse usate: users/{uid}/commesse/{chiave} = { nome, ultimoUso }
 
-import { h, esc, flash, icons, monogramma, titoloPagina } from "../core/ui.js";
+import { h, esc, flash, icons, monogramma, titoloPagina, annullabile } from "../core/ui.js";
 import { nomeCompleto, oreStandard } from "../core/profilo.js";
 
 const COLLEZIONE = "presenze";
@@ -254,8 +254,9 @@ export default {
         if (Number.isNaN(ore)) return flash("Ore non valide: usa un numero tra 0 e 24 (es. 7,5 o 7:30).", "error");
         const prec = state.records[oggi] || {};
         await salva(oggi, { ore, tipo: $("#tipo-oggi").value, commessa: $("#commessa-oggi").value.trim(), note: prec.note || "" });
-        flash("Presenza di oggi salvata.", "success");
         renderAll();
+        if (!recordVuoto(prec) && state.records[oggi]) annullabile(`Oggi aggiornato: ${fmtOre(prec.ore) || 0}h → ${fmtOre(state.records[oggi].ore) || 0}h`, () => ripristina(oggi, prec));
+        else if (state.records[oggi]) flash("Presenza di oggi salvata.", "success");
       });
     }
 
@@ -389,11 +390,13 @@ export default {
     /* --- Salvataggio --- */
     async function salva(giorno, { ore, tipo, commessa, note }) {
       const vuoto = recordVuoto({ ore, tipo, commessa, note });
+      const prima = state.records[giorno];
       statoEl.textContent = "Salvataggio…";
       try {
         if (vuoto) {
           await store.remove(COLLEZIONE, giorno);
           delete state.records[giorno];
+          if (prima && !recordVuoto(prima)) annullabile(`Giorno svuotato: ${dataCorta(giorno)}`, () => ripristina(giorno, prima));
         } else {
           const rec = { data: giorno, ore: ore ?? 0, tipo: tipo || "", commessa: commessa || "", note: note || "" };
           await store.set(COLLEZIONE, giorno, rec);
@@ -408,6 +411,14 @@ export default {
         throw e;
       }
     }
+
+    // Rimette un giorno com'era (tasto Annulla)
+    async function ripristina(giorno, rec) {
+      await store.set(COLLEZIONE, giorno, rec);
+      state.records[giorno] = rec;
+      renderAll();
+    }
+    const dataCorta = (g) => new Date(g + "T12:00").toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" });
 
     $("#righe").addEventListener("change", async (e) => {
       const tr = e.target.closest("tr[data-giorno]");

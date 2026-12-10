@@ -22,6 +22,39 @@ export function flash(msg, type = "info", ms = 3500) {
   setTimeout(() => el.remove(), ms);
 }
 
+/**
+ * Avviso con il tasto "Annulla" (sostituisce le conferme a due tocchi).
+ * L'azione è già fatta quando compare; "Annulla" chiama annulla() per rimetterla com'era.
+ * Allo scadere (o se lo chiudi) chiama definitivo(): lì vanno i passi che non si possono
+ * rimettere, come spostare un file nel cestino di Drive. Il tempo si ferma col mouse sopra.
+ */
+export function annullabile(msg, annulla, { ms = 6000, definitivo } = {}) {
+  const area = document.getElementById("flash-area");
+  // un solo avviso "Annulla" alla volta: il precedente diventa definitivo
+  area.querySelectorAll(".flash-undo").forEach((x) => x._chiudi?.());
+  const el = h(`<div class="flash flash-undo" role="status">
+    <span class="flash-undo-msg">${esc(msg)}</span>
+    <button type="button" class="flash-undo-btn">Annulla</button>
+    <button type="button" class="flash-undo-x" aria-label="Chiudi">&times;</button>
+    <span class="flash-undo-bar" style="animation-duration:${ms}ms"></span>
+  </div>`);
+  let finito = false, resto = ms, inizio = Date.now(), timer;
+  const chiudi = (fn) => {
+    if (finito) return; finito = true; clearTimeout(timer);
+    el.classList.add("is-uscita"); setTimeout(() => el.remove(), 180);
+    Promise.resolve(fn?.()).catch((err) => { console.error(err); flash("Operazione non riuscita: " + (err.code || err.message), "error"); });
+  };
+  el._chiudi = () => chiudi(definitivo);
+  const avvia = () => { inizio = Date.now(); timer = setTimeout(() => chiudi(definitivo), resto); };
+  el.addEventListener("mouseenter", () => { clearTimeout(timer); resto -= Date.now() - inizio; el.classList.add("is-pausa"); });
+  el.addEventListener("mouseleave", () => { el.classList.remove("is-pausa"); avvia(); });
+  el.querySelector(".flash-undo-btn").addEventListener("click", () => chiudi(async () => { await annulla(); flash("Ripristinato.", "success", 2000); }));
+  el.querySelector(".flash-undo-x").addEventListener("click", () => chiudi(definitivo));
+  area.appendChild(el);
+  avvia();
+  return el;
+}
+
 // Monogramma circolare dell'utente: iniziali di nome e cognome.
 export function iniziali(nome) {
   const parti = String(nome || "").trim().split(/\s+/).filter(Boolean);

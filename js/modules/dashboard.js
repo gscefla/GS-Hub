@@ -1,6 +1,6 @@
 // Dashboard: riepilogo di presenze, to-do e commesse, con azioni veloci.
 import { inSospeso, stato } from "../core/pratiche.js";
-import { h, esc, flash, icons, monogramma } from "../core/ui.js";
+import { h, esc, flash, icons, monogramma, annullabile } from "../core/ui.js";
 import { nomeCompleto, oreStandard } from "../core/profilo.js";
 import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa } from "../core/commesse.js";
 import {
@@ -170,11 +170,16 @@ export default {
         const rec = { ...(records[oggi] || {}), data: oggi, ore: ore ?? 0, tipo: f.tipo.value, commessa: f.commessa.value.trim() };
         rec.note = rec.note || "";
         try {
+          const prima = records[oggi];
           await store.set("presenze", oggi, rec);
           if (rec.commessa) registraCommessa(store, rec.commessa);
           records[oggi] = rec;
-          flash("Ore di oggi salvate.", "success");
           aggiornaTutto();
+          // Se oggi era già compilato, il salvataggio lo sovrascrive: si può tornare indietro
+          if (prima && !recordVuoto(prima)) annullabile(`Oggi aggiornato: ${fmtOre(prima.ore) || 0}h → ${fmtOre(rec.ore) || 0}h`, async () => {
+            await store.set("presenze", oggi, prima); records[oggi] = prima; aggiornaTutto();
+          });
+          else flash("Ore di oggi salvate.", "success");
         } catch (err) { console.error(err); flash("Salvataggio non riuscito.", "error"); }
       });
     }
@@ -262,7 +267,10 @@ export default {
       $("#dash-todo").querySelectorAll(".todo-check").forEach((cb) => cb.addEventListener("change", async () => {
         const id = cb.closest("[data-id]").dataset.id;
         const t = todo.find((x) => x.id === id);
-        try { await store.update("todo", id, { fatto: true, completato: Date.now() }); t.fatto = true; flash("Attività completata.", "success"); renderTodo(); }
+        try {
+          await store.update("todo", id, { fatto: true, completato: Date.now() }); t.fatto = true; renderTodo();
+          annullabile(`Completata: ${t.titolo}`, async () => { await store.update("todo", id, { fatto: false, completato: null }); t.fatto = false; renderTodo(); });
+        }
         catch (e) { console.error(e); cb.checked = false; flash("Aggiornamento non riuscito.", "error"); }
       }));
       $("#dash-todo-form").addEventListener("submit", async (e) => {

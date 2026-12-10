@@ -2,12 +2,12 @@
 // con la firma del richiedente scritta a mano. Il PDF si genera nel browser.
 // Dati: users/{uid}/richieste/{id} = dati della richiesta (storico)
 
-import { h, esc, flash, titoloPagina, icons } from "../core/ui.js";
+import { h, esc, flash, titoloPagina, icons, annullabile } from "../core/ui.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
 import { htmlStato, htmlFiltro, collegaStati, inSospeso } from "../core/pratiche.js";
-import { allineaFerie, togliFerie } from "../core/ferie-timesheet.js";
+import { allineaFerie, togliFerie, segnaFerie } from "../core/ferie-timesheet.js";
 import { generaRichiesta, testoRichiesta, nomeFileRichiesta, dataLunga } from "../core/richiesta-pdf.js";
 
 const COLL = "richieste";
@@ -230,19 +230,19 @@ export default {
       if (fb) { filtro = fb.dataset.filtro; renderStorico(); return; }
       const b = e.target.closest(".rk-elimina");
       if (!b) return;
-      if (!b.classList.contains("is-conferma")) {
-        root.querySelectorAll(".rk-elimina.is-conferma").forEach((x) => { x.classList.remove("is-conferma"); x.innerHTML = ic.trash; });
-        b.classList.add("is-conferma"); b.innerHTML = "Elimina?";
-        return;
-      }
       const id = b.closest(".rk-storico-voce").dataset.id;
-      const voce = storico.find((s) => s.id === id);
+      const pos = storico.findIndex((s) => s.id === id), voce = storico[pos];
       try {
         const tolti = voce?.tipo === "ferie" && voce.stato === "approvata" ? await togliFerie(store, voce) : 0;
         await store.remove(COLL, id);
-        storico.splice(storico.findIndex((s) => s.id === id), 1);
+        storico.splice(pos, 1);
         renderStorico();
-        flash("Richiesta eliminata dallo storico." + (tolti ? ` Tolt${tolti === 1 ? "o" : "i"} anche ${tolti === 1 ? "1 giorno" : tolti + " giorni"} di ferie dal Timesheet.` : ""), "success");
+        annullabile("Richiesta eliminata." + (tolti ? ` Tolt${tolti === 1 ? "o" : "i"} ${tolti === 1 ? "1 giorno" : tolti + " giorni"} di ferie dal Timesheet.` : ""), async () => {
+          const { id: _, ...dati } = voce;
+          await store.set(COLL, id, dati);
+          if (tolti) await segnaFerie(store, voce); // rimette anche i giorni di ferie
+          storico.splice(Math.min(pos, storico.length), 0, voce); renderStorico();
+        });
       } catch (err) { console.error(err); flash("Non riesco a eliminarla: " + err.message, "error"); }
     });
 
