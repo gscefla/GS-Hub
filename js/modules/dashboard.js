@@ -1,4 +1,5 @@
 // Dashboard: riepilogo di presenze, to-do e commesse, con azioni veloci.
+import { inSospeso, stato } from "../core/pratiche.js";
 import { h, esc, flash, icons, monogramma } from "../core/ui.js";
 import { nomeCompleto, oreStandard } from "../core/profilo.js";
 import { caricaCommesse, registraCommessa } from "../core/commesse.js";
@@ -8,6 +9,7 @@ import {
 } from "./presenze.js";
 
 const ic = {
+  inbox: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M2.8 2.06A1.75 1.75 0 0 1 4.41 1h7.18c.7 0 1.333.417 1.61 1.06l2.74 6.395c.04.093.06.194.06.295v4.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25v-4.5c0-.101.02-.202.06-.295Zm1.61.44a.25.25 0 0 0-.23.152L1.887 8H4.75a.75.75 0 0 1 .6.3L6.625 10h2.75l1.275-1.7a.75.75 0 0 1 .6-.3h2.863L11.82 2.652a.25.25 0 0 0-.23-.152Zm10.09 7h-2.875l-1.275 1.7a.75.75 0 0 1-.6.3h-3.5a.75.75 0 0 1-.6-.3L4.375 9.5H1.5v3.75c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25Z"/></svg>',
   home: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M6.906.664a1.749 1.749 0 0 1 2.187 0l5.25 4.2c.415.332.657.835.657 1.367v7.019A1.75 1.75 0 0 1 13.25 15h-3.5a.75.75 0 0 1-.75-.75V9H7v5.25a.75.75 0 0 1-.75.75h-3.5A1.75 1.75 0 0 1 1 13.25V6.23c0-.531.242-1.034.657-1.366l5.25-4.2Zm1.25 1.171a.25.25 0 0 0-.312 0l-5.25 4.2a.25.25 0 0 0-.094.196v7.019c0 .138.112.25.25.25H5.5V8.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v5.25h2.75a.25.25 0 0 0 .25-.25V6.23a.25.25 0 0 0-.094-.195Z"/></svg>',
   plus: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>',
   alert: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>',
@@ -39,15 +41,17 @@ export default {
     const lun = new Date(now); lun.setHours(0, 0, 0, 0); lun.setDate(lun.getDate() - ((lun.getDay() + 6) % 7));
     const da = iso(new Date(Math.min(lun, new Date(anno, mese, 1))));
 
-    let records = {}, todo = [], commesse = [];
+    let records = {}, todo = [], commesse = [], rimborsi = [], richieste = [];
     try {
-      const [pres, td, cm] = await Promise.all([
+      const [pres, td, cm, rb, rq] = await Promise.all([
         store.listRange("presenze", "data", `${anno - 1}-12-01`, `${anno}-12-31`),
         store.list("todo"),
         caricaCommesse(store),
+        store.list("rimborsi").catch(() => []),
+        store.list("richieste").catch(() => []),
       ]);
       records = Object.fromEntries(pres.map((r) => [r.data, r]));
-      todo = td; commesse = cm;
+      todo = td; commesse = cm; rimborsi = rb; richieste = rq;
     } catch (e) {
       console.error(e);
       flash("Impossibile caricare i dati della dashboard.", "error");
@@ -103,6 +107,7 @@ export default {
             <div id="dash-mancanti"></div>
           </div>
           <div class="stack">
+            <div class="Box" id="dash-pratiche"></div>
             <div class="Box" id="dash-todo"></div>
             <div class="Box" id="dash-commesse"></div>
           </div>
@@ -196,6 +201,37 @@ export default {
         </div>` : "";
     }
 
+    // Pratiche in sospeso: rimborsi km non pagati/rifiutati, richieste non approvate/rifiutate.
+    function renderPratiche() {
+      const fmtB = (k) => (k ? `${k.slice(8, 10)}/${k.slice(5, 7)}/${k.slice(2, 4)}` : "");
+      const eur = (n) => "€ " + (Number(n) || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const voci = [
+        ...rimborsi.filter((s) => inSospeso("rimborsi", s)).map((s) => ({ tipo: "rimborsi", s, creato: s.creato,
+          titolo: `Rimborso km ${fmtB(s.dataIncarico)}`, sotto: [s.ditta, s.totaleSpese ? eur(s.totaleSpese) : ""].filter(Boolean).join(" · ") })),
+        ...richieste.filter((s) => inSospeso("richieste", s)).map((s) => ({ tipo: "richieste", s, creato: s.creato,
+          titolo: s.tipo === "ferie" ? `Ferie ${fmtB(s.ferieDal)}${s.ferieAl && s.ferieAl !== s.ferieDal ? ` → ${fmtB(s.ferieAl)}` : ""}` : `Modifica orario ${fmtB(s.giorno)}`,
+          sotto: s.motivo || "" })),
+      ].sort((a, b) => String(b.creato || "").localeCompare(String(a.creato || "")));
+      const nR = voci.filter((v) => v.tipo === "rimborsi").length, nQ = voci.length - nR;
+      const daInviare = voci.filter((v) => stato(v.tipo, v.s).id === "dainviare").length;
+      $("#dash-pratiche").innerHTML = `
+        <div class="Box-header"><span class="Box-title">${ic.inbox} Pratiche in sospeso</span>
+          ${voci.length ? `<span class="Counter">${voci.length}</span>` : ""}
+          ${daInviare ? `<span class="Label Label--attention">${daInviare} da inviare</span>` : ""}
+          <span class="spacer"></span></div>
+        <div class="dash-prat-sintesi">
+          <a href="#/rimborsi" class="dash-prat-tot"><span class="dash-prat-num">${nR}</span><span>Rimborsi km</span></a>
+          <a href="#/richieste" class="dash-prat-tot"><span class="dash-prat-num">${nQ}</span><span>Richieste</span></a>
+        </div>
+        ${voci.length ? voci.slice(0, 5).map((v) => {
+          const st = stato(v.tipo, v.s);
+          return `<a class="dash-prat" href="#/${v.tipo}">
+            <span class="dash-prat-testo"><strong>${esc(v.titolo)}</strong>${v.sotto ? `<span class="text-small text-muted text-truncate">${esc(v.sotto)}</span>` : ""}</span>
+            <span class="Label Label--${st.cls}">${esc(st.label)}</span></a>`;
+        }).join("") + (voci.length > 5 ? `<div class="Box-row text-small text-muted">e altre ${voci.length - 5}…</div>` : "")
+        : `<div class="Box-body text-muted text-small">Nessuna pratica in sospeso: rimborsi pagati e richieste chiuse.</div>`}`;
+    }
+
     function renderTodo() {
       const aperte = todo.filter((t) => !t.fatto);
       const tra7 = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7));
@@ -270,7 +306,7 @@ export default {
           </a>`).join("") : `<div class="Box-body text-muted text-small">Nessuna ora assegnata a una commessa questo mese.</div>`}`;
     }
 
-    function aggiornaTutto() { renderKpi(); renderOggi(); renderSettimana(); renderMancanti(); renderTodo(); renderCommesse(); }
+    function aggiornaTutto() { renderKpi(); renderOggi(); renderSettimana(); renderMancanti(); renderPratiche(); renderTodo(); renderCommesse(); }
     aggiornaTutto();
   },
 };

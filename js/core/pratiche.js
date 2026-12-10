@@ -19,7 +19,7 @@ export const STATI = {
   ],
 };
 
-const stato = (tipo, s) => STATI[tipo].find((x) => x.id === s?.stato) || STATI[tipo][0];
+export const stato = (tipo, s) => STATI[tipo].find((x) => x.id === s?.stato) || STATI[tipo][0];
 export const inSospeso = (tipo, s) => !stato(tipo, s).finale;
 
 const pad = (n) => String(n).padStart(2, "0");
