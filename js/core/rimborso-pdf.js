@@ -216,7 +216,7 @@ async function paginaScontrino(doc, d, ricevute, { StandardFonts, rgb }) {
  * @param {{bytes, tipo: "png"|"jpg"|"pdf", importo, descrizione}[]} ricevute
  * @returns {Promise<Uint8Array>}
  */
-export async function generaRimborso(modulo, d, ricevute = [], lib = null) {
+export async function generaRimborso(modulo, d, ricevute = [], lib = null, firma = null) {
   const { PDFDocument, PDFName, StandardFonts, rgb } = lib || (await import(LIB));
   const doc = await PDFDocument.load(modulo);
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -270,7 +270,20 @@ export async function generaRimborso(modulo, d, ricevute = [], lib = null) {
   scrivi(p1, c1.ditta, d.ditta);
   scrivi(p1, c1.commessa, d.commessa, { multiriga: true });
   scrivi(p1, c1.km, testoKm(...kmDi(d)));
-  scrivi(p1, c1.firma, d.nominativo);
+  if (firma?.font && firma?.fontkit) {
+    // Firma con un carattere che sembra scritto a mano, in inchiostro blu.
+    doc.registerFontkit(firma.fontkit);
+    const fF = await doc.embedFont(firma.font, { subset: firma.subset !== false });
+    const [x1, y1, x2, y2] = c1.firma, w = x2 - x1;
+    page_firma: {
+      p1.drawRectangle({ x: x1, y: y1, width: w, height: y2 - y1, color: giallo });
+      const testo = String(d.nominativo || "").trim();
+      if (!testo) break page_firma;
+      let size = firma.size || 18;
+      while (size > 9 && fF.widthOfTextAtSize(testo, size) > w - 6) size -= 0.5;
+      p1.drawText(testo, { x: x1 + 4, y: y1 + (firma.base ?? 3), size, font: fF, color: rgb(0.08, 0.16, 0.5) });
+    }
+  } else scrivi(p1, c1.firma, d.nominativo);
   righeSpese(ricevute).forEach((r, i) => {
     scrivi(p1, c1.speseDescr[i], r.descr);
     scrivi(p1, c1.speseEuro[i], euro(r.importo));
