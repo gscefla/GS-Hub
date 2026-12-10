@@ -8,6 +8,7 @@ import { caricaCommesse } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
+import { htmlStato, htmlFiltro, collegaStati, inSospeso } from "../core/pratiche.js";
 import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve, testoRiepilogo } from "../core/rimborso-pdf.js";
 
 const COLL = "rimborsi";
@@ -273,7 +274,7 @@ export default {
 
         // Storico (senza le ricevute) e auto nel profilo
         const voce = { ...d, ricevute: rics.map((r, i) => ({ nome: ricevute[i].nome, importo: r.importo, descrizione: r.descrizione })),
-          totaleSpese: righeSpese(rics).reduce((s, r) => s + r.importo, 0), nomeFile: nome, creato: new Date().toISOString() };
+          totaleSpese: righeSpese(rics).reduce((s, r) => s + r.importo, 0), nomeFile: nome, creato: new Date().toISOString(), stato: "dainviare" };
         const id = nuovoId();
         store.set(COLL, id, voce).then(() => { storico.unshift({ id, ...voce }); renderStorico(); }).catch((e) => console.warn("Storico non salvato", e));
       } catch (err) {
@@ -285,21 +286,29 @@ export default {
     });
 
     // ---- Storico ----
+    let filtro = "tutte";
     const renderStorico = () => {
-      $("#rk-storico").innerHTML = storico.length
-        ? storico.map((s) => `
+      const voci = filtro === "sospeso" ? storico.filter((s) => inSospeso("rimborsi", s)) : storico;
+      $("#rk-storico").innerHTML = (storico.length ? htmlFiltro("rimborsi", storico, filtro) : "") + (voci.length
+        ? voci.map((s) => `
           <div class="Box-row rk-storico-voce" data-id="${esc(s.id)}">
-            <a class="rk-storico-link" href="#/rimborsi?r=${encodeURIComponent(s.id)}" title="Riapri con questi dati">
-              <div class="row"><strong>${esc(dataBreve(s.dataIncarico))}</strong><span class="text-truncate">${esc(s.ditta || "")}</span></div>
-              <div class="text-small text-muted text-truncate">${esc(testoKm(...kmDi(s)))} km${s.totaleSpese ? ` · ${fmtEuro(s.totaleSpese)}` : ""} · ${esc(s.commessa || "")}</div>
-            </a>
+            <div class="pr-info">
+              <a class="rk-storico-link" href="#/rimborsi?r=${encodeURIComponent(s.id)}" title="Riapri con questi dati">
+                <div class="row"><strong>${esc(dataBreve(s.dataIncarico))}</strong><span class="text-truncate">${esc(s.ditta || "")}</span></div>
+                <div class="text-small text-muted text-truncate">${esc(testoKm(...kmDi(s)))} km${s.totaleSpese ? ` · ${fmtEuro(s.totaleSpese)}` : ""} · ${esc(s.commessa || "")}</div>
+              </a>
+              ${htmlStato("rimborsi", s)}
+            </div>
             <button class="btn btn-sm btn-invisible btn-danger rk-elimina" type="button" title="Elimina dallo storico">${ic.trash}</button>
           </div>`).join("")
-        : `<div class="Box-body text-small text-muted">Qui compariranno i rimborsi generati. Toccane uno per ricompilarlo con gli stessi dati.</div>`;
+        : `<div class="Box-body text-small text-muted">${storico.length ? "Nessun rimborso in sospeso." : "Qui compariranno i rimborsi generati. Toccane uno per ricompilarlo con gli stessi dati, e segna lo stato: inviato, approvato, pagato."}</div>`);
     };
+    collegaStati($("#rk-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico() });
 
     // Elimina dallo storico: primo tocco chiede conferma, il secondo elimina.
     $("#rk-storico").addEventListener("click", async (e) => {
+      const fb = e.target.closest(".pr-filtro");
+      if (fb) { filtro = fb.dataset.filtro; renderStorico(); return; }
       const b = e.target.closest(".rk-elimina");
       if (!b) return;
       if (!b.classList.contains("is-conferma")) {

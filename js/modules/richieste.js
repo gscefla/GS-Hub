@@ -6,6 +6,7 @@ import { h, esc, flash, titoloPagina, icons } from "../core/ui.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
+import { htmlStato, htmlFiltro, collegaStati, inSospeso } from "../core/pratiche.js";
 import { generaRichiesta, testoRichiesta, nomeFileRichiesta, dataLunga } from "../core/richiesta-pdf.js";
 
 const COLL = "richieste";
@@ -185,7 +186,7 @@ export default {
               <div class="text-small text-muted">1 pagina · ${Math.max(1, Math.round(blob.size / 1024))} KB</div></div></div>
             <div class="row"><a class="btn btn-primary" href="${risultato.url}" download="${esc(nome)}">${icons.download}<span>Scarica</span></a></div>
           </div>`;
-        const voce = { ...d, nomeFile: nome, creato: new Date().toISOString() };
+        const voce = { ...d, nomeFile: nome, creato: new Date().toISOString(), stato: "dainviare" };
         const id = nuovoId();
         store.set(COLL, id, voce).then(() => { storico.unshift({ id, ...voce }); renderStorico(); }).catch((e) => console.warn("Storico non salvato", e));
       } catch (err) {
@@ -202,19 +203,27 @@ export default {
       : `Orario ${dataLunga(s.giorno)}`);
     const dettaglio = (s) => (s.tipo === "ferie" ? "" : [s.ingresso && `ingresso ${s.ingresso}`, s.uscita && `uscita ${s.uscita}`,
       (s.assenzaDa || s.assenzaA) && `assenza ${s.assenzaDa}–${s.assenzaA}`].filter(Boolean).join(", "));
+    let filtro = "tutte";
     const renderStorico = () => {
-      $("#rq-storico").innerHTML = storico.length
-        ? storico.map((s) => `
+      const voci = filtro === "sospeso" ? storico.filter((s) => inSospeso("richieste", s)) : storico;
+      $("#rq-storico").innerHTML = (storico.length ? htmlFiltro("richieste", storico, filtro) : "") + (voci.length
+        ? voci.map((s) => `
           <div class="Box-row rk-storico-voce" data-id="${esc(s.id)}">
-            <a class="rk-storico-link" href="#/richieste?r=${encodeURIComponent(s.id)}" title="Riapri con questi dati">
-              <div class="row"><strong>${esc(descr(s))}</strong></div>
-              <div class="text-small text-muted text-truncate">${esc([dettaglio(s), s.motivo].filter(Boolean).join(" · ") || "—")}</div>
-            </a>
+            <div class="pr-info">
+              <a class="rk-storico-link" href="#/richieste?r=${encodeURIComponent(s.id)}" title="Riapri con questi dati">
+                <div class="row"><strong>${esc(descr(s))}</strong></div>
+                <div class="text-small text-muted text-truncate">${esc([dettaglio(s), s.motivo].filter(Boolean).join(" · ") || "—")}</div>
+              </a>
+              ${htmlStato("richieste", s)}
+            </div>
             <button class="btn btn-sm btn-invisible btn-danger rk-elimina" type="button" title="Elimina dallo storico">${ic.trash}</button>
           </div>`).join("")
-        : `<div class="Box-body text-small text-muted">Qui compariranno le richieste generate. Toccane una per ricompilarla con gli stessi dati.</div>`;
+        : `<div class="Box-body text-small text-muted">${storico.length ? "Nessuna richiesta in sospeso." : "Qui compariranno le richieste generate. Toccane una per ricompilarla con gli stessi dati, e segna lo stato: inviata, approvata, rifiutata."}</div>`);
     };
+    collegaStati($("#rq-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico() });
     $("#rq-storico").addEventListener("click", async (e) => {
+      const fb = e.target.closest(".pr-filtro");
+      if (fb) { filtro = fb.dataset.filtro; renderStorico(); return; }
       const b = e.target.closest(".rk-elimina");
       if (!b) return;
       if (!b.classList.contains("is-conferma")) {
