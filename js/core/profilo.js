@@ -18,9 +18,6 @@ export const CAMPI_PROFILO = [
   { id: "matricola", label: "Matricola" },
   { id: "sede", label: "Sede di lavoro" },
   { id: "responsabile", label: "Responsabile" },
-  { sezione: "Auto (rimborso km)" },
-  { id: "autoModello", label: "Modello auto", nota: "Compilato in automatico nel modulo Rimborso km." },
-  { id: "autoTarga", label: "Targa", upper: true },
   { sezione: "Orario" },
   { id: "oreGiornaliere", label: "Ore standard giornaliere", type: "number", step: "0.25", min: "0", max: "24", nota: "Usate per calcolare ore previste e saldo nel Timesheet." },
 ];

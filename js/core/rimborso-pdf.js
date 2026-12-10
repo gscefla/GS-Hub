@@ -28,6 +28,8 @@ export const CAMPI = {
     al: [291.3, 333.2, 390.4, 352.7],
     autoModello: [173.4, 238.6, 272.5, 258.1],
     autoTarga: [301.8, 239.4, 400.9, 258.9],
+    prestazione: [50, 379.5, 420, 396],      // riga dell'ultima casella ("☐ ____")
+    casellaPrestazione: [28.9, 379.2, 33.9, 384.6], // la casella da barrare
   },
 };
 
@@ -39,12 +41,12 @@ export function dataBreve(iso) {
 }
 export const euro = (n) => (Number(n) || 0).toFixed(2);
 
-/** Testo dei km: andata e ritorno → "240 (120+120)". */
-export function testoKm(kmAndata, ritorno = true) {
-  const k = Number(kmAndata) || 0;
+/** Testo dei km: totale andata e ritorno → "240 (120+120)". */
+export function testoKm(kmTotali) {
+  const k = Number(kmTotali) || 0;
   if (!k) return "";
   const f = (x) => (Math.round(x * 10) / 10).toString().replace(".", ",");
-  return ritorno ? `${f(k * 2)} (${f(k)}+${f(k)})` : f(k);
+  return `${f(k)} (${f(k / 2)}+${f(k / 2)})`;
 }
 
 /** Righe "altre spese" (max 3): dalla terza in poi gli importi si sommano nella terza. */
@@ -53,7 +55,7 @@ export function righeSpese(ricevute) {
   const righe = conImporto.slice(0, 3).map((r) => ({ descr: r.descrizione || "autost.", importo: Number(r.importo) }));
   if (conImporto.length > 3) {
     const resto = conImporto.slice(2).reduce((s, r) => s + Number(r.importo), 0);
-    righe[2] = { descr: `autost. (${conImporto.length - 2})`, importo: resto };
+    righe[2] = { descr: `${conImporto[2].descrizione || "autost."} (${conImporto.length - 2})`, importo: resto };
   }
   return righe;
 }
@@ -81,7 +83,7 @@ function togliSegnaposto(page, PDFName) {
 /**
  * @param {Uint8Array|ArrayBuffer} modulo  PDF vuoto (2 pagine)
  * @param {object} d  dati: dataCompilazione, nominativo, dataIncarico, dataFine, ditta, commessa, motivo,
- *                    kmAndata, andataRitorno, autoModello, autoTarga
+ *                    prestazione, kmTotali, autoModello, autoTarga
  * @param {{bytes, tipo: "png"|"jpg"|"pdf", importo, descrizione}[]} ricevute
  * @returns {Promise<Uint8Array>}
  */
@@ -138,7 +140,7 @@ export async function generaRimborso(modulo, d, ricevute = [], lib = null) {
   scrivi(p1, c1.dataIncarico, dal);
   scrivi(p1, c1.ditta, d.ditta);
   scrivi(p1, c1.commessa, d.commessa, { multiriga: true });
-  scrivi(p1, c1.km, testoKm(d.kmAndata, d.andataRitorno !== false));
+  scrivi(p1, c1.km, testoKm(d.kmTotali));
   scrivi(p1, c1.firma, d.nominativo);
   righeSpese(ricevute).forEach((r, i) => {
     scrivi(p1, c1.speseDescr[i], r.descr);
@@ -153,9 +155,16 @@ export async function generaRimborso(modulo, d, ricevute = [], lib = null) {
   scrivi(p2, c2.al, al);
   scrivi(p2, c2.autoModello, d.autoModello);
   scrivi(p2, c2.autoTarga, d.autoTarga);
+  if (d.prestazione) {
+    scrivi(p2, c2.prestazione, d.prestazione);
+    const [x1, y1, x2, y2] = c2.casellaPrestazione; // casella barrata con una X
+    p2.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: 0.9, color: nero });
+    p2.drawLine({ start: { x: x1, y: y2 }, end: { x: x2, y: y1 }, thickness: 0.9, color: nero });
+  }
 
-  // Ricevute: una pagina A4 ciascuna, immagine centrata con margini.
-  const [A4w, A4h] = [595.28, 841.89], m = 36;
+  // Ricevute: una pagina A4 ciascuna; l'immagine non occupa tutta la pagina (alta al massimo ~17 cm),
+  // centrata in orizzontale e in alto: si legge bene e il file resta leggero.
+  const [A4w, A4h] = [595.28, 841.89], m = 56, maxH = 480;
   for (const r of ricevute) {
     if (r.tipo === "pdf") {
       const src = await PDFDocument.load(r.bytes, { ignoreEncryption: true });
@@ -164,10 +173,10 @@ export async function generaRimborso(modulo, d, ricevute = [], lib = null) {
       continue;
     }
     const img = r.tipo === "png" ? await doc.embedPng(r.bytes) : await doc.embedJpg(r.bytes);
-    const s = Math.min((A4w - 2 * m) / img.width, (A4h - 2 * m) / img.height);
+    const s = Math.min((A4w - 2 * m) / img.width, maxH / img.height);
     const w = img.width * s, h = img.height * s;
     const page = doc.addPage([A4w, A4h]);
-    page.drawImage(img, { x: (A4w - w) / 2, y: (A4h - h) / 2, width: w, height: h });
+    page.drawImage(img, { x: (A4w - w) / 2, y: A4h - m - h, width: w, height: h });
   }
 
   doc.setTitle(`Rimborso km ${d.nominativo || ""} ${dal}`.trim());

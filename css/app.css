@@ -598,7 +598,7 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .text-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .rk-griglia { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
 .rk-griglia .rk-largo { grid-column: 1 / -1; }
-.rk-check { display: inline-flex; align-items: center; gap: 6px; font-weight: 400 !important; font-size: 13px !important; margin-top: 4px; }
+
 .rk-anteprima-km { height: 32px; display: flex; align-items: center; padding: 0 12px; border-radius: var(--radius); background: #ffcc00; color: #000; font-family: Helvetica, Arial, sans-serif; width: fit-content; min-width: 120px; box-sizing: border-box; }
 .rk-vuoto { padding: 24px 16px; text-align: center; }
 .rk-vuoto p { margin: 0 0 12px; font-size: 14px; }
@@ -631,3 +631,6 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .rk-num { width: auto; white-space: nowrap; }
 .rk-ric-campi .row { flex-wrap: nowrap; }
 @media (max-width: 700px) { .rk-num { display: none; } .rk-ricevuta { gap: 10px; } }
+.rk-altre { display: grid; grid-template-columns: auto minmax(0, 220px) 1fr; align-items: center; gap: 4px 12px; }
+.rk-altre label { font-weight: 600; font-size: 14px; }
+@media (max-width: 700px) { .rk-altre { grid-template-columns: auto 1fr; } .rk-altre .note { grid-column: 1 / -1; } }
