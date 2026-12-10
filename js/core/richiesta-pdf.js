@@ -11,20 +11,25 @@ export function dataLunga(iso) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
 }
 
-/** Testo semplice del riepilogo (solo sulla pagina, non nel PDF). */
+const dataBreve = (iso) => { const l = dataLunga(iso); return l ? l.slice(0, 6) + l.slice(8) : ""; };
+
+/** Testo semplice del riepilogo (solo sulla pagina, non nel PDF), nello stesso formato del Rimborso km. */
 export function testoRichiesta(d) {
-  const r = [];
-  if (d.nome) r.push(`Richiedente: ${d.nome}`);
-  if (d.tipo === "ferie") {
-    const al = d.ferieAl && d.ferieAl !== d.ferieDal ? ` al ${dataLunga(d.ferieAl)} compresi` : "";
-    r.push(`Richiesta ferie: ${al ? "dal" : "il"} ${dataLunga(d.ferieDal) || "-"}${al}`);
+  const ferie = d.tipo === "ferie";
+  const r = [ferie ? "RICHIESTA FERIE" : "MODIFICA ORARIO DI LAVORO"];
+  if (d.nome) r.push(d.nome);
+  r.push(`Compilato il ${dataBreve(d.data) || "-"}`, "");
+  if (d.reparto) r.push(`REPARTO: ${d.reparto}`, "");
+  if (ferie) {
+    r.push(`DAL: ${dataBreve(d.ferieDal) || "-"}`);
+    r.push(`AL: ${dataBreve(d.ferieAl || d.ferieDal) || "-"} (compreso)`);
   } else {
-    r.push(`Modifica orario di lavoro per il giorno ${dataLunga(d.giorno) || "-"}`);
-    if (d.ingresso) r.push(`Ingresso alle ore ${d.ingresso}`);
-    if (d.uscita) r.push(`Uscita alle ore ${d.uscita}`);
-    if (d.assenzaDa || d.assenzaA) r.push(`Assenza dalle ore ${d.assenzaDa || "-"} alle ore ${d.assenzaA || "-"}`);
+    r.push(`GIORNO: ${dataBreve(d.giorno) || "-"}`);
+    if (d.ingresso) r.push(`INGRESSO: ${d.ingresso}`);
+    if (d.uscita) r.push(`USCITA: ${d.uscita}`);
+    if (d.assenzaDa || d.assenzaA) r.push(`ASSENZA: dalle ${d.assenzaDa || "-"} alle ${d.assenzaA || "-"}`);
   }
-  if (d.motivo) r.push(`Motivo: ${d.motivo}`);
+  if (d.motivo) r.push("", `MOTIVO: ${d.motivo}`);
   return r.join("\n");
 }
 
