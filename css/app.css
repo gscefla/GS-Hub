@@ -564,9 +564,11 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   .dash-todo-new [name=titolo], .dash-todo-new .btn { grid-column: 1 / -1; justify-content: center; }
 }
 
-/* Smartphone: intestazione fissa in alto durante lo scorrimento */
+/* Intestazione (logo, titolo, menu) fissa in alto durante lo scorrimento, su computer e telefono */
+.AppTop { position: sticky; top: 0; z-index: 50; }
+html { scroll-padding-top: 120px; } /* i campi messi a fuoco non finiscono sotto l'intestazione */
 @media (max-width: 700px) {
-  .AppTop { position: sticky; top: 0; z-index: 50; }
+  html { scroll-padding-top: 70px; }
   .AppTop .UnderlineNav.is-open { position: absolute; left: 0; right: 0; }
 }
 /* Web app dalla Home su iPhone: intestazione nera come la barra di stato */
