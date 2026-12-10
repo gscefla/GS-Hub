@@ -41,13 +41,18 @@ export function dataBreve(iso) {
 }
 export const euro = (n) => (Number(n) || 0).toFixed(2);
 
-/** Testo dei km: totale andata e ritorno → "240 (120+120)". */
-export function testoKm(kmTotali) {
-  const k = Number(kmTotali) || 0;
-  if (!k) return "";
+/** Testo dei km: con andata e ritorno → "240 (120+120)"; con uno solo dei due → "120". */
+export function testoKm(andata, ritorno) {
+  const a = Number(andata) || 0, r = Number(ritorno) || 0;
   const f = (x) => (Math.round(x * 10) / 10).toString().replace(".", ",");
-  return `${f(k)} (${f(k / 2)}+${f(k / 2)})`;
+  if (a && r) return `${f(a + r)} (${f(a)}+${f(r)})`;
+  return a || r ? f(a || r) : "";
 }
+
+/** Km di un rimborso (gestisce anche quelli salvati con il solo totale, v1.3.0–1.3.1). */
+export const kmDi = (d) => (d.kmAndata != null || d.kmRitorno != null
+  ? [d.kmAndata, d.kmRitorno]
+  : [Number(d.kmTotali) / 2 || "", Number(d.kmTotali) / 2 || ""]);
 
 /** Righe "altre spese" (max 3): dalla terza in poi gli importi si sommano nella terza. */
 export function righeSpese(ricevute) {
@@ -83,7 +88,7 @@ function togliSegnaposto(page, PDFName) {
 /**
  * @param {Uint8Array|ArrayBuffer} modulo  PDF vuoto (2 pagine)
  * @param {object} d  dati: dataCompilazione, nominativo, dataIncarico, dataFine, ditta, commessa, motivo,
- *                    prestazione, kmTotali, autoModello, autoTarga
+ *                    prestazione, kmAndata, kmRitorno, autoModello, autoTarga
  * @param {{bytes, tipo: "png"|"jpg"|"pdf", importo, descrizione}[]} ricevute
  * @returns {Promise<Uint8Array>}
  */
@@ -140,7 +145,7 @@ export async function generaRimborso(modulo, d, ricevute = [], lib = null) {
   scrivi(p1, c1.dataIncarico, dal);
   scrivi(p1, c1.ditta, d.ditta);
   scrivi(p1, c1.commessa, d.commessa, { multiriga: true });
-  scrivi(p1, c1.km, testoKm(d.kmTotali));
+  scrivi(p1, c1.km, testoKm(...kmDi(d)));
   scrivi(p1, c1.firma, d.nominativo);
   righeSpese(ricevute).forEach((r, i) => {
     scrivi(p1, c1.speseDescr[i], r.descr);

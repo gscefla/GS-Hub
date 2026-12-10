@@ -6,7 +6,7 @@
 import { h, esc, flash, titoloPagina, icons } from "../core/ui.js";
 import { caricaCommesse } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
-import { generaRimborso, testoKm, righeSpese, nomeFile, dataBreve } from "../core/rimborso-pdf.js";
+import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve } from "../core/rimborso-pdf.js";
 
 const COLL = "rimborsi";
 const URL_MODULO = "assets/rimborso-km-modulo.pdf";
@@ -65,7 +65,7 @@ export default {
 
     const nominativo = [profilo.cognome, profilo.nome].filter(Boolean).join(" ");
     const base = { dataCompilazione: oggiIso(), dataIncarico: oggiIso(), dataFine: "", ditta: "", commessa: "", motivo: "",
-      prestazione: "", kmTotali: "", autoModello: "", autoTarga: "", nominativo };
+      prestazione: "", kmAndata: "", kmRitorno: "", autoModello: "", autoTarga: "", nominativo };
     const daStorico = params.get("r") ? storico.find((s) => s.id === params.get("r")) : null;
     const dati = daStorico ? { ...base, ...daStorico, dataCompilazione: oggiIso(), nominativo: base.nominativo || daStorico.nominativo } : base;
 
@@ -93,9 +93,11 @@ export default {
               <div class="form-group rk-largo"><label for="rk-prest">Tipo di prestazione</label>
                 <input class="form-control" id="rk-prest" name="prestazione" value="${esc(dati.prestazione)}" placeholder="es. training su prodotti">
                 <span class="note">Nel modulo viene barrata l'ultima casella con questo testo.</span></div>
-              <div class="form-group"><label for="rk-km">Km andata e ritorno</label>
-                <input class="form-control" type="number" inputmode="decimal" min="0" step="0.1" id="rk-km" name="kmTotali" value="${esc(dati.kmTotali)}" required></div>
-              <div class="form-group"><label>Nel modulo</label>
+              <div class="form-group"><label for="rk-km">Km andata</label>
+                <input class="form-control" type="number" inputmode="decimal" min="0" step="0.1" id="rk-km" name="kmAndata" value="${esc(kmDi(dati)[0])}"></div>
+              <div class="form-group"><label for="rk-km-rit">Km ritorno</label>
+                <input class="form-control" type="number" inputmode="decimal" min="0" step="0.1" id="rk-km-rit" name="kmRitorno" value="${esc(kmDi(dati)[1])}"></div>
+              <div class="form-group rk-largo"><label>Nel modulo</label>
                 <div class="rk-anteprima-km" id="rk-km-testo">—</div></div>
               <div class="form-group"><label for="rk-auto">Auto</label>
                 <input class="form-control" id="rk-auto" name="autoModello" list="rk-elenco-auto" value="${esc(dati.autoModello)}" placeholder="es. Ford Fiesta" required></div>
@@ -146,14 +148,14 @@ export default {
       return {
         dataIncarico: f.dataIncarico.value, dataFine: f.dataFine.value, ditta: f.ditta.value.trim(),
         commessa: f.commessa.value.trim(), motivo: f.motivo.value.trim(), prestazione: f.prestazione.value.trim(),
-        kmTotali: numero(f.kmTotali.value), autoModello: f.autoModello.value.trim(),
+        kmAndata: numero(f.kmAndata.value), kmRitorno: numero(f.kmRitorno.value), autoModello: f.autoModello.value.trim(),
         autoTarga: f.autoTarga.value.trim().toUpperCase(), dataCompilazione: f.dataCompilazione.value,
         nominativo: f.nominativo.value.trim(),
       };
     };
 
     // ---- Km e commessa ----
-    const aggiornaKm = () => { $("#rk-km-testo").textContent = testoKm(form.elements.kmTotali.value.replace(",", ".")) || "—"; };
+    const aggiornaKm = () => { $("#rk-km-testo").textContent = testoKm(numero(form.elements.kmAndata.value), numero(form.elements.kmRitorno.value)) || "—"; };
     // (il campo "Altre spese" sta nel riquadro ricevute ma appartiene al form: ascolto sulla radice)
     root.addEventListener("input", (e) => { if (e.target.form === form) { aggiornaKm(); aggiornaStato(); } });
 
@@ -231,6 +233,7 @@ export default {
     $("#rk-genera").addEventListener("click", async () => {
       if (!form.reportValidity()) return;
       const d = leggi();
+      if (!d.kmAndata && !d.kmRitorno) { flash("Inserisci i km di andata, di ritorno o entrambi.", "error"); form.elements.kmAndata.focus(); return; }
       const btn = $("#rk-genera");
       btn.disabled = true; btn.querySelector("span").textContent = "Genero…";
       try {
@@ -269,7 +272,7 @@ export default {
           <div class="Box-row rk-storico-voce" data-id="${esc(s.id)}">
             <a class="rk-storico-link" href="#/rimborsi?r=${encodeURIComponent(s.id)}" title="Riapri con questi dati">
               <div class="row"><strong>${esc(dataBreve(s.dataIncarico))}</strong><span class="text-truncate">${esc(s.ditta || "")}</span></div>
-              <div class="text-small text-muted text-truncate">${esc(testoKm(s.kmTotali))} km${s.totaleSpese ? ` · ${fmtEuro(s.totaleSpese)}` : ""} · ${esc(s.commessa || "")}</div>
+              <div class="text-small text-muted text-truncate">${esc(testoKm(...kmDi(s)))} km${s.totaleSpese ? ` · ${fmtEuro(s.totaleSpese)}` : ""} · ${esc(s.commessa || "")}</div>
             </a>
             <button class="btn btn-sm btn-invisible btn-danger rk-elimina" type="button" title="Elimina dallo storico">${ic.trash}</button>
           </div>`).join("")
