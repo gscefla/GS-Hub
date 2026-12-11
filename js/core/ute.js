@@ -6,7 +6,7 @@
 //   riga 2  intestazioni
 //   righe   una per giorno lavorato: 220 · 230 · 64405 · ore · PZ · (costo) · =ROUND(D*F;2) ·
 //           PREST. PROFESSIONALI · data · commessa (Progetto) · 3317 · · · note (DescrizioneProgetto) · ore smart
-//   poi righe vuote fino alla riga 31 (come nel modello), una riga vuota, TRASF. e RIMBORSI.
+//   poi 3 righe vuote, TRASF. e RIMBORSI.
 // Si esportano solo i giorni lavorati (Ufficio, Smart working, Trasferta, Permesso) con ore > 0:
 // ferie, malattia e festivi no. Le ore in smart working vanno sia in "Quantità ordinaria" sia in "ORE Smart working".
 
@@ -33,7 +33,8 @@ export function nomeFileUte(anno, mese, cognome, nome) {
 const XF = {
   titolo:   [135, 123, 123, 167, 123, 123, 123, 123, 167, 123, 123, 123, 123, 121, 123],
   testata:  [134, 143, 134, 153, 134, 134, 134, 134, 141, 139, 134, 134, 134, 139, 168],
-  giorno:   [122, 122, 173, 174, 175, 176, 177, 175, 178, 179, 177, 132, 145, 160, 169],
+  giorno:   [122, 122, 173, 174, 175, 176, 177, 175, 178, 179, 177, 132, 145, 160, 169], // primo giorno
+  giorni:   [122, 122, 144, 174, 131, 162, 127, 131, 172, 157, 127, 132, 145, 160, 169], // dal secondo in poi
   vuota:    [122, 122, 144, 154, 131, 162, 127, 131, 171, 157, 127, 132, 145, 160, 169],
   stacco:   [122, 122, 144, 155, 131, 163, 127, 131, 171, 158, 127, 132, 145, 160, 169],
   trasf:    [122, 122, 144, 155, 131, 162, 127, 165, 171, 158, 127, 132, 146, 160, 169],
@@ -43,7 +44,10 @@ const NCOL = 15;
 const INTESTAZIONI = ["Ultimo Stato", "Stato Succ.", "Codice Articolo", "Quantità ordinaria", "UM Acq.", "Costo Unitario",
   "Costo Totale", "Descrizione 1", "Descrizione 2", "Progetto", "Voce Costo 1", "Data rich.", "Data CoGe",
   "DescrizioneProgetto", " ORE Smart working"];
-const ULTIMA_VUOTA = 30; // nel modello le righe dei giorni arrivano alla 31 (indice 30), poi stacco, TRASF., RIMBORSI
+const RIGHE_VUOTE = 3; // righe vuote tra l'ultimo giorno e TRASF./RIMBORSI (Giulio: "giusto 3 o 4")
+// Larghezze delle colonne A…O in caratteri: più strette del modello (Giulio), quanto basta per intestazioni e valori
+const LARGHEZZE = [12.5, 11.5, 15.5, 18.5, 9, 14.5, 13, 22.5, 13.5, 20.5, 12.5, 10.5, 11, 28, 19.5];
+const XF_NORMALE = 15; // formato di cella predefinito (senza colori)
 
 /* ---------- Byte ---------- */
 const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -78,7 +82,7 @@ function cellaCostoTotale(r, c, xf) {
   const corpo = dati((v) => {
     v.setUint16(0, r, true); v.setUint16(2, c, true); v.setUint16(4, xf, true);
     v.setFloat64(6, 0, true);
-    v.setUint16(14, 0x0002, true); // fAlwaysCalc
+    v.setUint16(14, 0, true); // come nel modello (il ricalcolo lo chiede FORCEFULLCALC)
     v.setUint32(16, 0, true);
     v.setUint16(20, rgce.length, true);
   }, 22 + rgce.length);
@@ -146,12 +150,12 @@ export function creaUte({ nome, righe }) {
   riga(0, 600, XF.titolo, [nome, null, null, "Ore/numero", null, null, null, null, "Data"]);
   riga(1, 315, XF.testata, INTESTAZIONI);
   let r = 2;
-  for (const g of righe) {
+  for (const [i, g] of righe.entries()) {
     // Progetto: codice numerico come numero (come nel modello), altrimenti testo
     const progetto = /^\d{1,15}$/.test(g.commessa.trim()) ? Number(g.commessa.trim()) : g.commessa.trim();
-    riga(r++, 300, XF.giorno, fissi(g.ore, "PREST. PROFESSIONALI", seriale(g.data), progetto, g.note.trim(), g.smart ? g.ore : null));
+    riga(r++, 300, i ? XF.giorni : XF.giorno, fissi(g.ore, "PREST. PROFESSIONALI", seriale(g.data), progetto, g.note.trim(), g.smart ? g.ore : null));
   }
-  for (; r <= ULTIMA_VUOTA; r++) riga(r, 300, XF.vuota, []);
+  for (let i = 1; i < RIGHE_VUOTE; i++) riga(r++, 300, XF.vuota, []);
   riga(r++, 345, XF.stacco, []);
   riga(r++, 345, XF.trasf, fissi(null, "TRASF. ", null, null, null, null));
   riga(r++, 345, XF.rimborsi, fissi(null, "RIMBORSI", null, null, null, null));
@@ -169,7 +173,14 @@ export function creaUte({ nome, righe }) {
   }
   const dimensioni = rec(0x200, dati((v) => { v.setUint32(0, 0, true); v.setUint32(4, righeTot, true); v.setUint16(8, 0, true); v.setUint16(10, NCOL, true); }, 14));
 
-  const foglio = new Buf().add(b64(FOGLIO_PRIMA)).add(dimensioni).add(righeRec.bytes()).add(celle.bytes()).add(b64(FOGLIO_DOPO)).bytes();
+  // COLINFO: larghezze nuove e formato di colonna "normale" (nel modello le colonne avevano i colori,
+  // che in Excel proseguivano sotto le ultime righe)
+  const colonne = new Buf();
+  LARGHEZZE.forEach((w, c) => colonne.add(rec(0x7D, dati((v) => {
+    v.setUint16(0, c, true); v.setUint16(2, c, true); v.setUint16(4, Math.round(w * 256), true);
+    v.setUint16(6, XF_NORMALE, true); v.setUint16(8, 0x0002, true); // fUserSet
+  }, 12))));
+  const foglio = new Buf().add(b64(FOGLIO_PRIMA)).add(colonne.bytes()).add(dimensioni).add(righeRec.bytes()).add(celle.bytes()).add(b64(FOGLIO_DOPO)).bytes();
   const prima = b64(GLOBALI_PRIMA);
   const globali = new Buf().add(prima).add(sst(testi, usi, prima.length)).add(b64(GLOBALI_DOPO)).bytes();
   // BOUNDSHEET: posizione del BOF del foglio nello stream
