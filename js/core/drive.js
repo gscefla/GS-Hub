@@ -111,10 +111,60 @@ export async function cestinaFile(token, id) {
   });
 }
 
-/** Cartella "GS Hub/<nome>" (la crea se manca): es. "Rimborsi km", "Richieste". */
-export async function cartellaSezione(token, nome) {
+/** Cartella "GS Hub/<percorso>" (la crea se manca): es. "Richieste/Rimborso km". */
+export async function cartellaSezione(token, percorso) {
+  await riordinaCartelle(token);
+  let id = await trovaOCreaCartella(token, CARTELLA_RADICE);
+  for (const nome of percorso.split("/")) id = await trovaOCreaCartella(token, nome, id);
+  return id;
+}
+
+/* Struttura su Drive (dal 1.27.1, richiesta di Giulio):
+     GS Hub / Richieste / Rimborso km        (una sottocartella per rimborso)
+     GS Hub / Richieste / Ferie e Permessi   (i PDF delle richieste)
+   Prima erano "GS Hub / Rimborsi km" e i PDF sciolti in "GS Hub / Richieste".
+   Al primo salvataggio si spostano: la cartella dei rimborsi intera, i PDF uno per uno.
+   Gli id dei file non cambiano, quindi i link salvati nelle pratiche restano validi. */
+export const PERCORSO_RIMBORSI = "Richieste/Rimborso km";
+export const PERCORSO_FERIE = "Richieste/Ferie e Permessi";
+const RIORDINO = "gs:drive-riordino-1";
+
+async function figli(token, padre, soloCartelle) {
+  const q = `'${padre}' in parents and trashed=false` + (soloCartelle === true ? ` and mimeType='${FOLDER}'` : soloCartelle === false ? ` and mimeType!='${FOLDER}'` : "");
+  const r = await chiama(token, `${API}/files?q=${encodeURIComponent(q)}&fields=files(id,name,mimeType)&pageSize=1000&spaces=drive`);
+  return (await r.json()).files || [];
+}
+async function sposta(token, id, da, a, nome) {
+  await chiama(token, `${API}/files/${id}?addParents=${a}&removeParents=${da}&fields=id`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(nome ? { name: nome } : {}),
+  });
+}
+
+export async function riordinaCartelle(token) {
+  if (localStorage.getItem(RIORDINO)) return;
   const radice = await trovaOCreaCartella(token, CARTELLA_RADICE);
-  return trovaOCreaCartella(token, nome, radice);
+  const inRadice = await figli(token, radice, true);
+  const vecchiaRimborsi = inRadice.find((f) => f.name === "Rimborsi km");
+  const vecchiaRichieste = inRadice.find((f) => f.name === "Richieste");
+  if (vecchiaRimborsi || vecchiaRichieste) {
+    const richieste = vecchiaRichieste?.id || await trovaOCreaCartella(token, "Richieste", radice);
+    if (vecchiaRimborsi) {
+      const giaNuova = (await figli(token, richieste, true)).find((f) => f.name === "Rimborso km");
+      if (!giaNuova) await sposta(token, vecchiaRimborsi.id, radice, richieste, "Rimborso km");
+      else {
+        for (const f of await figli(token, vecchiaRimborsi.id)) await sposta(token, f.id, vecchiaRimborsi.id, giaNuova.id);
+        await cestinaFile(token, vecchiaRimborsi.id);
+      }
+    }
+    const pdf = await figli(token, richieste, false);
+    if (pdf.length) {
+      const ferie = await trovaOCreaCartella(token, "Ferie e Permessi", richieste);
+      for (const f of pdf) await sposta(token, f.id, richieste, ferie);
+    }
+  }
+  localStorage.setItem(RIORDINO, "1");
 }
 
 /** Crea sempre una cartella nuova (anche se ne esiste una con lo stesso nome). Restituisce { id, webViewLink }. */

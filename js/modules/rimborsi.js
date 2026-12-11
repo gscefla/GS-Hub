@@ -6,6 +6,7 @@
 //        pdf?: {nome, driveId, url, dimensione, pagine}, drive?: {driveId, url} (cartella) }  ← storico
 
 import { h, esc, flash, icons, nuovoId } from "../core/ui.js";
+import { PERCORSO_RIMBORSI } from "../core/drive.js";
 import { mostraTrovato } from "../core/ricerca.js";
 import { caricaCommesse, caricaClienti, testoCommessa } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
@@ -303,7 +304,7 @@ export default {
         $("#rk-risultato").appendChild(h(`<div class="Box-row" id="rk-drive"></div>`));
         store.set(COLL, id, voce).then(() => {
           storico.unshift({ id, ...voce }); renderStorico();
-          inAttesa.set(id, { sezione: "Rimborsi km", sottocartella: nome.replace(/\.pdf$/i, ""), file, pagine });
+          inAttesa.set(id, { sezione: PERCORSO_RIMBORSI, sottocartella: nome.replace(/\.pdf$/i, ""), file, pagine });
           collegaDrive($("#rk-drive") || document.createElement("div"), id, true);
         }).catch((e) => { console.warn("Storico non salvato", e); $("#rk-drive")?.remove(); });
       } catch (err) {

@@ -4,6 +4,7 @@
 // Dati: users/{uid}/richieste/{id} = dati della richiesta + pdf?: {nome, driveId, url, dimensione, pagine} (storico)
 
 import { h, esc, flash, icons, nuovoId } from "../core/ui.js";
+import { PERCORSO_FERIE } from "../core/drive.js";
 import { mostraTrovato } from "../core/ricerca.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
@@ -205,7 +206,7 @@ export default {
         $("#rq-risultato").appendChild(h(`<div class="Box-row" id="rq-drive"></div>`));
         store.set(COLL, id, voce).then(() => {
           storico.unshift({ id, ...voce }); renderStorico();
-          inAttesa.set(id, { sezione: "Richieste", file: [{ nome, bytes, tipo: "application/pdf" }], pagine: 1 });
+          inAttesa.set(id, { sezione: PERCORSO_FERIE, file: [{ nome, bytes, tipo: "application/pdf" }], pagine: 1 });
           collegaDrive($("#rq-drive") || document.createElement("div"), id, true);
         }).catch((e) => { console.warn("Storico non salvato", e); $("#rq-drive")?.remove(); });
       } catch (err) {
