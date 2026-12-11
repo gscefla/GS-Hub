@@ -1,11 +1,12 @@
 // Modulo Rimborso km: compila il modulo aziendale (PDF di 2 pagine) e aggiunge una pagina per ogni
 // ricevuta Telepass. Il PDF si genera nel browser; PDF e ricevute si salvano poi su Google Drive in
-// "GS Hub/Rimborsi km/<data> <ditta>" (dal 1.24.0) e si rivedono dal dettaglio nello storico.
+// "GS Hub/Richieste/Rimborso km/<data> <ditta>" (dal 1.24.0) e si rivedono dal dettaglio nello storico.
 // Il modulo vuoto (matrice) è in assets/: per aggiornarlo basta sostituire il file e URL_MODULO.
 // Dati: users/{uid}/rimborsi/{id} = { dati del modulo, ricevute: [{nome, importo, descrizione, driveId?, url?}],
 //        pdf?: {nome, driveId, url, dimensione, pagine}, drive?: {driveId, url} (cartella) }  ← storico
 
 import { h, esc, flash, icons, nuovoId } from "../core/ui.js";
+import { PERCORSO_RIMBORSI } from "../core/drive.js";
 import { mostraTrovato } from "../core/ricerca.js";
 import { caricaCommesse, caricaClienti, testoCommessa } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
@@ -303,7 +304,7 @@ export default {
         $("#rk-risultato").appendChild(h(`<div class="Box-row" id="rk-drive"></div>`));
         store.set(COLL, id, voce).then(() => {
           storico.unshift({ id, ...voce }); renderStorico();
-          inAttesa.set(id, { sezione: "Rimborsi km", sottocartella: nome.replace(/\.pdf$/i, ""), file, pagine });
+          inAttesa.set(id, { sezione: PERCORSO_RIMBORSI, sottocartella: nome.replace(/\.pdf$/i, ""), file, pagine });
           collegaDrive($("#rk-drive") || document.createElement("div"), id, true);
         }).catch((e) => { console.warn("Storico non salvato", e); $("#rk-drive")?.remove(); });
       } catch (err) {
@@ -328,7 +329,7 @@ export default {
         await store.update(COLL, id, agg);
         inAttesa.delete(id);
         if (voce) Object.assign(voce, agg);
-        return { url: res.cartella?.url || p.url, testo: `GS Hub / Rimborsi km / ${l.sottocartella}` };
+        return { url: res.cartella?.url || p.url, testo: `GS Hub / Richieste / Rimborso km / ${l.sottocartella}` };
       } });
 
 

@@ -1,9 +1,10 @@
 // Scheda "Ferie e Permessi" della pagina Richieste (js/modules/richieste.js): compila il "Modulo di richiesta ferie / modifica orario di lavoro" (matrice in assets/)
 // con la firma del richiedente scritta a mano. Il PDF si genera nel browser e (dal 1.24.0) si salva su
-// Google Drive in "GS Hub/Richieste"; dallo storico si apre il dettaglio in sola lettura.
+// Google Drive in "GS Hub/Richieste/Ferie e Permessi"; dallo storico si apre il dettaglio in sola lettura.
 // Dati: users/{uid}/richieste/{id} = dati della richiesta + pdf?: {nome, driveId, url, dimensione, pagine} (storico)
 
 import { h, esc, flash, icons, nuovoId } from "../core/ui.js";
+import { PERCORSO_FERIE } from "../core/drive.js";
 import { mostraTrovato } from "../core/ricerca.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
@@ -205,7 +206,7 @@ export default {
         $("#rq-risultato").appendChild(h(`<div class="Box-row" id="rq-drive"></div>`));
         store.set(COLL, id, voce).then(() => {
           storico.unshift({ id, ...voce }); renderStorico();
-          inAttesa.set(id, { sezione: "Richieste", file: [{ nome, bytes, tipo: "application/pdf" }], pagine: 1 });
+          inAttesa.set(id, { sezione: PERCORSO_FERIE, file: [{ nome, bytes, tipo: "application/pdf" }], pagine: 1 });
           collegaDrive($("#rq-drive") || document.createElement("div"), id, true);
         }).catch((e) => { console.warn("Storico non salvato", e); $("#rq-drive")?.remove(); });
       } catch (err) {
@@ -228,7 +229,7 @@ export default {
         await store.update(COLL, id, { pdf });
         inAttesa.delete(id);
         if (voce) voce.pdf = pdf;
-        return { url: pdf.url, testo: `GS Hub / Richieste / ${pdf.nome}` };
+        return { url: pdf.url, testo: `GS Hub / Richieste / Ferie e Permessi / ${pdf.nome}` };
       } });
 
     const descr = descrRichiesta;

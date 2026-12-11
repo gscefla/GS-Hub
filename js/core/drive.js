@@ -7,6 +7,9 @@ const CARTELLA_RADICE = "GS Hub";
 const FOLDER = "application/vnd.google-apps.folder";
 
 export class DriveScaduto extends Error {}
+/** Il token non ha il permesso per Drive (casella di Google Drive non spuntata nella finestra di Google). */
+export class DrivePermesso extends DriveScaduto {}
+export const MSG_PERMESSO = "nella finestra di Google va spuntata la casella di Google Drive";
 
 /* --- Stato per l'indicatore generale (core/stato-sync.js) e per il Profilo ---
    Caricamenti in corso (nome e avanzamento) + avviso quando cambia il collegamento.
@@ -26,8 +29,10 @@ async function chiama(token, url, opt = {}) {
   const r = await fetch(url, { ...opt, headers: { Authorization: `Bearer ${token}`, ...(opt.headers || {}) } });
   if (r.status === 401) throw new DriveScaduto("Accesso a Drive scaduto");
   if (!r.ok) {
-    let msg = `Drive ha risposto ${r.status}`;
-    try { const j = await r.json(); msg = j.error?.message || msg; } catch {}
+    let msg = `Drive ha risposto ${r.status}`, motivo = "";
+    try { const j = await r.json(); msg = j.error?.message || msg; motivo = j.error?.errors?.[0]?.reason || j.error?.details?.[0]?.reason || ""; } catch {}
+    if (r.status === 403 && (/insufficient.*scope/i.test(msg) || /insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT/.test(motivo)))
+      throw new DrivePermesso("Manca il permesso per Drive: " + MSG_PERMESSO);
     throw new Error(msg);
   }
   return r;
@@ -106,21 +111,20 @@ export async function cestinaFile(token, id) {
   });
 }
 
-/** Cartella "GS Hub/<nome>" (la crea se manca): es. "Rimborsi km", "Richieste". */
-export async function cartellaSezione(token, nome) {
-  const radice = await trovaOCreaCartella(token, CARTELLA_RADICE);
-  return trovaOCreaCartella(token, nome, radice);
+/** Cartella "GS Hub/<percorso>" (la crea se manca): es. "Richieste/Rimborso km". */
+export async function cartellaSezione(token, percorso) {
+  let id = await trovaOCreaCartella(token, CARTELLA_RADICE);
+  for (const nome of percorso.split("/")) id = await trovaOCreaCartella(token, nome, id);
+  return id;
 }
 
-/** Crea sempre una cartella nuova (anche se ne esiste una con lo stesso nome). Restituisce { id, webViewLink }. */
-export async function creaCartella(token, nome, padre) {
-  const c = await chiama(token, `${API}/files?fields=id,webViewLink`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: nome, mimeType: FOLDER, parents: [padre] }),
-  });
-  return c.json();
-}
+/* Struttura su Drive (dal 1.28.0, richiesta di Giulio):
+     GS Hub / Richieste / Rimborso km        (una sottocartella per rimborso)
+     GS Hub / Richieste / Ferie e Permessi   (i PDF delle richieste)
+   Prima erano "GS Hub / Rimborsi km" e "GS Hub / Richieste": i file vecchi non si spostano
+   (i link salvati nelle pratiche usano l'id del file, quindi funzionano lo stesso). */
+export const PERCORSO_RIMBORSI = "Richieste/Rimborso km";
+export const PERCORSO_FERIE = "Richieste/Ferie e Permessi";
 
 /** Cartella principale "GS Hub" se esiste già (senza crearla): { id, webViewLink } o null. */
 export async function cartellaPrincipale(token) {

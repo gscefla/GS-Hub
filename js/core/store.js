@@ -45,6 +45,10 @@ function authApi(authMod, auth, setUser) {
       const res = await authMod.reauthenticateWithPopup(auth.currentUser, p);
       const cred = authMod.GoogleAuthProvider.credentialFromResult(res);
       if (!cred?.accessToken) throw new Error("Google non ha restituito l'accesso a Drive");
+      // Google fa scegliere i permessi con delle caselle: se quella di Drive non è spuntata
+      // il token non serve a niente. Lo si controlla subito, invece di scoprirlo al primo caricamento.
+      const prova = await fetch("https://www.googleapis.com/drive/v3/files?pageSize=1&fields=files(id)", { headers: { Authorization: `Bearer ${cred.accessToken}` } }).catch(() => null);
+      if (prova?.status === 403) throw new Error("Permesso per Google Drive non dato: premi di nuovo e, nella finestra di Google, spunta la casella di Google Drive.");
       sessionStorage.setItem(DRIVE_KEY, JSON.stringify({ uid: auth.currentUser.uid, token: cred.accessToken, scade: Date.now() + 50 * 60e3 }));
       window.dispatchEvent(new Event("gs:drive"));
       return cred.accessToken;

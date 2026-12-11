@@ -197,7 +197,7 @@ export function attivaStatoSync(s) {
     if (e.target.closest(".SyncPop-riprova")) { store?.sincronizzaOra?.(); return; }
     if (e.target.closest(".SyncPop-collega")) {
       try { await store.collegaDrive(); collegato = true; }
-      catch (err) { if (err?.code !== "auth/popup-closed-by-user") flash("Drive non collegato: " + (err.code || err.message), "error", 6000); }
+      catch (err) { if (err?.code !== "auth/popup-closed-by-user") flash("Drive non collegato: " + (err.code || err.message), "error", 9000); }
       return;
     }
     if (e.target.closest(".SyncPop")) return;

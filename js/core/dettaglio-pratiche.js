@@ -3,7 +3,7 @@
 //        onPdf(s) dopo che un PDF rigenerato è stato salvato su Drive }
 
 import { esc, flash, annullabile } from "./ui.js";
-import { cestinaFile } from "./drive.js";
+import { cestinaFile, PERCORSO_FERIE } from "./drive.js";
 import { togliFerie, segnaFerie } from "./ferie-timesheet.js";
 import { testoCommessa } from "./commesse.js";
 import { apriDettaglio, salvataggioDrive, ic } from "./dettaglio.js";
@@ -40,7 +40,7 @@ export async function eliminaPratica(store, tipo, voce, { tolto, rimesso } = {})
       const t = store.driveTokenSalvato?.();
       const cosa = rimborso ? "PDF e ricevute" : "Il PDF";
       try { if (!t) throw new Error("accesso scaduto"); await cestinaFile(t, suDrive); flash(`${cosa} ${rimborso ? "spostati" : "spostato"} nel cestino di Drive.`, "info", 2500); }
-      catch { flash(`${cosa} ${rimborso ? "restano" : "resta"} nel tuo Drive (GS Hub / ${rimborso ? "Rimborsi km" : "Richieste"}).`, "info", 3500); }
+      catch { flash(`${cosa} ${rimborso ? "restano" : "resta"} nel tuo Drive (GS Hub / Richieste / ${rimborso ? "Rimborso km" : "Ferie e Permessi"}).`, "info", 3500); }
     } : undefined });
     return true;
   } catch (err) {
@@ -138,14 +138,14 @@ export function apriRichiesta(s, { store, profilo = {}, senzaPdf, onPdf, elimina
           const u = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
           const a = document.createElement("a"); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
           setTimeout(() => URL.revokeObjectURL(u), 60e3);
-          let lavoro = { sezione: "Richieste", file: [{ nome, bytes, tipo: "application/pdf" }] };
+          let lavoro = { sezione: PERCORSO_FERIE, file: [{ nome, bytes, tipo: "application/pdf" }] };
           el.innerHTML = "";
           salvataggioDrive(el, store, { id: s.id, auto: true, lavoro: () => lavoro,
             fatto: async (res) => {
               const pdf = { ...res.file[0], pagine: 1 };
               await store.update("richieste", s.id, { pdf });
               lavoro = null; s.pdf = pdf; onPdf?.(s);
-              return { url: pdf.url, testo: `GS Hub / Richieste / ${pdf.nome}` };
+              return { url: pdf.url, testo: `GS Hub / Richieste / Ferie e Permessi / ${pdf.nome}` };
             } });
         } catch (err) { console.error(err); flash("Non riesco a rigenerare il PDF: " + err.message, "error"); b.disabled = false; }
       });

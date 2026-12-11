@@ -3,7 +3,7 @@
 //       users/{uid}/allegati/{id}     = { nome, tipo, dimensione, dati (base64) }  ← solo file caricati
 
 import { h, esc, flash, titoloPagina, annullabile, nuovoId } from "../core/ui.js";
-import { caricaFile, cartellaCommessa, cestinaFile, DriveScaduto } from "../core/drive.js";
+import { caricaFile, cartellaCommessa, cestinaFile, DriveScaduto, DrivePermesso, MSG_PERMESSO } from "../core/drive.js";
 import { COLL_COMMESSE, STATI, chiaveCommessa, caricaCommesseComplete, rinominaCommessa } from "../core/commesse.js";
 
 const COLL_FILE = "allegati";
@@ -238,7 +238,7 @@ export default {
           flash("File caricato su Google Drive.", "success");
         } catch (err) {
           delete allegati[id];
-          if (err instanceof DriveScaduto) { store.dimenticaDrive(); flash("L'accesso a Drive è scaduto: premi \"Collega Drive e carica\" e riprova.", "warn", 7000); }
+          if (err instanceof DriveScaduto) { store.dimenticaDrive(); flash(err instanceof DrivePermesso ? `Manca il permesso per Drive: premi "Collega Drive e carica"; ${MSG_PERMESSO}.` : "L'accesso a Drive è scaduto: premi \"Collega Drive e carica\" e riprova.", "warn", 9000); }
           else flash("Caricamento non riuscito: " + err.message, "error", 7000);
         }
         disegnaAllegati();
