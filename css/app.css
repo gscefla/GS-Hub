@@ -288,8 +288,17 @@ a.avatar:hover .monogramma, a.avatar-lg:hover .monogramma { filter: brightness(1
 .todo-inline .todo-plus { width: 16px; text-align: center; font-size: 16px; font-weight: 600; flex: none; }
 .todo-inline-input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: var(--fg-default); padding: 2px 0; outline: none; }
 .todo-inline-input::placeholder { color: var(--fg-muted); }
-.todo-inline-date { border: 0; background: transparent; font: inherit; font-size: 12px; color: var(--fg-muted); visibility: hidden; color-scheme: light dark; }
-.todo-inline:focus-within .todo-inline-date { visibility: visible; }
+/* Scadenza della riga rapida: icona calendario (+ data scelta), con il campo data trasparente sopra */
+.todo-inline-scad { position: relative; flex: none; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; margin: 0; border-radius: 12px; font-size: 12px; font-weight: 400; color: var(--fg-muted); cursor: pointer; visibility: hidden; white-space: nowrap; }
+.todo-inline-scad svg { fill: currentColor; width: 14px; height: 14px; }
+.todo-inline-scad-txt { display: none; }
+.todo-inline-scad:hover { background: var(--btn-hover); color: var(--fg-default); }
+.todo-inline-date { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; cursor: pointer; color-scheme: light dark; }
+.todo-inline:hover .todo-inline-scad, .todo-inline:focus-within .todo-inline-scad, .todo-inline.ha-data .todo-inline-scad { visibility: visible; }
+.todo-inline:focus-within .todo-inline-scad-txt, .todo-inline.ha-data .todo-inline-scad-txt { display: inline; }
+.todo-inline.ha-data .todo-inline-scad { background: var(--accent-subtle, rgba(93,114,242,.15)); color: var(--accent-fg); }
+.todo-inline-ok { display: none; flex: none; }
+.todo-inline.ha-testo .todo-inline-ok { display: inline-flex; }
 .todo-inline:focus-within { background: var(--row-hover); color: var(--fg-default); }
 
 /* Commesse */
@@ -398,10 +407,15 @@ a.avatar:hover .monogramma, a.avatar-lg:hover .monogramma { filter: brightness(1
   .todo-edit [name=commessa] { flex: 1 1 50%; }
   .todo-edit [name=scadenza] { flex: 1 1 40%; }
   .todo-edit .btn { flex: 1; }
-  .todo-inline-date { display: none; }
+  .todo-inline-scad { height: 32px; padding: 0 10px; font-size: 14px; border-radius: 16px; }
+  .todo-inline-scad svg { width: 16px; height: 16px; }
+  .todo-inline-date { font-size: 16px; }
+  .todo-inline .todo-inline-input { padding: 6px 0; }
+  .todo-inline-ok { height: 32px; font-size: 14px; }
 }
 @media (hover: none) {
   .todo-del, .todo-edit-btn { visibility: visible; }
+  .todo-inline-scad { visibility: visible; }
 }
 
 /* Campi data: su iOS hanno larghezza e altezza native */
