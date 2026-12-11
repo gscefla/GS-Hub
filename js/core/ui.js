@@ -51,7 +51,13 @@ export function annullabile(msg, annulla, { ms = 6000, definitivo } = {}) {
   const avvia = () => { inizio = Date.now(); timer = setTimeout(() => chiudi(definitivo), resto); };
   el.addEventListener("mouseenter", () => { clearTimeout(timer); resto -= Date.now() - inizio; el.classList.add("is-pausa"); });
   el.addEventListener("mouseleave", () => { el.classList.remove("is-pausa"); avvia(); });
-  el.querySelector(".flash-undo-btn").addEventListener("click", () => chiudi(async () => { await annulla(); flash("Ripristinato.", "success", 2000); }));
+  // la pagina su cui è nata l'azione: se nel frattempo hai cambiato pagina, dopo Annulla si ridisegna quella attuale
+  const pagina = document.querySelector("#app > div");
+  el.querySelector(".flash-undo-btn").addEventListener("click", () => chiudi(async () => {
+    await annulla();
+    if (pagina && !pagina.isConnected) window.dispatchEvent(new Event("gs:ridisegna"));
+    flash("Ripristinato.", "success", 2000);
+  }));
   el.querySelector(".flash-undo-x").addEventListener("click", () => chiudi(definitivo));
   area.appendChild(el);
   avvia();

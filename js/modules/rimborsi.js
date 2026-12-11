@@ -9,6 +9,7 @@ import { h, esc, flash, icons, nuovoId } from "../core/ui.js";
 import { PERCORSO_RIMBORSI } from "../core/drive.js";
 import { mostraTrovato } from "../core/ricerca.js";
 import { parametri } from "../core/navigazione.js";
+import { leggiBozza, cancellaBozza, salvataggioBozza, campiForm, riempiForm, chiaveBozza } from "../core/bozze.js";
 import { caricaCommesse, caricaClienti, testoCommessa } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
@@ -155,6 +156,15 @@ export default {
     const form = root.querySelector("#rk-form");
     const $ = (s) => root.querySelector(s);
 
+    // Bozza: il modulo compilato a metà (ricevute comprese) resta sul dispositivo finché non generi il PDF
+    // o premi "Svuota campi" (core/bozze.js). Si salva solo quando scrivi, non all'apertura.
+    const chiave = chiaveBozza(store, "rimborso-km");
+    const bozza = salvataggioBozza(chiave, () => ({ campi: campiForm(form), ricevute: ricevute.map(({ anteprima, ...r }) => r) }));
+    const scarta = () => { bozza.annulla(); cancellaBozza(chiave); };
+    const suModulo = (e) => e.target.closest?.("#rk-form, #rk-ricevute") && !e.target.closest(".pr-stato");
+    root.addEventListener("input", (e) => { if (suModulo(e)) bozza.salva(); });
+    root.addEventListener("change", (e) => { if (suModulo(e)) bozza.salva(); });
+
     const leggi = () => {
       const f = form.elements;
       return {
@@ -206,7 +216,7 @@ export default {
             anteprima: pdf ? "" : URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" })), importo: "", descrizione: "autost." });
         } catch (err) { console.error(err); flash(`Non riesco a leggere ${file.name}.`, "error"); }
       }
-      renderRicevute(); aggiornaStato();
+      renderRicevute(); aggiornaStato(); bozza.salva();
       root.querySelector(".rk-ricevuta:last-of-type .rk-importo")?.focus();
     };
     root.addEventListener("change", (e) => {
@@ -230,7 +240,7 @@ export default {
       const r = ricevute.find((x) => x.id === id);
       if (r?.anteprima) URL.revokeObjectURL(r.anteprima);
       ricevute = ricevute.filter((x) => x.id !== id);
-      renderRicevute(); aggiornaStato();
+      renderRicevute(); aggiornaStato(); bozza.salva();
     });
 
     // ---- Riepilogo e generazione ----
@@ -269,6 +279,7 @@ export default {
       form.elements.commessa.dispatchEvent(new Event("input", { bubbles: true })); // toglie il cliente accanto al codice
       aggiornaStato(); risultato = r;
       if (/[?&]r=/.test(location.hash)) history.replaceState(history.state, "", "#/richieste/km");
+      scarta();
     };
     $("#rk-svuota").addEventListener("click", () => { svuota(); form.elements.ditta.focus({ preventScroll: true }); });
 
@@ -286,6 +297,7 @@ export default {
         const blob = new Blob([bytes], { type: "application/pdf" });
         aggiornaStato(); // azzera il risultato precedente
         risultato = { blob, nome, url: URL.createObjectURL(blob) };
+        scarta(); // PDF generato: la bozza non serve più (il modulo resta compilato sulla pagina)
         $("#rk-risultato").innerHTML = `
           <div class="Box-row rk-pronto">
             <div class="rk-pronto-file">${ic.file}<div><strong>${esc(nome)}</strong>
@@ -400,10 +412,18 @@ export default {
     });
 
 
+    // bozza lasciata a metà (non quando si copia un rimborso dello storico con ?r=)
+    const ripresa = daStorico ? null : await leggiBozza(chiave);
+    if (ripresa) {
+      riempiForm(form, { ...ripresa.campi, dataCompilazione: oggiIso() });
+      ricevute = (ripresa.ricevute || []).map((r) => ({ ...r, anteprima: r.tipo === "pdf" ? "" : URL.createObjectURL(new Blob([r.bytes], { type: "image/jpeg" })) }));
+      form.elements.commessa.dispatchEvent(new Event("input", { bubbles: true })); // cliente accanto al codice
+      flash("Ho ripreso il rimborso che stavi compilando. Per ricominciare usa Svuota campi.", "info", 5000);
+    }
     renderRicevute(); renderStorico(); aggiornaKm(); aggiornaStato();
     if (daStorico) flash("Dati ricaricati dal rimborso del " + dataBreve(daStorico.dataIncarico) + ". Aggiungi le ricevute.", "info");
 
-    return () => { ricevute.forEach((r) => r.anteprima && URL.revokeObjectURL(r.anteprima)); if (risultato) URL.revokeObjectURL(risultato.url); };
+    return () => { bozza.subito(); ricevute.forEach((r) => r.anteprima && URL.revokeObjectURL(r.anteprima)); if (risultato) URL.revokeObjectURL(risultato.url); };
   },
 };
 

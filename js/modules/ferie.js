@@ -7,6 +7,7 @@ import { h, esc, flash, icons, nuovoId } from "../core/ui.js";
 import { PERCORSO_FERIE } from "../core/drive.js";
 import { mostraTrovato } from "../core/ricerca.js";
 import { parametri } from "../core/navigazione.js";
+import { leggiBozza, cancellaBozza, salvataggioBozza, campiForm, riempiForm, chiaveBozza } from "../core/bozze.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
@@ -119,6 +120,13 @@ export default {
     const $ = (s) => root.querySelector(s);
     const f = form.elements;
 
+    // Bozza: la richiesta compilata a metà resta sul dispositivo finché non generi il PDF o premi "Svuota campi"
+    const chiave = chiaveBozza(store, "ferie-permessi");
+    const bozza = salvataggioBozza(chiave, () => ({ campi: campiForm(form) }));
+    const scarta = () => { bozza.annulla(); cancellaBozza(chiave); };
+    form.addEventListener("input", () => bozza.salva());
+    form.addEventListener("change", () => bozza.salva());
+
     const leggi = () => {
       const tipo = f.tipo.value === "orario" ? "orario" : "ferie";
       const d = { reparto: f.reparto.value.trim(), data: f.data.value, nome: f.nome.value.trim(), tipo, motivo: f.motivo.value.trim(),
@@ -158,6 +166,7 @@ export default {
       f.conIngresso.checked = f.conUscita.checked = f.conAssenza.checked = false;
       const r = risultato; risultato = null; aggiorna(); risultato = r; // aggiorna() toglierebbe il PDF appena generato
       if (/[?&]r=/.test(location.hash)) history.replaceState(history.state, "", "#/richieste/ferie");
+      scarta();
     };
     $("#rq-svuota").addEventListener("click", () => { svuota(); f.motivo.focus({ preventScroll: true }); });
 
@@ -196,6 +205,7 @@ export default {
         const blob = new Blob([bytes], { type: "application/pdf" });
         aggiorna();
         risultato = { url: URL.createObjectURL(blob) };
+        scarta(); // PDF generato: la bozza non serve più (il modulo resta compilato sulla pagina)
         $("#rq-risultato").innerHTML = `
           <div class="Box-row rk-pronto">
             <div class="rk-pronto-file">${ic.file}<div><strong>${esc(nome)}</strong>
@@ -293,8 +303,14 @@ export default {
       if (voce) elimina(voce);
     });
 
+    // bozza lasciata a metà (non quando si copia una richiesta dello storico con ?r=)
+    const ripresa = daStorico ? null : await leggiBozza(chiave);
+    if (ripresa) {
+      riempiForm(form, { ...ripresa.campi, data: oggiIso() });
+      flash("Ho ripreso la richiesta che stavi compilando. Per ricominciare usa Svuota campi.", "info", 5000);
+    }
     renderStorico(); aggiorna();
     if (daStorico) flash("Dati ricaricati da una richiesta precedente.", "info");
-    return () => { if (risultato) URL.revokeObjectURL(risultato.url); };
+    return () => { bozza.subito(); if (risultato) URL.revokeObjectURL(risultato.url); };
   },
 };

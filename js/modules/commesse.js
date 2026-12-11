@@ -5,6 +5,7 @@
 import { h, esc, flash, titoloPagina, annullabile, nuovoId } from "../core/ui.js";
 import { caricaFile, cartellaCommessa, cestinaFile, DriveScaduto, DrivePermesso, MSG_PERMESSO } from "../core/drive.js";
 import { indietroA } from "../core/navigazione.js";
+import { leggiBozza, cancellaBozza, salvataggioBozza, chiaveBozza } from "../core/bozze.js";
 import { COLL_COMMESSE, STATI, chiaveCommessa, caricaCommesseComplete, rinominaCommessa } from "../core/commesse.js";
 
 const COLL_FILE = "allegati";
@@ -57,9 +58,9 @@ export default {
 
     const chiave = params.get("c");
     const modo = params.get("modo"); // "nuova" | "modifica"
-    if (modo === "nuova") return renderForm(null);
+    if (modo === "nuova") return await renderForm(null);
     const sel = chiave && commesse.find((c) => c.id === chiave);
-    if (sel && modo === "modifica") return renderForm(sel);
+    if (sel && modo === "modifica") return await renderForm(sel);
     if (sel) return renderDettaglio(sel);
     if (chiave) { // link a una commessa eliminata o rinominata
       flash("Questa commessa non c'è più: forse è stata eliminata o rinominata.", "warn", 4500);
@@ -306,9 +307,14 @@ export default {
     }
 
     /* ---------- Crea / modifica ---------- */
-    function renderForm(c) {
+    async function renderForm(c) {
       const nuova = !c;
       c = c || { nome: "", cliente: "", stato: "attiva", referente: {}, contatti: [], note: "" };
+      // Bozza: le modifiche non salvate restano sul dispositivo finché non premi Salva, Annulla o Elimina (core/bozze.js)
+      const chiave = chiaveBozza(store, nuova ? "commessa-nuova" : `commessa:${c.id}`);
+      const ripresa = await leggiBozza(chiave);
+      const originale = c;
+      if (ripresa) c = { ...c, ...ripresa };
       const campiPersona = (pref, p = {}) => `
         <div class="form-group"><label>Nome</label><input class="form-control" name="${pref}nome" value="${esc(p.nome)}"></div>
         <div class="form-group"><label>Ruolo</label><input class="form-control" name="${pref}ruolo" value="${esc(p.ruolo)}"></div>
@@ -319,7 +325,7 @@ export default {
 
       root.appendChild(h(`
         <div class="pagina-stretta">
-          <a href="${nuova ? "#/commesse" : `#/commesse?c=${encodeURIComponent(c.id)}`}" class="text-small">${ic.back} ${nuova ? "Tutte le commesse" : esc(c.nome)}</a>
+          <a href="${nuova ? "#/commesse" : `#/commesse?c=${encodeURIComponent(c.id)}`}" class="text-small">${ic.back} ${nuova ? "Tutte le commesse" : esc(originale.nome)}</a>
           <div class="Subhead" style="margin-top:8px"><h2 class="Subhead-heading">${nuova ? "Nuova commessa" : "Modifica commessa"}</h2></div>
           <form id="c-form" class="profilo-form">
             <h3 class="form-section">Dati generali</h3>
@@ -348,10 +354,27 @@ export default {
         </div>`));
 
       const form = root.querySelector("#c-form");
+      // campi del modulo come vanno salvati (contatti vuoti esclusi)
+      const leggiCampi = () => {
+        const v = (n) => (form.elements[n]?.value || "").trim();
+        const contatti = [...root.querySelectorAll(".contatto-edit")].map((r) => {
+          const g = (n) => r.querySelector(`[name="${n}"]`).value.trim();
+          return { nome: g("ct_nome"), ruolo: g("ct_ruolo"), email: g("ct_email"), telefono: g("ct_telefono") };
+        }).filter((p) => p.nome || p.email || p.telefono);
+        return { nome: v("nome"), cliente: v("cliente"), stato: v("stato") || "attiva", note: form.elements.note.value.trim(),
+          referente: { nome: v("ref_nome"), ruolo: v("ref_ruolo"), email: v("ref_email"), telefono: v("ref_telefono") }, contatti };
+      };
+      const bozza = salvataggioBozza(chiave, leggiCampi);
+      const scarta = () => { bozza.annulla(); cancellaBozza(chiave); };
+      form.addEventListener("input", () => bozza.salva());
+      form.addEventListener("change", () => bozza.salva());
+      form.addEventListener("click", (e) => { if (e.target.closest(".c-rimuovi, #c-aggiungi-contatto")) bozza.salva(); });
+      if (ripresa) flash(nuova ? "Ho ripreso la commessa che stavi creando." : "Ho ripreso le modifiche non salvate di questa commessa.", "info", 5000);
       // "Annulla" e il link in alto tornano indietro alla pagina da cui sei venuto, senza aggiungere passi
       root.querySelectorAll('.pagina-stretta > a.text-small, #c-form a.btn').forEach((a) => a.addEventListener("click", (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return;
         e.preventDefault();
+        scarta(); // Annulla: le modifiche non salvate si buttano
         indietroA(a.getAttribute("href"));
       }));
       root.querySelector("#c-aggiungi-contatto").addEventListener("click", () => {
@@ -369,22 +392,15 @@ export default {
         if (!nome) return flash("Il codice della commessa è obbligatorio.", "error");
         const altra = commesse.find((x) => stessa(x.nome, nome) && (!c.id || x.id !== c.id));
         if (altra) return flash(`Esiste già una commessa "${altra.nome}".`, "error");
-        const contatti = [...root.querySelectorAll(".contatto-edit")].map((r) => {
-          const g = (n) => r.querySelector(`[name="${n}"]`).value.trim();
-          return { nome: g("ct_nome"), ruolo: g("ct_ruolo"), email: g("ct_email"), telefono: g("ct_telefono") };
-        }).filter((p) => p.nome || p.email || p.telefono);
-        const dati = {
-          nome, cliente: v("cliente"), stato: v("stato") || "attiva", note: form.elements.note.value.trim(),
-          referente: { nome: v("ref_nome"), ruolo: v("ref_ruolo"), email: v("ref_email"), telefono: v("ref_telefono") },
-          contatti, allegati: c.allegati || {}, creato: c.creato || Date.now(),
-        };
+        const dati = { ...leggiCampi(), nome, allegati: originale.allegati || {}, creato: originale.creato || Date.now() };
         const btn = form.querySelector("button[type=submit]");
         btn.disabled = true;
         try {
           let id;
           if (nuova) { id = chiaveCommessa(nome); await store.set(COLL_COMMESSE, id, dati); }
-          else if (!stessa(c.nome, nome)) id = await rinominaCommessa(store, c.nome, dati);
+          else if (!stessa(originale.nome, nome)) id = await rinominaCommessa(store, originale.nome, dati);
           else { id = c.id; await store.update(COLL_COMMESSE, id, { ...dati, nome }); }
+          scarta();
           flash(nuova ? "Commessa creata." : "Modifiche salvate.", "success");
           // la scheda prende il posto del modulo nella cronologia: Indietro non riapre il modulo (core/navigazione.js)
           const scheda = `#/commesse?c=${encodeURIComponent(id)}`;
@@ -407,10 +423,12 @@ export default {
         try {
           for (const [id, a] of Object.entries(c.allegati || {})) if (!a.url) await store.remove(COLL_FILE, id);
           await store.remove(COLL_COMMESSE, c.id);
-          flash(`Commessa eliminata: ${c.nome}`);
+          scarta();
+          flash(`Commessa eliminata: ${originale.nome}`);
           indietroA(`#/commesse?c=${encodeURIComponent(c.id)}`, "#/commesse"); // la scheda eliminata esce dalla cronologia
         } catch (err) { flash("Errore: " + (err.code || err.message), "error"); }
       });
+      return () => bozza.subito(); // uscendo dalla pagina si salva subito l'ultima modifica
     }
   },
 };

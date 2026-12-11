@@ -1,5 +1,6 @@
 // Modulo Profilo: dati personali e di lavoro dell'utente.
 
+import { cancellaBozzeUtente } from "../core/bozze.js";
 import { h, esc, flash, monogramma, icons, titoloPagina } from "../core/ui.js";
 import { statoDrive, iconaDrive } from "../core/stato-sync.js";
 import { onDrive, cartellaPrincipale } from "../core/drive.js";
@@ -111,7 +112,7 @@ export default {
     root.querySelector("#p-esci")?.addEventListener("click", () => {
       const n = store.statoSync?.().attesa || 0;
       if (n && !confirm(`Ci ${n === 1 ? "è 1 modifica" : `sono ${n} modifiche`} non ancora ${n === 1 ? "inviata" : "inviate"} al database: uscendo ${n === 1 ? "andrà persa" : "andranno perse"}.\n\nPer non perderle, annulla e aspetta di vedere "Sincronizzato". Vuoi uscire comunque?`)) return;
-      store.signOut();
+      cancellaBozzeUtente(store.user?.uid).finally(() => store.signOut()); // anche i moduli lasciati a metà (core/bozze.js)
     });
     root.querySelector("#p-tema").addEventListener("change", (e) => {
       const light = e.target.value === "light";
