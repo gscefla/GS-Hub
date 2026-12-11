@@ -1,7 +1,9 @@
 // Modulo Rimborso km: compila il modulo aziendale (PDF di 2 pagine) e aggiunge una pagina per ogni
-// ricevuta Telepass. Il PDF si genera nel browser: le ricevute non vengono salvate da nessuna parte.
+// ricevuta Telepass. Il PDF si genera nel browser; PDF e ricevute si salvano poi su Google Drive in
+// "GS Hub/Rimborsi km/<data> <ditta>" (dal 1.24.0) e si rivedono dal dettaglio nello storico.
 // Il modulo vuoto (matrice) è in assets/: per aggiornarlo basta sostituire il file e URL_MODULO.
-// Dati: users/{uid}/rimborsi/{id} = { dati del modulo, ricevute: [{nome, importo}] }  ← storico
+// Dati: users/{uid}/rimborsi/{id} = { dati del modulo, ricevute: [{nome, importo, descrizione, driveId?, url?}],
+//        pdf?: {nome, driveId, url, dimensione, pagine}, drive?: {driveId, url} (cartella) }  ← storico
 
 import { h, esc, flash, titoloPagina, icons, annullabile, nuovoId } from "../core/ui.js";
 import { mostraTrovato } from "../core/ricerca.js";
@@ -9,7 +11,9 @@ import { caricaCommesse, caricaClienti, testoCommessa } from "../core/commesse.j
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
-import { htmlStato, htmlFiltro, collegaStati, inSospeso } from "../core/pratiche.js";
+import { htmlStato, htmlFiltro, collegaStati, inSospeso, stato, quandoStato } from "../core/pratiche.js";
+import { apriDettaglio, salvataggioDrive } from "../core/dettaglio.js";
+import { cestinaFile } from "../core/drive.js";
 import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve, testoRiepilogo } from "../core/rimborso-pdf.js";
 
 const COLL = "rimborsi";
@@ -69,6 +73,7 @@ export default {
 
     let ricevute = []; // { id, nome, tipo, bytes, anteprima, importo, descrizione }
     let risultato = null; // { blob, nome, url }
+    const inAttesa = new Map(); // id → { sezione, sottocartella, file, pagine }
     const unici = (k) => [...new Set(storico.map((s) => s[k]).filter(Boolean))];
 
     root.appendChild(h(titoloPagina("Rimborso km", ic.car)));
@@ -273,11 +278,19 @@ export default {
             </div>
           </div>`;
 
-        // Storico (senza le ricevute) e auto nel profilo
+        // Storico (dati e importi) e poi PDF + ricevute su Drive
         const voce = { ...d, ricevute: rics.map((r, i) => ({ nome: ricevute[i].nome, importo: r.importo, descrizione: r.descrizione })),
           totaleSpese: righeSpese(rics).reduce((s, r) => s + r.importo, 0), nomeFile: nome, creato: new Date().toISOString(), stato: "dainviare" };
         const id = nuovoId();
-        store.set(COLL, id, voce).then(() => { storico.unshift({ id, ...voce }); renderStorico(); }).catch((e) => console.warn("Storico non salvato", e));
+        const file = [{ nome, bytes, tipo: "application/pdf" }, ...rics.map((r, i) => ({
+          nome: nomeRicevuta(i, ricevute[i].nome, r.tipo), bytes: r.bytes, tipo: r.tipo === "pdf" ? "application/pdf" : "image/jpeg" }))];
+        const pagine = 3 + rics.length;
+        $("#rk-risultato").appendChild(h(`<div class="Box-row" id="rk-drive"></div>`));
+        store.set(COLL, id, voce).then(() => {
+          storico.unshift({ id, ...voce }); renderStorico();
+          inAttesa.set(id, { sezione: "Rimborsi km", sottocartella: cartellaDi(d), file, pagine });
+          collegaDrive($("#rk-drive") || document.createElement("div"), id, true);
+        }).catch((e) => { console.warn("Storico non salvato", e); $("#rk-drive")?.remove(); });
       } catch (err) {
         console.error(err);
         flash("Errore nella generazione del PDF: " + err.message, "error", 6000);
@@ -285,6 +298,54 @@ export default {
         btn.disabled = false; btn.querySelector("span").textContent = "Genera PDF";
       }
     });
+
+    // ---- Salvataggio su Drive (PDF + ricevute) ----
+    // inAttesa: file generati in questa visita della pagina e non ancora su Drive (persi se si cambia pagina)
+    const nomeRicevuta = (i, orig, tipo) => `Ricevuta ${i + 1} - ${String(orig || "ricevuta").replace(/\.[^.]+$/, "")}.${tipo === "pdf" ? "pdf" : "jpg"}`;
+    const cartellaDi = (d) => [d.dataIncarico, d.ditta].filter(Boolean).join(" ").replace(/[\\/]/g, "-").slice(0, 80) || "Rimborso";
+    const collegaDrive = (el, id, auto) => salvataggioDrive(el, store, { id, auto,
+      lavoro: () => inAttesa.get(id) || null,
+      fatto: async (res) => {
+        const l = inAttesa.get(id), voce = storico.find((s) => s.id === id);
+        const [p, ...ric] = res.file;
+        const agg = { pdf: { ...p, pagine: l.pagine }, drive: res.cartella,
+          ricevute: (voce?.ricevute || []).map((r, i) => ({ ...r, ...(ric[i] ? { driveId: ric[i].driveId, url: ric[i].url, tipo: ric[i].tipo } : {}) })) };
+        await store.update(COLL, id, agg);
+        inAttesa.delete(id);
+        if (voce) Object.assign(voce, agg);
+        return { url: res.cartella?.url || p.url, testo: `GS Hub / Rimborsi km / ${l.sottocartella}` };
+      } });
+
+    // ---- Dettaglio in sola lettura ----
+    const apri = (s) => {
+      const st = stato("rimborsi", s);
+      const date = s.dataFine && s.dataFine !== s.dataIncarico ? `dal ${dataBreve(s.dataIncarico)} al ${dataBreve(s.dataFine)}` : dataBreve(s.dataIncarico);
+      const ric = (s.ricevute || []).map((r) => ({ nome: r.nome || "", descr: r.descrizione || "autost.", importo: fmtEuro(r.importo), driveId: r.driveId, url: r.url, tipo: r.tipo }));
+      apriDettaglio({
+        store, icona: ic.car, tipo: "Rimborso km", titolo: [date, s.ditta].filter(Boolean).join(" · "),
+        stato: { label: st.label, cls: st.cls, quando: quandoStato("rimborsi", s) }, creato: s.creato,
+        campi: [
+          ["Data trasferta", esc(date)],
+          ["Presso la ditta", esc(s.ditta)],
+          ["Indirizzo della visita", esc(s.motivo), true],
+          ["Commessa", esc(testoCommessa(s.commessa || "", clienti))],
+          ["Tipo di prestazione", esc(s.prestazione)],
+          ["Km", `${esc(testoKm(...kmDi(s)))} km`],
+          ["Auto", esc([s.autoModello, s.autoTarga].filter(Boolean).join(" · "))],
+          ["Dipendente", esc(s.nominativo)],
+          ["Compilato il", esc(dataBreve(s.dataCompilazione))],
+        ],
+        pdf: s.pdf || null,
+        senzaPdf: (el) => {
+          if (inAttesa.has(s.id)) { collegaDrive(el, s.id, false); return; }
+          el.innerHTML = `<p class="dt-nota">${s.nomeFile ? `<strong>${esc(s.nomeFile)}</strong><br>` : ""}Generato prima che PDF e ricevute venissero salvati su Drive: qui restano solo i dati.</p>`;
+        },
+        allegati: { titolo: "Ricevute", voci: ric, totale: s.totaleSpese ? fmtEuro(s.totaleSpese) : "" },
+        cartella: s.drive || null,
+        riepilogo: testoRiepilogo(s, (s.ricevute || []).map((r) => ({ importo: Number(r.importo) || 0, descrizione: r.descrizione }))),
+        copia: { href: `#/rimborsi?r=${encodeURIComponent(s.id)}`, label: "Nuovo rimborso con questi dati" },
+      });
+    };
 
     // ---- Storico ----
     let filtro = "tutte";
@@ -294,24 +355,40 @@ export default {
         ? voci.map((s) => `
           <div class="Box-row rk-storico-voce" data-id="${esc(s.id)}">
             <div class="pr-info">
-              <a class="rk-storico-link" href="#/rimborsi?r=${encodeURIComponent(s.id)}" title="Riapri con questi dati">
-                <div class="row"><strong>${esc(dataBreve(s.dataIncarico))}</strong><span class="text-truncate">${esc(s.ditta || "")}</span></div>
-                <div class="text-small text-muted text-truncate">${esc(testoKm(...kmDi(s)))} km${s.totaleSpese ? ` · ${fmtEuro(s.totaleSpese)}` : ""} · ${esc(testoCommessa(s.commessa || "", clienti))}</div>
-              </a>
+              <button type="button" class="rk-storico-link" title="Vedi i dettagli">
+                <span class="row"><strong>${esc(dataBreve(s.dataIncarico))}</strong><span class="text-truncate">${esc(s.ditta || "")}</span></span>
+                <span class="text-small text-muted text-truncate">${esc(testoKm(...kmDi(s)))} km${s.totaleSpese ? ` · ${fmtEuro(s.totaleSpese)}` : ""} · ${esc(testoCommessa(s.commessa || "", clienti))}</span>
+                ${allegatiInfo(s)}
+              </button>
               ${htmlStato("rimborsi", s)}
             </div>
-            <button class="btn btn-sm btn-invisible btn-danger rk-elimina" type="button" title="Elimina dallo storico">${ic.trash}</button>
+            <span class="rk-azioni">
+              <a class="btn btn-sm btn-invisible rk-copia-voce" href="#/rimborsi?r=${encodeURIComponent(s.id)}" title="Nuovo rimborso con questi dati" aria-label="Nuovo rimborso con questi dati">${ic.copy}</a>
+              <button class="btn btn-sm btn-invisible btn-danger rk-elimina" type="button" title="Elimina dallo storico" aria-label="Elimina dallo storico">${ic.trash}</button>
+            </span>
           </div>`).join("")
-        : `<div class="Box-body text-small text-muted">${storico.length ? "Nessun rimborso in sospeso." : "Qui compariranno i rimborsi generati. Toccane uno per ricompilarlo con gli stessi dati, e segna lo stato: inviato, approvato, pagato."}</div>`);
+        : `<div class="Box-body text-small text-muted">${storico.length ? "Nessun rimborso in sospeso." : "Qui compariranno i rimborsi generati. Toccane uno per vederne i dettagli, il PDF e le ricevute; con l'icona copia ne crei uno nuovo con gli stessi dati."}</div>`);
+    };
+    const allegatiInfo = (s) => {
+      const n = (s.ricevute || []).length;
+      if (!s.pdf) return "";
+      return `<span class="rk-allegati text-small text-muted">${ic.file}PDF${n ? ` + ${n} ${n === 1 ? "ricevuta" : "ricevute"}` : ""}</span>`;
     };
     // arrivo dalla ricerca rapida (#/…?vedi=id): mostra la voce nello storico
-    if (params.get("vedi")) setTimeout(() => mostraTrovato(root.querySelector(`#rk-storico .rk-storico-voce[data-id="${CSS.escape(params.get("vedi"))}"]`)), 50);
+    // e apre il dettaglio
+    if (params.get("vedi")) setTimeout(() => {
+      const s = storico.find((x) => x.id === params.get("vedi"));
+      mostraTrovato(root.querySelector(`#rk-storico .rk-storico-voce[data-id="${CSS.escape(params.get("vedi"))}"]`));
+      if (s) apri(s);
+    }, 50);
     collegaStati($("#rk-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico() });
 
     // Elimina dallo storico subito, con "Annulla" per qualche secondo.
     $("#rk-storico").addEventListener("click", async (e) => {
       const fb = e.target.closest(".pr-filtro");
       if (fb) { filtro = fb.dataset.filtro; renderStorico(); return; }
+      const link = e.target.closest(".rk-storico-link");
+      if (link) { const s = storico.find((x) => x.id === link.closest(".rk-storico-voce").dataset.id); if (s) apri(s); return; }
       const b = e.target.closest(".rk-elimina");
       if (!b) return;
       const id = b.closest(".rk-storico-voce").dataset.id;
@@ -319,14 +396,23 @@ export default {
       try {
         await store.remove(COLL, id);
         storico.splice(pos, 1);
+        inAttesa.delete(id);
         renderStorico();
-        annullabile("Rimborso eliminato dallo storico.", async () => {
+        const suDrive = voce.drive?.driveId || voce.pdf?.driveId;
+        annullabile("Rimborso eliminato dallo storico." + (suDrive ? " PDF e ricevute vanno nel cestino di Drive." : ""), async () => {
           const { id: _, ...dati } = voce;
           await store.set(COLL, id, dati);
           storico.splice(Math.min(pos, storico.length), 0, voce); renderStorico();
-        });
+        }, { definitivo: suDrive ? () => cestinaDrive(suDrive) : undefined });
       } catch (err) { console.error(err); flash("Non riesco a eliminarlo: " + err.message, "error"); }
     });
+
+    // Il file (o la cartella con PDF e ricevute) va nel cestino di Drive solo quando non si può più annullare
+    const cestinaDrive = async (driveId) => {
+      const t = store.driveTokenSalvato?.();
+      try { if (!t) throw new Error("accesso scaduto"); await cestinaFile(t, driveId); flash("PDF e ricevute spostati nel cestino di Drive.", "info", 2500); }
+      catch { flash("PDF e ricevute restano nel tuo Drive (GS Hub / Rimborsi km).", "info", 3500); }
+    };
 
     renderRicevute(); renderStorico(); aggiornaKm(); aggiornaStato();
     if (daStorico) flash("Dati ricaricati dal rimborso del " + dataBreve(daStorico.dataIncarico) + ". Aggiungi le ricevute.", "info");

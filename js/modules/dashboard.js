@@ -231,7 +231,7 @@ export default {
         </div>
         ${voci.length ? voci.slice(0, 5).map((v) => {
           const st = stato(v.tipo, v.s);
-          return `<a class="dash-prat" href="#/${v.tipo}">
+          return `<a class="dash-prat" href="#/${v.tipo}?vedi=${encodeURIComponent(v.s.id)}">
             <span class="dash-prat-testo"><strong>${esc(v.titolo)}</strong>${v.sotto ? `<span class="text-small text-muted text-truncate">${esc(v.sotto)}</span>` : ""}</span>
             <span class="Label Label--${st.cls}">${esc(st.label)}</span></a>`;
         }).join("") + (voci.length > 5 ? `<div class="Box-row text-small text-muted">e altre ${voci.length - 5}…</div>` : "")

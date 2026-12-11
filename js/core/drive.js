@@ -75,3 +75,25 @@ export async function cestinaFile(token, id) {
     body: JSON.stringify({ trashed: true }),
   });
 }
+
+/** Cartella "GS Hub/<nome>" (la crea se manca): es. "Rimborsi km", "Richieste". */
+export async function cartellaSezione(token, nome) {
+  const radice = await trovaOCreaCartella(token, CARTELLA_RADICE);
+  return trovaOCreaCartella(token, nome, radice);
+}
+
+/** Crea sempre una cartella nuova (anche se ne esiste una con lo stesso nome). Restituisce { id, webViewLink }. */
+export async function creaCartella(token, nome, padre) {
+  const c = await chiama(token, `${API}/files?fields=id,webViewLink`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: nome, mimeType: FOLDER, parents: [padre] }),
+  });
+  return c.json();
+}
+
+/** Contenuto di un file creato dall'app, come Blob (per anteprime e "Scarica"). */
+export async function scaricaFile(token, id) {
+  const r = await chiama(token, `${API}/files/${id}?alt=media`);
+  return r.blob();
+}
