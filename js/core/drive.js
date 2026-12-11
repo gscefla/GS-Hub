@@ -126,6 +126,16 @@ export async function cartellaSezione(token, percorso) {
 export const PERCORSO_RIMBORSI = "Richieste/Rimborso km";
 export const PERCORSO_FERIE = "Richieste/Ferie e Permessi";
 
+/** Crea sempre una cartella nuova (anche se ne esiste una con lo stesso nome). Restituisce { id, webViewLink }. */
+export async function creaCartella(token, nome, padre) {
+  const c = await chiama(token, `${API}/files?fields=id,webViewLink`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: nome, mimeType: FOLDER, parents: [padre] }),
+  });
+  return c.json();
+}
+
 /** Cartella principale "GS Hub" se esiste già (senza crearla): { id, webViewLink } o null. */
 export async function cartellaPrincipale(token) {
   const q = `name='${escQ(CARTELLA_RADICE)}' and mimeType='${FOLDER}' and trashed=false and 'root' in parents`;
