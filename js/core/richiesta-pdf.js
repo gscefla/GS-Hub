@@ -15,7 +15,7 @@ const dataBreve = (iso) => { const l = dataLunga(iso); return l ? l.slice(0, 6) 
 /** Testo semplice del riepilogo (solo sulla pagina, non nel PDF), nello stesso formato del Rimborso km. */
 export function testoRichiesta(d) {
   const ferie = d.tipo === "ferie";
-  const r = [ferie ? "RICHIESTA FERIE" : "MODIFICA ORARIO DI LAVORO"];
+  const r = [ferie ? "RICHIESTA FERIE" : "RICHIESTA PERMESSO"];
   if (d.nome) r.push(d.nome);
   r.push(`Compilato il ${dataBreve(d.data) || "-"}`, "");
   if (d.reparto) r.push(`REPARTO: ${d.reparto}`, "");
@@ -32,11 +32,11 @@ export function testoRichiesta(d) {
   return r.join("\n");
 }
 
-/** Nome file: COGNOME_RICHIESTA_FERIE_AAAAMMGG.pdf / COGNOME_MODIFICA_ORARIO_AAAAMMGG.pdf */
+/** Nome file: COGNOME_RICHIESTA_FERIE_AAAAMMGG.pdf / COGNOME_PERMESSO_AAAAMMGG.pdf (poi numerati _1, _2… da nomeUnico) */
 export function nomeFileRichiesta(cognome, d) {
   const c = String(cognome || "RICHIESTA").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").toUpperCase();
   const giorno = (d.tipo === "ferie" ? d.ferieDal : d.giorno) || d.data || "";
-  return `${c}_${d.tipo === "ferie" ? "RICHIESTA_FERIE" : "MODIFICA_ORARIO"}_${giorno.replace(/-/g, "")}.pdf`;
+  return `${c}_${d.tipo === "ferie" ? "RICHIESTA_FERIE" : "PERMESSO"}_${giorno.replace(/-/g, "")}.pdf`;
 }
 
 /**
@@ -120,7 +120,7 @@ export async function generaRichiesta(matrice, d, firma = null, lib = null) {
     }
   }
 
-  doc.setTitle(`Richiesta ${orario ? "modifica orario" : "ferie"} ${nome}`.trim());
+  doc.setTitle(`Richiesta ${orario ? "permesso" : "ferie"} ${nome}`.trim());
   doc.setProducer("GS Hub");
   return doc.save();
 }

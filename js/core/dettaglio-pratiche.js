@@ -13,7 +13,7 @@ import { testoKm, kmDi, dataBreve, testoRiepilogo } from "./rimborso-pdf.js";
 import { generaRichiesta, testoRichiesta, nomeFileRichiesta, dataLunga } from "./richiesta-pdf.js";
 
 const ICONA_RIMBORSO = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M5.2 2.5h5.6c.62 0 1.2.33 1.51.87L13.9 6.1c.65.3 1.1.95 1.1 1.7v3.45a.75.75 0 0 1-.75.75h-.75v.75a1.25 1.25 0 0 1-2.5 0V12H5v.75a1.25 1.25 0 0 1-2.5 0V12h-.75a.75.75 0 0 1-.75-.75V7.8c0-.75.45-1.4 1.1-1.7l1.59-2.73A1.75 1.75 0 0 1 5.2 2.5Zm0 1.5a.25.25 0 0 0-.22.13L3.8 6.25h8.4l-1.18-2.12a.25.25 0 0 0-.22-.13Zm-2.45 3.75a.25.25 0 0 0-.25.25v2.5h11V8a.25.25 0 0 0-.25-.25ZM4.25 8.25a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm7.5 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/></svg>';
-const ICONA_RICHIESTA = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M.989 8 .064 2.68a1.342 1.342 0 0 1 1.85-1.462l13.402 5.744a1.13 1.13 0 0 1 0 2.076L1.913 14.782a1.343 1.343 0 0 1-1.85-1.463L.99 8Zm.603-5.288L2.38 7.25h4.87a.75.75 0 0 1 0 1.5H2.38l-.788 4.538L13.929 8Z"/></svg>';
+const ICONA_RICHIESTA = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 12a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-1.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm5.657-8.157a.75.75 0 0 1 0 1.061l-1.061 1.06a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734l1.06-1.06a.75.75 0 0 1 1.06 0Zm-9.193 9.193a.75.75 0 0 1 0 1.06l-1.06 1.061a.75.75 0 1 1-1.061-1.06l1.06-1.061a.75.75 0 0 1 1.061 0ZM8 0a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0V.75A.75.75 0 0 1 8 0ZM3 8a.75.75 0 0 1-.75.75H.75a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 3 8Zm13 0a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 16 8Zm-8 5a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 8 13Zm3.536-1.464a.75.75 0 0 1 1.06 0l1.061 1.06a.75.75 0 0 1-1.06 1.061l-1.061-1.06a.75.75 0 0 1 0-1.061ZM2.343 2.343a.75.75 0 0 1 1.061 0l1.06 1.06a.751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018l-1.06-1.06a.75.75 0 0 1 0-1.06Z"/></svg>';
 const URL_MATRICE = "assets/RICHIESTA_FERIE_ver10_compilabile.pdf";
 const fmtEuro = (n) => "€ " + (Number(n) || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -63,10 +63,10 @@ export function nomeUnico(nome, storico) {
   for (let i = 1; ; i++) { const n = `${base}_${i}.pdf`; if (!usati.has(n.toUpperCase())) return n; }
 }
 
-/** "Ferie 22/12/2026 → 31/12/2026" / "Orario 03/12/2026" */
+/** "Ferie 22/12/2026 → 31/12/2026" / "Permesso 03/12/2026" */
 export const descrRichiesta = (s) => (s.tipo === "ferie"
   ? `Ferie ${dataLunga(s.ferieDal)}${s.ferieAl && s.ferieAl !== s.ferieDal ? ` → ${dataLunga(s.ferieAl)}` : ""}`
-  : `Orario ${dataLunga(s.giorno)}`);
+  : `Permesso ${dataLunga(s.giorno)}`);
 
 export function apriRimborso(s, { store, clienti = new Map(), senzaPdf, elimina, tolto, rimesso }) {
   const st = stato("rimborsi", s);
@@ -94,7 +94,7 @@ export function apriRimborso(s, { store, clienti = new Map(), senzaPdf, elimina,
     allegati: { titolo: "Ricevute", voci: ric, totale: s.totaleSpese ? fmtEuro(s.totaleSpese) : "" },
     cartella: s.drive || null,
     riepilogo: testoRiepilogo(s, (s.ricevute || []).map((r) => ({ importo: Number(r.importo) || 0, descrizione: r.descrizione }))),
-    copia: { href: `#/rimborsi?r=${encodeURIComponent(s.id)}`, label: "Nuovo rimborso con questi dati" },
+    copia: { href: `#/richieste/km?r=${encodeURIComponent(s.id)}`, label: "Nuovo rimborso con questi dati" },
     elimina: () => (elimina ? elimina(s) : eliminaPratica(store, "rimborsi", s, { tolto, rimesso })),
   });
 }
@@ -105,7 +105,7 @@ const giorniTs = (s) => (s.tipo === "ferie" && s.stato === "approvata" && s.gior
 export function apriRichiesta(s, { store, profilo = {}, senzaPdf, onPdf, elimina, tolto, rimesso }) {
   const st = stato("richieste", s), ferie = s.tipo === "ferie";
   apriDettaglio({
-    store, icona: ICONA_RICHIESTA, tipo: ferie ? "Richiesta ferie" : "Modifica orario di lavoro", titolo: descrRichiesta(s),
+    store, icona: ICONA_RICHIESTA, tipo: ferie ? "Richiesta ferie" : "Richiesta permesso", titolo: descrRichiesta(s),
     stato: { label: st.label, cls: st.cls, quando: quandoStato("richieste", s) }, creato: s.creato,
     campi: ferie ? [
       ["Dal giorno", esc(dataLunga(s.ferieDal))],
@@ -151,7 +151,7 @@ export function apriRichiesta(s, { store, profilo = {}, senzaPdf, onPdf, elimina
     },
     allegati: null,
     riepilogo: testoRichiesta(s),
-    copia: { href: `#/richieste?r=${encodeURIComponent(s.id)}`, label: "Nuova richiesta con questi dati" },
+    copia: { href: `#/richieste/ferie?r=${encodeURIComponent(s.id)}`, label: "Nuova richiesta con questi dati" },
     elimina: () => (elimina ? elimina(s) : eliminaPratica(store, "richieste", s, { tolto, rimesso })),
   });
 }

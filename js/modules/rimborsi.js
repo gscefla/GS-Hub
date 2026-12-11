@@ -5,7 +5,7 @@
 // Dati: users/{uid}/rimborsi/{id} = { dati del modulo, ricevute: [{nome, importo, descrizione, driveId?, url?}],
 //        pdf?: {nome, driveId, url, dimensione, pagine}, drive?: {driveId, url} (cartella) }  ← storico
 
-import { h, esc, flash, titoloPagina, icons, nuovoId } from "../core/ui.js";
+import { h, esc, flash, icons, nuovoId } from "../core/ui.js";
 import { mostraTrovato } from "../core/ricerca.js";
 import { caricaCommesse, caricaClienti, testoCommessa } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
@@ -76,13 +76,11 @@ export default {
     const inAttesa = new Map(); // id → { sezione, sottocartella, file, pagine }
     const unici = (k) => [...new Set(storico.map((s) => s[k]).filter(Boolean))];
 
-    root.appendChild(h(titoloPagina("Rimborso km", ic.car)));
     root.appendChild(h(`
       <div class="layout layout-right rimborsi">
         <section class="stack">
           <form id="rk-form" class="Box" autocomplete="off">
-            <div class="Box-header"><span class="Box-title">${ic.car} Trasferta</span><span class="spacer"></span>
-              <button class="btn btn-sm btn-invisible rk-svuota" type="button" id="rk-svuota" title="Svuota tutti i campi e togli le ricevute">${icd.svuota}<span>Svuota campi</span></button></div>
+            <button class="btn btn-sm btn-invisible rk-svuota" type="button" id="rk-svuota" title="Svuota tutti i campi e togli le ricevute">${icd.svuota}<span>Svuota campi</span></button>
             <div class="Box-body rk-griglia">
               <div class="form-group"><label for="rk-data">Data trasferta</label>
                 <input class="form-control" type="date" id="rk-data" name="dataIncarico" value="${esc(dati.dataIncarico)}" required></div>
@@ -268,7 +266,7 @@ export default {
       const r = risultato; risultato = null;
       form.elements.commessa.dispatchEvent(new Event("input", { bubbles: true })); // toglie il cliente accanto al codice
       aggiornaStato(); risultato = r;
-      if (/[?&]r=/.test(location.hash)) history.replaceState(null, "", "#/rimborsi");
+      if (/[?&]r=/.test(location.hash)) history.replaceState(null, "", "#/richieste/km");
     };
     $("#rk-svuota").addEventListener("click", () => { svuota(); form.elements.ditta.focus({ preventScroll: true }); });
 
@@ -362,7 +360,7 @@ export default {
               ${htmlStato("rimborsi", s)}
             </div>
             <span class="rk-azioni">
-              <a class="btn btn-sm btn-invisible rk-copia-voce" href="#/rimborsi?r=${encodeURIComponent(s.id)}" title="Nuovo rimborso con questi dati" aria-label="Nuovo rimborso con questi dati">${ic.copy}</a>
+              <a class="btn btn-sm btn-invisible rk-copia-voce" href="#/richieste/km?r=${encodeURIComponent(s.id)}" title="Nuovo rimborso con questi dati" aria-label="Nuovo rimborso con questi dati">${ic.copy}</a>
               <button class="btn btn-sm btn-invisible btn-danger rk-elimina" type="button" title="Elimina dallo storico" aria-label="Elimina dallo storico">${ic.trash}</button>
             </span>
           </div>`).join("")
