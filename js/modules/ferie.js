@@ -11,7 +11,6 @@ import { nomeModuli } from "../core/profilo.js";
 import { htmlStato, htmlFiltro, collegaStati, inSospeso, stato, quandoStato } from "../core/pratiche.js";
 import { salvataggioDrive, ic as icd } from "../core/dettaglio.js";
 import { apriRichiesta, descrRichiesta, eliminaPratica, nomeUnico } from "../core/dettaglio-pratiche.js";
-import { allineaFerie } from "../core/ferie-timesheet.js";
 import { generaRichiesta, testoRichiesta, nomeFileRichiesta, dataLunga } from "../core/richiesta-pdf.js";
 
 const COLL = "richieste";
@@ -241,7 +240,7 @@ export default {
         rimesso: () => { storico.splice(Math.min(Math.max(pos, 0), storico.length), 0, voce); renderStorico(); },
       });
     };
-    const apri = (s) => apriRichiesta(s, { store, profilo, onPdf: () => renderStorico(),
+    const apri = (s) => apriRichiesta(s, { store, profilo, onPdf: () => renderStorico(), onStato: () => renderStorico(),
       elimina,
       senzaPdf: (el) => { if (!inAttesa.has(s.id)) return false; collegaDrive(el, s.id, false); return true; } });
 
@@ -274,9 +273,8 @@ export default {
       mostraTrovato(root.querySelector(`#rq-storico .rk-storico-voce[data-id="${CSS.escape(params.get("vedi"))}"]`));
       if (s) apri(s);
     }, 50);
-    collegaStati($("#rq-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico(),
-      // Ferie approvate → giorni segnati nel Timesheet (e tolti se lo stato torna indietro)
-      dopo: async (voce, statoPrima) => { const msg = await allineaFerie(store, COLL, voce, statoPrima); if (msg) flash(msg, "success"); } });
+    // Ferie approvate → giorni segnati nel Timesheet: lo fa cambiaStato (core/pratiche.js)
+    collegaStati($("#rq-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico() });
     $("#rq-storico").addEventListener("click", async (e) => {
       const fb = e.target.closest(".pr-filtro");
       if (fb) { filtro = fb.dataset.filtro; renderStorico(); return; }

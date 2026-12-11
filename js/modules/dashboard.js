@@ -1,5 +1,5 @@
 // Dashboard: riepilogo di presenze, to-do e commesse, con azioni veloci.
-import { inSospeso, stato } from "../core/pratiche.js";
+import { inSospeso, stato, htmlStato, cambiaStato } from "../core/pratiche.js";
 import { apriRimborso, apriRichiesta } from "../core/dettaglio-pratiche.js";
 import { bell, scadenzeVicine, aggiornaBadgeTodo, riassunto, nascostoOggi, nascondiOggi, htmlVoce, chiudi } from "../core/promemoria.js";
 import { h, esc, flash, icons, monogramma, annullabile, nuovoId } from "../core/ui.js";
@@ -125,17 +125,34 @@ export default {
 
     // Pratiche in sospeso: il dettaglio si apre qui sopra la Dashboard, senza cambiare pagina
     root.addEventListener("click", (e) => {
-      const a = e.target.closest(".dash-prat[data-id]");
+      const a = e.target.closest(".dash-prat-testo[data-id]");
       if (!a || e.metaKey || e.ctrlKey) return;
       const s = (a.dataset.tipo === "rimborsi" ? rimborsi : richieste).find((x) => x.id === a.dataset.id);
       if (!s) return;
       e.preventDefault();
       const lista = a.dataset.tipo === "rimborsi" ? rimborsi : richieste;
       const agg = { tolto: () => { const i = lista.indexOf(s); if (i >= 0) lista.splice(i, 1); renderPratiche(); },
-        rimesso: () => { if (!lista.includes(s)) lista.push(s); renderPratiche(); } };
+        rimesso: () => { if (!lista.includes(s)) lista.push(s); renderPratiche(); },
+        onStato: (prima) => { renderPratiche(); avvisoChiusa(a.dataset.tipo, s, prima); } };
       if (a.dataset.tipo === "rimborsi") apriRimborso(s, { store, clienti, ...agg });
       else apriRichiesta(s, { store, profilo, ...agg });
     });
+
+    // Stato cambiato dal menu della riga, come nello storico
+    root.addEventListener("change", async (e) => {
+      const sel = e.target.closest("#dash-pratiche .pr-stato");
+      if (!sel) return;
+      const tipo = sel.closest(".dash-prat").dataset.tipo;
+      const s = (tipo === "rimborsi" ? rimborsi : richieste).find((x) => x.id === sel.dataset.id);
+      if (!s) return;
+      const prima = await cambiaStato(store, tipo, s, sel.value, renderPratiche);
+      if (prima) avvisoChiusa(tipo, s, prima);
+    });
+    // Una pratica chiusa (pagata, approvata, rifiutata) esce dal riquadro: avviso con Annulla
+    function avvisoChiusa(tipo, s, prima) {
+      if (inSospeso(tipo, s) || !inSospeso(tipo, prima)) return;
+      annullabile(`Stato aggiornato a “${stato(tipo, s).label}”: la pratica esce dal riquadro.`, () => cambiaStato(store, tipo, s, prima.stato || "dainviare", renderPratiche));
+    }
 
     function renderKpi() {
       const sett = conteggio(iso(lun), iso(new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + 6)));
@@ -240,16 +257,16 @@ export default {
           ${voci.length ? `<span class="Counter">${voci.length}</span>` : ""}
           ${daInviare ? `<span class="Label Label--attention">${daInviare} da inviare</span>` : ""}
           <span class="spacer"></span>
-          <a class="text-small" href="#/richieste">Apri Richieste</a></div>
+          <a class="text-small" href="#/richieste">Apri<span class="dash-prat-apri"> Richieste</span></a></div>
         <div class="dash-prat-sintesi">
           <a href="#/richieste/km" class="dash-prat-tot"><span class="dash-prat-num">${nR}</span><span>Rimborso km</span></a>
           <a href="#/richieste/ferie" class="dash-prat-tot"><span class="dash-prat-num">${nQ}</span><span>Ferie e Permessi</span></a>
         </div>
         ${voci.length ? voci.slice(0, 5).map((v) => {
-          const st = stato(v.tipo, v.s);
-          return `<a class="dash-prat" href="#/richieste/${v.tipo === "rimborsi" ? "km" : "ferie"}?vedi=${encodeURIComponent(v.s.id)}" data-tipo="${v.tipo}" data-id="${esc(v.s.id)}">
-            <span class="dash-prat-testo"><strong>${esc(v.titolo)}</strong>${v.sotto ? `<span class="text-small text-muted text-truncate">${esc(v.sotto)}</span>` : ""}</span>
-            <span class="Label Label--${st.cls}">${esc(st.label)}</span></a>`;
+          return `<div class="dash-prat" data-tipo="${v.tipo}">
+            <a class="dash-prat-testo" href="#/richieste/${v.tipo === "rimborsi" ? "km" : "ferie"}?vedi=${encodeURIComponent(v.s.id)}" data-tipo="${v.tipo}" data-id="${esc(v.s.id)}">
+              <strong>${esc(v.titolo)}</strong>${v.sotto ? `<span class="text-small text-muted text-truncate">${esc(v.sotto)}</span>` : ""}</a>
+            ${htmlStato(v.tipo, v.s)}</div>`;
         }).join("") + (voci.length > 5 ? `<div class="Box-row text-small text-muted">e altre ${voci.length - 5}…</div>` : "")
         : `<div class="Box-body text-muted text-small">Nessuna richiesta in sospeso: rimborsi pagati, ferie e permessi chiusi.</div>`}`;
     }

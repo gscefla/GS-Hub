@@ -5,7 +5,6 @@
 import { esc, flash, annullabile } from "./ui.js";
 import { cestinaFile } from "./drive.js";
 import { togliFerie, segnaFerie } from "./ferie-timesheet.js";
-import { stato, quandoStato } from "./pratiche.js";
 import { testoCommessa } from "./commesse.js";
 import { apriDettaglio, salvataggioDrive, ic } from "./dettaglio.js";
 import { caricaFirma, scaricaPdf } from "./firma.js";
@@ -68,13 +67,12 @@ export const descrRichiesta = (s) => (s.tipo === "ferie"
   ? `Ferie ${dataLunga(s.ferieDal)}${s.ferieAl && s.ferieAl !== s.ferieDal ? ` → ${dataLunga(s.ferieAl)}` : ""}`
   : `Permesso ${dataLunga(s.giorno)}`);
 
-export function apriRimborso(s, { store, clienti = new Map(), senzaPdf, elimina, tolto, rimesso }) {
-  const st = stato("rimborsi", s);
+export function apriRimborso(s, { store, clienti = new Map(), senzaPdf, elimina, tolto, rimesso, onStato }) {
   const date = s.dataFine && s.dataFine !== s.dataIncarico ? `dal ${dataBreve(s.dataIncarico)} al ${dataBreve(s.dataFine)}` : dataBreve(s.dataIncarico);
   const ric = (s.ricevute || []).map((r) => ({ nome: r.nome || "", descr: r.descrizione || "autost.", importo: fmtEuro(r.importo), driveId: r.driveId, url: r.url, tipo: r.tipo }));
   apriDettaglio({
     store, icona: ICONA_RIMBORSO, tipo: "Rimborso km", titolo: [date, s.ditta].filter(Boolean).join(" · "),
-    stato: { label: st.label, cls: st.cls, quando: quandoStato("rimborsi", s) }, creato: s.creato,
+    stato: { coll: "rimborsi", voce: s, onStato }, creato: s.creato,
     campi: [
       ["Data trasferta", esc(date)],
       ["Presso la ditta", esc(s.ditta)],
@@ -102,11 +100,14 @@ export function apriRimborso(s, { store, clienti = new Map(), senzaPdf, elimina,
 const giorniTs = (s) => (s.tipo === "ferie" && s.stato === "approvata" && s.giorniFerie?.length
   ? (s.giorniFerie.length === 1 ? "1 giorno" : s.giorniFerie.length + " giorni") + " segnati nel Timesheet" : "");
 
-export function apriRichiesta(s, { store, profilo = {}, senzaPdf, onPdf, elimina, tolto, rimesso }) {
-  const st = stato("richieste", s), ferie = s.tipo === "ferie";
+export function apriRichiesta(s, { store, profilo = {}, senzaPdf, onPdf, elimina, tolto, rimesso, onStato }) {
+  const ferie = s.tipo === "ferie";
+  const opz = { store, profilo, senzaPdf, onPdf, elimina, tolto, rimesso, onStato };
+  // ferie approvate o tornate indietro: si riapre il dettaglio per mostrare i giorni del Timesheet aggiornati
+  const dopoStato = (prima) => { onStato?.(prima); if (ferie && (prima.stato === "approvata") !== (s.stato === "approvata")) apriRichiesta(s, opz); };
   apriDettaglio({
     store, icona: ICONA_RICHIESTA, tipo: ferie ? "Richiesta ferie" : "Richiesta permesso", titolo: descrRichiesta(s),
-    stato: { label: st.label, cls: st.cls, quando: quandoStato("richieste", s) }, creato: s.creato,
+    stato: { coll: "richieste", voce: s, onStato: dopoStato }, creato: s.creato,
     campi: ferie ? [
       ["Dal giorno", esc(dataLunga(s.ferieDal))],
       ["Al giorno (compreso)", esc(dataLunga(s.ferieAl || s.ferieDal))],

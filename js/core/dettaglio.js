@@ -3,6 +3,7 @@
 // Su computer è una finestra al centro; su telefono occupa tutta la pagina e si chiude con la X.
 
 import { esc, flash, icons } from "./ui.js";
+import { htmlStato, cambiaStato } from "./pratiche.js";
 import { caricaFile, cartellaSezione, creaCartella, scaricaFile, DriveScaduto } from "./drive.js";
 
 export const ic = {
@@ -108,7 +109,7 @@ function campiInGriglia(campi) {
 
 /**
  * Apre il dettaglio in sola lettura.
- * o: { store, icona, tipo, titolo, stato: { label, cls, quando }, creato, campi: [[etichetta, html]], nota,
+ * o: { store, icona, tipo, titolo, stato: { label, cls, quando } | { coll, voce, onStato(prima) } (menu modificabile), creato, campi: [[etichetta, html]], nota,
  *      pdf: { nome, driveId, url, dimensione, pagine } | null, senzaPdf(el) → riempie il riquadro se il PDF manca,
  *      allegati: { titolo, voci: [{ nome, descr, importo, driveId, url, tipo }], totale } | null,
  *      cartella: { url } | null, riepilogo: testo da copiare, copia: { href, label } }
@@ -133,7 +134,7 @@ export function apriDettaglio(o) {
       </header>
       <div class="Dettaglio-corpo">
         <div class="Dettaglio-meta">
-          ${o.stato ? `<span class="Label Label--${o.stato.cls}">${esc(o.stato.label)}</span>${o.stato.quando ? `<span>${esc(o.stato.quando)}</span><span class="dt-punto">·</span>` : ""}` : ""}
+          <span class="dt-stato"></span>
           <span>${esc(generato)}</span>
         </div>
         ${o.nota || ""}
@@ -192,6 +193,20 @@ export function apriDettaglio(o) {
     if (/[?&]vedi=/.test(location.hash)) history.replaceState(null, "", location.hash.replace(/[?&]vedi=[^&]*/, "").replace(/^([^?]*)&/, "$1?"));
   });
   dlg.querySelector(".Dettaglio-x").addEventListener("click", chiudi);
+  // Stato: menu modificabile come nello storico (salva subito), oppure etichetta fissa
+  const boxStato = dlg.querySelector(".dt-stato");
+  const disegnaStato = () => {
+    const st = o.stato;
+    boxStato.innerHTML = !st ? "" : st.voce ? htmlStato(st.coll, st.voce) + '<span class="dt-punto">·</span>'
+      : `<span class="Label Label--${st.cls}">${esc(st.label)}</span>${st.quando ? `<span>${esc(st.quando)}</span><span class="dt-punto">·</span>` : ""}`;
+  };
+  disegnaStato();
+  boxStato.addEventListener("change", async (e) => {
+    const sel = e.target.closest(".pr-stato");
+    if (!sel || !o.stato?.voce) return;
+    const prima = await cambiaStato(o.store, o.stato.coll, o.stato.voce, sel.value, disegnaStato);
+    if (prima) o.stato.onStato?.(prima);
+  });
   // si chiude con la X in alto, con Esc o cliccando fuori
   dlg.querySelector(".dt-nuova")?.addEventListener("click", chiudi);
   // Elimina subito (con "Annulla" nell'avviso) e chiude il dettaglio

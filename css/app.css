@@ -625,11 +625,14 @@ html { scroll-padding-top: 120px; } /* i campi messi a fuoco non finiscono sotto
 .dash-prat-tot + .dash-prat-tot { border-left: 1px solid var(--border-muted); }
 .dash-prat-tot:hover { background: var(--canvas-subtle); text-decoration: none; }
 .dash-prat-num { font-size: 16px; font-weight: 600; line-height: 1; }
-.dash-prat { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--border-muted); color: inherit; }
+/* riga: testo cliccabile (apre il dettaglio) + menu dello stato, come nello storico */
+.dash-prat { display: flex; align-items: center; gap: 12px; padding-right: 16px; border-top: 1px solid var(--border-muted); }
 .dash-prat:first-of-type { border-top: 0; }
-.dash-prat:hover { background: var(--canvas-subtle); text-decoration: none; }
-.dash-prat-testo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.dash-prat .Label { flex: none; }
+.dash-prat:hover { background: var(--canvas-subtle); }
+.dash-prat-testo { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 8px 0 8px 16px; color: inherit; }
+.dash-prat-testo:hover { text-decoration: none; }
+.dash-prat .pr-riga { flex: none; }
+.dash-prat .pr-stato { cursor: pointer; }
 
 /* Suggerimenti commesse (codice + cliente) */
 .sc-box { position: absolute; z-index: 1000; max-width: min(420px, calc(100vw - 16px)); max-height: 300px; overflow-y: auto;

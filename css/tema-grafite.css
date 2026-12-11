@@ -572,3 +572,10 @@ a.dt-ricevuta:hover { background: var(--bg-3); text-decoration: none; }
   .Schede { margin: -6px 0 14px; gap: 0; }
   .Schede-item { flex: 1; justify-content: center; height: 44px; padding: 0 6px; font-size: 15px; gap: 6px; }
 }
+/* Stato modificabile nel dettaglio (menu come nello storico) */
+.dt-stato { display: contents; }
+.dt-stato:empty { display: none; }
+.Dettaglio-meta .pr-stato { cursor: pointer; }
+/* Dashboard, richieste in sospeso: menu dello stato senza "dal …", intestazione su una riga sul telefono */
+.dash-prat .pr-quando { display: none; }
+@media (max-width: 700px) { .dash-prat-apri { display: none; } }
