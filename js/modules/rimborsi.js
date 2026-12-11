@@ -80,7 +80,7 @@ export default {
       <div class="layout layout-right rimborsi">
         <section class="stack">
           <form id="rk-form" class="Box" autocomplete="off">
-            <div class="Box-header"><span class="Box-title">${ic.car} Trasferta</span><span class="spacer"></span>
+            <div class="Box-header"><span class="Box-title">${ic.car} Rimborso km</span><span class="spacer"></span>
               <button class="btn btn-sm btn-invisible rk-svuota" type="button" id="rk-svuota" title="Svuota tutti i campi e togli le ricevute">${icd.svuota}<span>Svuota campi</span></button></div>
             <div class="Box-body rk-griglia">
               <div class="form-group"><label for="rk-data">Data trasferta</label>
