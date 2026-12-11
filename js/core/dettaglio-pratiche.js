@@ -131,6 +131,7 @@ export function apriRichiesta(s, { store, profilo = {}, senzaPdf, onPdf, elimina
         <button type="button" class="btn btn-sm">${ic.file}<span>Rigenera PDF</span></button></div>`;
       el.querySelector("button").addEventListener("click", async (e) => {
         const b = e.currentTarget; b.disabled = true;
+        store.preparaDrive?.();
         try {
           const firma = await caricaFirma().catch(() => null);
           const bytes = await generaRichiesta(await scaricaPdf(URL_MATRICE), s, firma);

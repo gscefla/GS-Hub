@@ -212,11 +212,13 @@ export default {
       function aggiornaPulsanteCarica() {
         const lbl = root.querySelector("#a-carica-lbl");
         if (!lbl) return;
-        lbl.textContent = !usaDrive ? "Carica file" : store.driveTokenSalvato() ? "Carica su Drive" : "Collega Drive e carica";
+        lbl.textContent = !usaDrive ? "Carica file" : store.driveTokenSalvato() || store.driveCollegato?.() ? "Carica su Drive" : "Collega Drive e carica";
       }
       root.querySelector("#a-carica").addEventListener("click", async () => {
         const input = root.querySelector("#a-file");
         if (!usaDrive || store.driveTokenSalvato()) { input.click(); return; }
+        // Drive collegato ma accesso da rinnovare: si sceglie il file e intanto si rinnova (popup che si chiude da solo)
+        if (store.driveCollegato?.()) { input.click(); store.preparaDrive(); return; }
         try {
           await store.collegaDrive();
           aggiornaPulsanteCarica();
@@ -234,7 +236,7 @@ export default {
           <span class="text-small text-muted a-progress">Caricamento su Drive… 0%</span></div>`);
         root.querySelector("#a-lista").prepend(riga);
         try {
-          const token = store.driveTokenSalvato();
+          const token = store.driveTokenSalvato() || await store.attendiDrive?.();
           if (!token) throw new DriveScaduto();
           const cartella = await cartellaCommessa(token, c.nome, c.driveCartella);
           if (cartella !== c.driveCartella) { c.driveCartella = cartella; await store.update(COLL_COMMESSE, c.id, { driveCartella: cartella }); }

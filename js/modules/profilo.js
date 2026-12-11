@@ -70,14 +70,15 @@ export default {
 
     // Google Drive: collega / scollega. Il riquadro si aggiorna da solo (caricamenti, scadenza dell'accesso).
     const boxDrive = root.querySelector("#p-drive");
-    let cartella = null, cercata = false;
+    // la cartella si ricorda, così "Apri cartella" c'è anche quando l'accesso è da rinnovare
+    let cartella = (() => { try { return JSON.parse(localStorage.getItem("gshub:drive-cartella")); } catch { return null; } })(), cercata = false;
     const ora = (t) => new Date(t).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
     const disegnaDrive = () => {
       const d = statoDrive();
       if (!boxDrive || !d) return;
       const n = d.file.length;
       const sub = n ? `Caricamento di ${n === 1 ? "1 file" : `${n} file`} in corso…`
-        : d.collegato ? `${esc(user.email || "")}${d.scade ? ` · accesso fino alle ${ora(d.scade)}, poi si ricollega al primo salvataggio` : ""}`
+        : d.collegato ? `${esc(user.email || "")} · ${d.scade ? `resta collegato: l'accesso si rinnova da solo dopo le ${ora(d.scade)}` : "resta collegato: l'accesso si rinnova da solo al prossimo salvataggio"}`
         : "PDF, ricevute e allegati si salvano nella cartella GS Hub del tuo Drive.";
       boxDrive.innerHTML = `
         <div class="profilo-drive-testo"><strong class="profilo-drive-tit">${iconaDrive(16)} Google Drive
@@ -91,9 +92,12 @@ export default {
         </div>`;
       if (d.collegato && !cercata && store.driveTokenSalvato()) {
         cercata = true;
-        cartellaPrincipale(store.driveTokenSalvato()).then((c) => { cartella = c; if (c) disegnaDrive(); }).catch(() => {});
+        cartellaPrincipale(store.driveTokenSalvato()).then((c) => {
+          cartella = c;
+          if (c) { localStorage.setItem("gshub:drive-cartella", JSON.stringify(c)); disegnaDrive(); }
+        }).catch(() => {});
       }
-      if (!d.collegato) { cartella = null; cercata = false; }
+      if (!d.collegato) { cartella = null; cercata = false; localStorage.removeItem("gshub:drive-cartella"); }
     };
     disegnaDrive();
     const smettiDrive = onDrive(disegnaDrive);

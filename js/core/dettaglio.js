@@ -29,7 +29,7 @@ const fmtKB = (n) => (n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(1).replace(".
  * file: [{ nome, bytes, tipo }]. Restituisce { cartella: { driveId, url } | null, file: [{ nome, driveId, url, dimensione, tipo }] }.
  */
 export async function salvaSuDrive(store, { sezione, sottocartella, file }, onProgress) {
-  const t = tokenDrive(store);
+  const t = tokenDrive(store) || await store.attendiDrive?.();
   if (!t) throw new DriveScaduto("Serve l'accesso a Drive");
   let cartella = await cartellaSezione(t, sezione), info = null;
   if (sottocartella) { info = await creaCartella(t, sottocartella, cartella); cartella = info.id; }
@@ -60,7 +60,7 @@ export function salvataggioDrive(el, store, { id, lavoro, fatto, auto = true }) 
   }
   const bottone = (msg, cls = "") => {
     el.innerHTML = `<span class="dt-drive-testo ${cls}">${cls ? ic.alert : ic.drive}${esc(msg)}</span>
-      <button class="btn btn-sm" type="button">${ic.drive}<span>${tokenDrive(store) ? "Salva su Drive" : "Collega Drive e salva"}</span></button>`;
+      <button class="btn btn-sm" type="button">${ic.drive}<span>${tokenDrive(store) || store.driveCollegato?.() ? "Salva su Drive" : "Collega Drive e salva"}</span></button>`;
     el.querySelector("button").addEventListener("click", async () => {
       try { await tokenOCollega(store); }
       catch (err) { if (err?.code !== "auth/popup-closed-by-user") flash("Collegamento a Drive non riuscito: " + (err.code || err.message), "error", 9000); return; }
@@ -81,11 +81,12 @@ export function salvataggioDrive(el, store, { id, lavoro, fatto, auto = true }) 
     } catch (err) {
       console.error(err);
       if (err instanceof DrivePermesso) { store.dimenticaDrive?.(); bottone(`Non salvato: manca il permesso per Drive. Premi il pulsante: ${MSG_PERMESSO}.`, "dt-avviso"); }
-      else if (err instanceof DriveScaduto) { store.dimenticaDrive?.(); bottone("L'accesso a Drive è scaduto: PDF e ricevute non sono ancora salvati.", "dt-avviso"); }
+      else if (err instanceof DriveScaduto) { store.dimenticaDrive?.(); bottone("PDF e ricevute non sono ancora salvati su Drive: premi il pulsante per rinnovare l'accesso.", "dt-avviso"); }
       else bottone("Non salvato su Drive: " + err.message, "dt-avviso");
     }
   };
-  if (auto && tokenDrive(store)) avvia();
+  // Con Drive collegato si salva da solo: se l'accesso era da rinnovare, il rinnovo è partito col clic su Genera
+  if (auto && (tokenDrive(store) || store.driveInRinnovo?.())) avvia();
   else bottone("PDF e ricevute non sono ancora sul tuo Drive.");
 }
 

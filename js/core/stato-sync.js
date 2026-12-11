@@ -45,11 +45,11 @@ function leggiDrive(p) {
   const f = p.get("drive");
   if (f) return {
     collegato: f !== "scollegato",
-    scade: new Date().setHours(17, 31, 0, 0),
+    scade: f === "rinnovo" ? null : new Date().setHours(17, 31, 0, 0),
     file: f === "caricamento" ? [{ nome: "SIVIERO_RIMBORSO_KM_20261210.pdf", p: 0.62 }] : [],
   };
   if (typeof store?.collegaDrive !== "function") return null;
-  return { collegato: !!store.driveTokenSalvato(), scade: store.driveScade?.(), file: caricamentiDrive() };
+  return { collegato: !!(store.driveCollegato?.() || store.driveTokenSalvato()), scade: store.driveScade?.(), file: caricamentiDrive() };
 }
 
 /** Stato di Drive per il Profilo (stessa fonte dell'indicatore, anteprima ?drive= compresa). */
@@ -106,7 +106,7 @@ function sezioneDrive(s) {
     <div class="SyncPop-drive ${d.collegato ? "is-collegato" : ""}">
       ${ICONE.drive}
       <span class="SyncPop-drive-testo">${d.collegato
-        ? `<strong>Collegato</strong> <span>${d.scade ? `· fino alle ${ora(d.scade)}` : ""}</span>`
+        ? `<strong>Collegato</strong> <span>${d.scade ? `· si rinnova da solo dopo le ${ora(d.scade)}` : "· si rinnova al prossimo salvataggio"}</span>`
         : `<strong>Non collegato</strong> <span>· si collega al primo salvataggio</span>`}</span>
       ${d.collegato ? "" : `<button type="button" class="btn btn-sm SyncPop-collega">Collega</button>`}
     </div>
@@ -188,15 +188,16 @@ export function attivaStatoSync(s) {
   store?.onStatoSync?.(ridisegna);
   onDrive(ridisegna);
   // L'accesso a Drive scade da solo (~50 minuti): controllo ogni 30 secondi
-  let collegato = !!store?.driveTokenSalvato?.();
+  const chiave = () => `${!!store?.driveCollegato?.()}|${!!store?.driveTokenSalvato?.()}`;
+  let collegato = chiave();
   setInterval(() => {
-    const ora = !!store?.driveTokenSalvato?.();
+    const ora = chiave();
     if (ora !== collegato) { collegato = ora; ridisegna(); }
   }, 30e3);
   document.addEventListener("click", async (e) => {
     if (e.target.closest(".SyncPop-riprova")) { store?.sincronizzaOra?.(); return; }
     if (e.target.closest(".SyncPop-collega")) {
-      try { await store.collegaDrive(); collegato = true; }
+      try { await store.collegaDrive(); collegato = chiave(); }
       catch (err) { if (err?.code !== "auth/popup-closed-by-user") flash("Drive non collegato: " + (err.code || err.message), "error", 9000); }
       return;
     }
