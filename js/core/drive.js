@@ -8,6 +8,20 @@ const FOLDER = "application/vnd.google-apps.folder";
 
 export class DriveScaduto extends Error {}
 
+/* --- Stato per l'indicatore generale (core/stato-sync.js) e per il Profilo ---
+   Caricamenti in corso (nome e avanzamento) + avviso quando cambia il collegamento.
+   store.js manda "gs:drive" su window quando si collega o si scollega. */
+const caricamenti = new Map();
+const bus = new EventTarget();
+const avvisa = () => bus.dispatchEvent(new Event("cambio"));
+window.addEventListener("gs:drive", avvisa);
+let nCaricamenti = 0;
+
+/** File in caricamento su Drive: [{ nome, p }] con p da 0 a 1. */
+export const caricamentiDrive = () => [...caricamenti.values()];
+/** cb() a ogni cambio: collegato/scollegato, caricamento iniziato, avanzato o finito. */
+export function onDrive(cb) { bus.addEventListener("cambio", cb); return () => bus.removeEventListener("cambio", cb); }
+
 async function chiama(token, url, opt = {}) {
   const r = await fetch(url, { ...opt, headers: { Authorization: `Bearer ${token}`, ...(opt.headers || {}) } });
   if (r.status === 401) throw new DriveScaduto("Accesso a Drive scaduto");
@@ -49,6 +63,22 @@ export async function cartellaCommessa(token, nomeCommessa, idNoto) {
 
 /** Carica un file (anche grande) con upload "resumable". Restituisce { id, name, webViewLink, size }. */
 export async function caricaFile(token, file, cartellaId, onProgress) {
+  const chiave = ++nCaricamenti;
+  caricamenti.set(chiave, { nome: file.name, p: 0 });
+  avvisa();
+  let ultimo = 0;
+  const avanza = (p) => {
+    caricamenti.set(chiave, { nome: file.name, p });
+    if (p === 1 || Date.now() - ultimo > 250) { ultimo = Date.now(); avvisa(); }
+    onProgress?.(p);
+  };
+  // Tolto con un attimo di ritardo: più file di fila non fanno lampeggiare l'indicatore
+  const fine = () => setTimeout(() => { caricamenti.delete(chiave); avvisa(); }, 700);
+  try { return await caricaUno(token, file, cartellaId, avanza); }
+  finally { fine(); }
+}
+
+async function caricaUno(token, file, cartellaId, onProgress) {
   const init = await chiama(token, `${UPLOAD}?uploadType=resumable&fields=id,name,webViewLink,size,mimeType`, {
     method: "POST",
     headers: { "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": file.type || "application/octet-stream" },
@@ -90,6 +120,14 @@ export async function creaCartella(token, nome, padre) {
     body: JSON.stringify({ name: nome, mimeType: FOLDER, parents: [padre] }),
   });
   return c.json();
+}
+
+/** Cartella principale "GS Hub" se esiste già (senza crearla): { id, webViewLink } o null. */
+export async function cartellaPrincipale(token) {
+  const q = `name='${escQ(CARTELLA_RADICE)}' and mimeType='${FOLDER}' and trashed=false and 'root' in parents`;
+  const r = await chiama(token, `${API}/files?q=${encodeURIComponent(q)}&fields=files(id,webViewLink)&spaces=drive`);
+  const { files } = await r.json();
+  return files?.[0] || null;
 }
 
 /** Contenuto di un file creato dall'app, come Blob (per anteprime e "Scarica"). */
