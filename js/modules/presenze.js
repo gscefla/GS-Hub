@@ -6,6 +6,7 @@ import { h, esc, flash, icons, titoloPagina, annullabile } from "../core/ui.js";
 import { oreStandard } from "../core/profilo.js";
 import { COLL_COMMESSE, chiaveCommessa } from "../core/commesse.js";
 import { parametri } from "../core/navigazione.js";
+import { apriUte, ICONA_UTE } from "../core/ute-dialogo.js";
 
 const COLLEZIONE = "presenze";
 // Su schermi stretti la mappa usa sempre la vista mensile
@@ -167,7 +168,10 @@ export default {
               <button class="btn btn-sm btn-invisible" id="vai-oggi">Oggi</button>
               <span class="spacer"></span>
               <span class="text-small text-muted" id="stato-salvataggio"></span>
-              <button class="btn btn-sm" id="export">${icons.download}<span>CSV</span></button>
+              <div class="esporta">
+                <button class="btn btn-sm" id="export" title="Esporta il mese in CSV">${icons.download}<span>CSV</span></button>
+                <button class="btn btn-sm" id="ute" title="Report UTE in Excel (.xls) per un periodo a scelta">${ICONA_UTE}<span>UTE</span></button>
+              </div>
             </div>
             <div class="stats" id="stats-mese"></div>
             <div class="rapida" id="rapida" hidden></div>
@@ -561,6 +565,8 @@ export default {
         b.textContent = t.classList.contains("mostra-festivi") ? "Nascondi sabati, domeniche e festivi vuoti" : "Mostra sabati, domeniche e festivi";
       } else if (b?.id === "export") {
         esportaCsv();
+      } else if (b?.id === "ute") {
+        apriUte({ store, profilo, anno: state.anno, mese: state.mese, festivita, isWeekend });
       }
       const c = e.target.closest(".hm-cell[data-giorno]");
       if (c) {

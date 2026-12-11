@@ -591,3 +591,59 @@ a.dt-ricevuta:hover { background: var(--bg-3); text-decoration: none; }
 /* Dashboard, richieste in sospeso: menu dello stato senza "dal …", intestazione su una riga sul telefono */
 .dash-prat .pr-quando { display: none; }
 @media (max-width: 700px) { .dash-prat-apri { display: none; } }
+
+/* Timesheet: pulsanti CSV e UTE, finestra "Report UTE" (core/ute-dialogo.js, stile del dettaglio pratiche) */
+.esporta { display: inline-flex; gap: 6px; }
+.esporta .btn svg { fill: currentColor; }
+.Ute { width: min(680px, calc(100vw - 32px)); }
+.ute-icona { background: rgba(63, 174, 115, .14); }
+.ute-icona svg { fill: #3fae73; }
+[data-tema="light"] .ute-icona svg { fill: #1f8a4c; }
+.ute-h3 { margin: 4px 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-muted); }
+.ute-date { display: flex; align-items: flex-end; gap: 10px; }
+.ute-campo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 12px; font-weight: 400; color: var(--fg-muted); }
+.ute-campo .form-control { width: 100%; min-width: 0; height: 36px; font-variant-numeric: tabular-nums; }
+.ute-freccia { padding-bottom: 8px; color: var(--fg-muted); }
+.ute-chip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ute-scelta { height: 28px; padding: 0 12px; border: 1px solid var(--border-default); border-radius: 999px; background: none;
+  color: var(--fg-muted); font: inherit; font-size: 12.5px; cursor: pointer; text-transform: none; }
+.ute-scelta:first-letter { text-transform: uppercase; }
+.ute-scelta:hover { color: var(--fg-default); background: var(--bg-2); }
+.ute-scelta.is-attiva { color: var(--accent-fg); border-color: var(--accent-fg); background: var(--accent-subtle); }
+.ute-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin-top: 18px; background: var(--border-muted); border-radius: 10px; overflow: hidden; }
+.ute-stats:empty { display: none; }
+.ute-stats > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; background: var(--bg-2); min-width: 0; }
+.ute-stats strong { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.ute-stats span { font-size: 12px; color: var(--fg-muted); line-height: 1.35; }
+.ute-avvisi .dt-nota { margin-top: 10px; }
+.ute-attenzione { color: var(--attention-fg); }
+.ute-attenzione strong { color: var(--attention-fg); }
+.ute-righe { max-height: 300px; overflow: auto; background: var(--bg-2); border-radius: 10px; }
+.ute-tabella { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ute-tabella th { position: sticky; top: 0; z-index: 1; padding: 7px 12px; text-align: left; font-size: 11px; font-weight: 600; color: var(--fg-muted);
+  background: var(--bg-3); white-space: nowrap; }
+.ute-tabella td { padding: 6px 12px; border-top: 1px solid var(--border-muted); vertical-align: top; }
+.ute-tabella .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ute-data { white-space: nowrap; color: var(--fg-muted); }
+.ute-prog { white-space: nowrap; font-weight: 500; }
+.ute-col-descr { color: var(--fg-muted); overflow-wrap: anywhere; }
+.ute-nota-m { display: none; }
+.ute-xls { color: #3fae73; }
+[data-tema="light"] .ute-xls { color: #1f8a4c; }
+.ute-mese-file { display: flex; flex-direction: column; gap: 3px; margin: 0; font-weight: 400; }
+.ute-mese-file[hidden] { display: none; }
+.ute-mese-file select { text-transform: capitalize; }
+.ute-esito:not(:empty) { margin-top: 10px; }
+.ute-piede-testo { font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) {
+  .Ute { width: 100vw; }
+  .ute-campo .form-control { height: 42px; font-size: 16px; }
+  .ute-stats { grid-template-columns: 1fr 1fr; }
+  .ute-righe { max-height: none; }
+  .ute-tabella .ute-col-descr { display: none; }
+  .ute-prog { white-space: normal; }
+  .ute-nota-m { display: block; font-weight: 400; font-size: 12px; color: var(--fg-muted); overflow-wrap: anywhere; }
+  .ute-tabella td, .ute-tabella th { padding: 7px 10px; }
+  .ute-piede-testo { flex-basis: 100%; text-align: center; }
+  .esporta .btn { height: 32px; }
+}
