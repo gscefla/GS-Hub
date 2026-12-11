@@ -3,6 +3,7 @@
 
 import { h, esc, flash, titoloPagina, icons, annullabile, nuovoId } from "../core/ui.js";
 import { mostraTrovato } from "../core/ricerca.js";
+import { parametri } from "../core/navigazione.js";
 import { aggiornaBadgeTodo } from "../core/promemoria.js";
 import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa, testoCommessa } from "../core/commesse.js";
 
@@ -33,6 +34,8 @@ export default {
     // arrivo dalla ricerca rapida (#/todo?vedi=id): apre la scheda giusta e mostra l'attività
     const vedi = params?.get("vedi") && state.todo.find((t) => t.id === params.get("vedi"));
     if (vedi) state.filtro = vedi.fatto ? "fatte" : "aperte";
+    else if (params?.get("vedi")) flash("Questa attività non c'è più: forse è stata eliminata.", "warn", 4500);
+    parametri({ filtro: null, vedi: null }); // usati: un ricaricamento non li ripete
 
     root.appendChild(h(`
       <div class="stack pagina-stretta">

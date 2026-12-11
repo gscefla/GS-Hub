@@ -132,3 +132,17 @@ export function attivaNavigazione() {
     vaiA(a.getAttribute("href"));
   }, true);
 }
+
+/**
+ * Cambia i parametri dell'indirizzo della pagina attuale senza aggiungere passi né ridisegnarla:
+ * { g: null } toglie ?g=, { m: "2026-11" } lo scrive. Così un ricaricamento non torna a un giorno o a un filtro
+ * già usati, e Indietro/ricarica tornano al mese che guardavi.
+ */
+export function parametri(cambi) {
+  const [base, q = ""] = location.hash.split("?");
+  const p = new URLSearchParams(q);
+  for (const [k, v] of Object.entries(cambi)) v == null || v === "" ? p.delete(k) : p.set(k, v);
+  const s = p.toString();
+  const nuovo = base + (s ? `?${s}` : "");
+  if (nuovo !== location.hash) history.replaceState(history.state, "", nuovo || "#/");
+}

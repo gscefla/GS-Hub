@@ -8,6 +8,7 @@
 import { h, esc, flash, icons, nuovoId } from "../core/ui.js";
 import { PERCORSO_RIMBORSI } from "../core/drive.js";
 import { mostraTrovato } from "../core/ricerca.js";
+import { parametri } from "../core/navigazione.js";
 import { caricaCommesse, caricaClienti, testoCommessa } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
@@ -346,7 +347,8 @@ export default {
       senzaPdf: (el) => { if (!inAttesa.has(s.id)) return false; collegaDrive(el, s.id, false); return true; } });
 
     // ---- Storico ----
-    let filtro = "tutte";
+    // ?filtro=sospeso (dai contatori della Dashboard): lo storico parte filtrato; il parametro poi si toglie
+    let filtro = params.get("filtro") === "sospeso" ? "sospeso" : "tutte";
     const renderStorico = () => {
       const voci = filtro === "sospeso" ? storico.filter((s) => inSospeso("rimborsi", s)) : storico;
       $("#rk-storico").innerHTML = (storico.length ? htmlFiltro("rimborsi", storico, filtro) : "") + (voci.length
@@ -378,7 +380,11 @@ export default {
       const s = storico.find((x) => x.id === params.get("vedi"));
       mostraTrovato(root.querySelector(`#rk-storico .rk-storico-voce[data-id="${CSS.escape(params.get("vedi"))}"]`));
       if (s) apri(s);
+      else flash("Questo rimborso non c'è più: forse è stato eliminato.", "warn", 4500);
     }, 50);
+    // dai contatori della Dashboard: si va subito allo storico (su telefono sta sotto il modulo)
+    if (params.get("filtro") === "sospeso") setTimeout(() => root.querySelector("#rk-storico")?.closest(".Box")?.scrollIntoView({ block: "start" }), 50);
+    parametri({ filtro: null, vedi: null }); // usati: un ricaricamento non li ripete
     collegaStati($("#rk-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico() });
 
     // Elimina dallo storico subito, con "Annulla" per qualche secondo.
