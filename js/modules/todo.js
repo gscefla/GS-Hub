@@ -127,7 +127,8 @@ export default {
           ${state.filtro === "aperte" ? `<form class="todo-row todo-inline" data-commessa="${esc(nome === SENZA ? "" : nome)}">
             <span class="todo-plus" aria-hidden="true">+</span>
             <input class="todo-inline-input" name="titolo" placeholder="Aggiungi un'attività a ${esc(nome === SENZA ? nome : testoCommessa(nome, clienti))}…" autocomplete="off">
-            <input class="todo-inline-date" name="scadenza" type="date" title="Scadenza (facoltativa)">
+            <label class="todo-inline-scad" title="Scadenza (facoltativa)">${icons.calendar}<span class="todo-inline-scad-txt">Scadenza</span><input class="todo-inline-date" name="scadenza" type="date" aria-label="Scadenza (facoltativa)"></label>
+            <button class="btn btn-sm btn-primary todo-inline-ok" type="submit">Aggiungi</button>
           </form>` : ""}
         </div>`;
       }).join("");
@@ -170,19 +171,37 @@ export default {
       }
     });
 
-    // Riga "+ Aggiungi" dentro ogni gruppo: Invio salva nella commessa del gruppo
-    root.addEventListener("submit", (e) => { if (e.target.closest(".todo-inline")) e.preventDefault(); });
-    root.addEventListener("keydown", async (e) => {
-      const f = e.target.closest(".todo-inline");
-      if (!f || e.key !== "Enter") return;
-      e.preventDefault();
+    // Riga "+ Aggiungi" dentro ogni gruppo: Invio (o il bottone Aggiungi) salva nella commessa del gruppo.
+    // La scadenza si sceglie dall'icona calendario (su telefono sempre visibile).
+    async function aggiungiInline(f) {
+      if (!f.titolo.value.trim()) { f.titolo.focus(); return; }
       const commessa = f.dataset.commessa;
       if (await aggiungi({ titolo: f.titolo.value, commessa, scadenza: f.scadenza.value })) {
         // rimetti il cursore nella riga vuota dello stesso gruppo
         const nuovo = [...root.querySelectorAll(".todo-inline")].find((x) => x.dataset.commessa === commessa);
         nuovo?.querySelector(".todo-inline-input").focus();
       }
+    }
+    root.addEventListener("submit", (e) => {
+      const f = e.target.closest(".todo-inline");
+      if (!f) return;
+      e.preventDefault();
+      aggiungiInline(f);
     });
+    root.addEventListener("keydown", (e) => {
+      const f = e.target.closest(".todo-inline");
+      if (!f || e.key !== "Enter") return;
+      e.preventDefault();
+      aggiungiInline(f);
+    });
+    const aggiornaInline = (f) => {
+      const d = f.scadenza.value;
+      f.classList.toggle("ha-testo", !!f.titolo.value.trim());
+      f.classList.toggle("ha-data", !!d);
+      f.querySelector(".todo-inline-scad-txt").textContent = d ? fmtData(d) : "Scadenza";
+    };
+    root.addEventListener("input", (e) => { const f = e.target.closest(".todo-inline"); if (f) aggiornaInline(f); });
+    root.addEventListener("change", (e) => { const f = e.target.closest(".todo-inline"); if (f) aggiornaInline(f); });
 
     function apriModifica(id, campo = "titolo") {
       state.modifica = id;
@@ -230,6 +249,8 @@ export default {
     });
 
     root.addEventListener("click", async (e) => {
+      const di = e.target.closest(".todo-inline-date");
+      if (di) { try { di.showPicker(); } catch { /* iOS apre da solo il selettore */ } return; }
       if (e.target.closest(".todo-annulla")) { state.modifica = null; render(); return; }
       const ed = e.target.closest(".todo-edit-btn");
       if (ed) { apriModifica(ed.closest(".todo-row").dataset.id); return; }
