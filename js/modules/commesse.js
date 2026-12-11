@@ -65,7 +65,7 @@ export default {
     /* ---------- Elenco ---------- */
     function renderElenco() {
       root.appendChild(h(`
-        <div style="max-width:1012px;margin:0 auto">
+        <div class="pagina-stretta">
           ${titoloPagina("Commesse", ic.briefcase, '<a class="btn btn-primary" href="#/commesse?modo=nuova">Nuova commessa</a>')}
           <div class="row" style="margin-bottom:16px">
             <input class="form-control" id="c-cerca" placeholder="Cerca per codice, cliente o referente" style="max-width:360px">
@@ -113,7 +113,7 @@ export default {
       const s = statistiche(c.nome);
       const contatti = (c.contatti || []).map(contattoHtml).filter(Boolean);
       root.appendChild(h(`
-        <div style="max-width:1012px;margin:0 auto">
+        <div class="pagina-stretta">
           <a href="#/commesse" class="text-small">${ic.back} Tutte le commesse</a>
           <div class="Subhead" style="margin-top:8px">
             <h2 class="Subhead-heading">${esc(c.nome)}</h2>${labelStato(c.stato)}
@@ -313,7 +313,7 @@ export default {
         <button type="button" class="btn btn-sm btn-invisible btn-icon c-rimuovi" title="Rimuovi contatto" aria-label="Rimuovi contatto">${ic.trash}</button></div>`;
 
       root.appendChild(h(`
-        <div style="max-width:760px;margin:0 auto">
+        <div class="pagina-stretta">
           <a href="${nuova ? "#/commesse" : `#/commesse?c=${encodeURIComponent(c.id)}`}" class="text-small">${ic.back} ${nuova ? "Tutte le commesse" : esc(c.nome)}</a>
           <div class="Subhead" style="margin-top:8px"><h2 class="Subhead-heading">${nuova ? "Nuova commessa" : "Modifica commessa"}</h2></div>
           <form id="c-form" class="profilo-form">

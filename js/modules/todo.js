@@ -35,7 +35,7 @@ export default {
     if (vedi) state.filtro = vedi.fatto ? "fatte" : "aperte";
 
     root.appendChild(h(`
-      <div class="stack" style="max-width:960px;margin:0 auto">
+      <div class="stack pagina-stretta">
         ${titoloPagina("To-do", ic.checklist)}
         <datalist id="elenco-commesse-todo"></datalist>
         <form class="Box todo-new" id="todo-form">

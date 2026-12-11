@@ -66,6 +66,9 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 
 /* Layout */
 .container { max-width: 1280px; margin: 0 auto; padding: 24px; }
+/* Larghezze delle pagine su computer (1.26.1): pagine a due colonne = tutto il contenitore (max 1200px);
+   pagine a una colonna (To-do, Commesse) = 960px centrate. */
+.pagina-stretta { max-width: 960px; margin: 0 auto; }
 .layout { display: grid; grid-template-columns: 296px 1fr; gap: 24px; align-items: start; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
 .stack { display: flex; flex-direction: column; gap: 16px; }
@@ -250,7 +253,7 @@ textarea.form-control { height: auto; min-height: 64px; resize: vertical; }
 .heatmap td.hm-month span { position: absolute; left: 0; top: 0; white-space: nowrap; }
 
 /* Profilo */
-.profilo-form { max-width: 720px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+.profilo-form { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
 .profilo-form .form-section, .profilo-form .row { grid-column: 1 / -1; }
 @media (max-width: 700px) { .profilo-form { grid-template-columns: 1fr; } }
 .form-section { font-size: 16px; font-weight: 600; padding-bottom: 6px; margin: 20px 0 12px; border-bottom: 1px solid var(--border-muted); }
@@ -416,7 +419,7 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .table td.col-giorno .Label { margin-left: 4px; vertical-align: 1px; }
 
 /* Profilo: uscita in fondo alla pagina */
-.profilo-esci { max-width: 720px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 32px; padding: 16px; border: 1px solid var(--border-default); border-radius: var(--radius); }
+.profilo-esci { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 32px; padding: 16px; border: 1px solid var(--border-default); border-radius: var(--radius); }
 .profilo-esci .btn svg { vertical-align: text-bottom; }
 /* Footer */
 .AppFooter { max-width: 1280px; margin: 0 auto; padding: 24px 24px 32px; display: flex; justify-content: center; gap: 16px; font-size: 12px; color: var(--fg-muted); border-top: 1px solid var(--border-muted); }
@@ -425,7 +428,7 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 @media (max-width: 700px) { .AppFooter { margin: 0 12px; padding: 16px 0 calc(24px + env(safe-area-inset-bottom)); } }
 
 /* Dashboard */
-.dash { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.dash { display: flex; flex-direction: column; gap: 16px; }
 .dash-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .dash-title { font-size: 24px; font-weight: 600; margin: 0 0 2px; }
 .dash-azioni { display: flex; gap: 8px; flex-wrap: wrap; }

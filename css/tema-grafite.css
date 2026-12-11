@@ -101,7 +101,6 @@ h1, h2, h3, .PageHead-title, .dash-title { letter-spacing: -0.02em; }
 .PageHead-icon { color: var(--accent-fg); }
 
 /* ---- Dashboard ---- */
-.dash { max-width: 1180px; }
 .dash-title { font-size: 26px; }
 .dash-card { background: var(--bg-1); padding: 16px 18px; }
 .dash-card-label { text-transform: uppercase; letter-spacing: .06em; font-size: 11px; font-weight: 600; color: var(--fg-muted); }
