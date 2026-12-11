@@ -5,16 +5,15 @@
 // Dati: users/{uid}/rimborsi/{id} = { dati del modulo, ricevute: [{nome, importo, descrizione, driveId?, url?}],
 //        pdf?: {nome, driveId, url, dimensione, pagine}, drive?: {driveId, url} (cartella) }  ← storico
 
-import { h, esc, flash, titoloPagina, icons, annullabile, nuovoId } from "../core/ui.js";
+import { h, esc, flash, titoloPagina, icons, nuovoId } from "../core/ui.js";
 import { mostraTrovato } from "../core/ricerca.js";
 import { caricaCommesse, caricaClienti, testoCommessa } from "../core/commesse.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
 import { htmlStato, htmlFiltro, collegaStati, inSospeso, stato, quandoStato } from "../core/pratiche.js";
-import { salvataggioDrive } from "../core/dettaglio.js";
-import { apriRimborso } from "../core/dettaglio-pratiche.js";
-import { cestinaFile } from "../core/drive.js";
+import { salvataggioDrive, ic as icd } from "../core/dettaglio.js";
+import { apriRimborso, eliminaPratica } from "../core/dettaglio-pratiche.js";
 import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve, testoRiepilogo } from "../core/rimborso-pdf.js";
 
 const COLL = "rimborsi";
@@ -82,7 +81,8 @@ export default {
       <div class="layout layout-right rimborsi">
         <section class="stack">
           <form id="rk-form" class="Box" autocomplete="off">
-            <div class="Box-header"><span class="Box-title">${ic.car} Trasferta</span></div>
+            <div class="Box-header"><span class="Box-title">${ic.car} Trasferta</span><span class="spacer"></span>
+              <button class="btn btn-sm btn-invisible rk-svuota" type="button" id="rk-svuota" title="Svuota tutti i campi e togli le ricevute">${icd.svuota}<span>Svuota campi</span></button></div>
             <div class="Box-body rk-griglia">
               <div class="form-group"><label for="rk-data">Data trasferta</label>
                 <input class="form-control" type="date" id="rk-data" name="dataIncarico" value="${esc(dati.dataIncarico)}" required></div>
@@ -256,7 +256,7 @@ export default {
       if (risultato) { URL.revokeObjectURL(risultato.url); risultato = null; $("#rk-risultato").innerHTML = ""; }
     };
 
-    // Dopo "Genera PDF" i campi e le ricevute tornano come in un rimborso nuovo (nome dal profilo).
+    // "Svuota campi": campi e ricevute tornano come in un rimborso nuovo (nome dal profilo); un PDF appena generato resta sotto.
     const svuota = () => {
       const v = { ...base, dataCompilazione: oggiIso(), dataIncarico: oggiIso() };
       for (const k of ["dataIncarico", "dataFine", "ditta", "commessa", "motivo", "prestazione", "kmAndata", "kmRitorno", "autoModello", "autoTarga", "dataCompilazione", "nominativo"])
@@ -270,6 +270,7 @@ export default {
       aggiornaStato(); risultato = r;
       if (/[?&]r=/.test(location.hash)) history.replaceState(null, "", "#/rimborsi");
     };
+    $("#rk-svuota").addEventListener("click", () => { svuota(); form.elements.ditta.focus({ preventScroll: true }); });
 
     $("#rk-genera").addEventListener("click", async () => {
       if (!form.reportValidity()) return;
@@ -302,7 +303,6 @@ export default {
           nome: nomeRicevuta(i, ricevute[i].nome, r.tipo), bytes: r.bytes, tipo: r.tipo === "pdf" ? "application/pdf" : "image/jpeg" }))];
         const pagine = 3 + rics.length;
         $("#rk-risultato").appendChild(h(`<div class="Box-row" id="rk-drive"></div>`));
-        svuota(); // modulo pronto per il prossimo rimborso (il PDF appena fatto resta qui sotto)
         store.set(COLL, id, voce).then(() => {
           storico.unshift({ id, ...voce }); renderStorico();
           inAttesa.set(id, { sezione: "Rimborsi km", sottocartella: cartellaDi(d), file, pagine });
@@ -335,7 +335,15 @@ export default {
 
 
     // ---- Dettaglio in sola lettura (core/dettaglio-pratiche.js) ----
-    const apri = (s) => apriRimborso(s, { store, clienti,
+    // Eliminazione (dalla lista o dal dettaglio), con "Annulla"
+    const elimina = (voce) => {
+      let pos = -1;
+      return eliminaPratica(store, COLL, voce, {
+        tolto: () => { pos = storico.indexOf(voce); if (pos >= 0) storico.splice(pos, 1); inAttesa.delete(voce.id); renderStorico(); },
+        rimesso: () => { storico.splice(Math.min(Math.max(pos, 0), storico.length), 0, voce); renderStorico(); },
+      });
+    };
+    const apri = (s) => apriRimborso(s, { store, clienti, elimina,
       senzaPdf: (el) => { if (!inAttesa.has(s.id)) return false; collegaDrive(el, s.id, false); return true; } });
 
     // ---- Storico ----
@@ -382,28 +390,10 @@ export default {
       if (link) { const s = storico.find((x) => x.id === link.closest(".rk-storico-voce").dataset.id); if (s) apri(s); return; }
       const b = e.target.closest(".rk-elimina");
       if (!b) return;
-      const id = b.closest(".rk-storico-voce").dataset.id;
-      const pos = storico.findIndex((s) => s.id === id), voce = storico[pos];
-      try {
-        await store.remove(COLL, id);
-        storico.splice(pos, 1);
-        inAttesa.delete(id);
-        renderStorico();
-        const suDrive = voce.drive?.driveId || voce.pdf?.driveId;
-        annullabile("Rimborso eliminato dallo storico." + (suDrive ? " PDF e ricevute vanno nel cestino di Drive." : ""), async () => {
-          const { id: _, ...dati } = voce;
-          await store.set(COLL, id, dati);
-          storico.splice(Math.min(pos, storico.length), 0, voce); renderStorico();
-        }, { definitivo: suDrive ? () => cestinaDrive(suDrive) : undefined });
-      } catch (err) { console.error(err); flash("Non riesco a eliminarlo: " + err.message, "error"); }
+      const voce = storico.find((s) => s.id === b.closest(".rk-storico-voce").dataset.id);
+      if (voce) elimina(voce);
     });
 
-    // Il file (o la cartella con PDF e ricevute) va nel cestino di Drive solo quando non si può più annullare
-    const cestinaDrive = async (driveId) => {
-      const t = store.driveTokenSalvato?.();
-      try { if (!t) throw new Error("accesso scaduto"); await cestinaFile(t, driveId); flash("PDF e ricevute spostati nel cestino di Drive.", "info", 2500); }
-      catch { flash("PDF e ricevute restano nel tuo Drive (GS Hub / Rimborsi km).", "info", 3500); }
-    };
 
     renderRicevute(); renderStorico(); aggiornaKm(); aggiornaStato();
     if (daStorico) flash("Dati ricaricati dal rimborso del " + dataBreve(daStorico.dataIncarico) + ". Aggiungi le ricevute.", "info");

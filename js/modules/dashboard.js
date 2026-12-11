@@ -130,8 +130,11 @@ export default {
       const s = (a.dataset.tipo === "rimborsi" ? rimborsi : richieste).find((x) => x.id === a.dataset.id);
       if (!s) return;
       e.preventDefault();
-      if (a.dataset.tipo === "rimborsi") apriRimborso(s, { store, clienti });
-      else apriRichiesta(s, { store, profilo });
+      const lista = a.dataset.tipo === "rimborsi" ? rimborsi : richieste;
+      const agg = { tolto: () => { const i = lista.indexOf(s); if (i >= 0) lista.splice(i, 1); renderPratiche(); },
+        rimesso: () => { if (!lista.includes(s)) lista.push(s); renderPratiche(); } };
+      if (a.dataset.tipo === "rimborsi") apriRimborso(s, { store, clienti, ...agg });
+      else apriRichiesta(s, { store, profilo, ...agg });
     });
 
     function renderKpi() {

@@ -542,7 +542,15 @@ a.dt-ricevuta:hover { background: var(--bg-3); text-decoration: none; }
   .dt-file-azioni .btn { flex: 1; height: 38px; justify-content: center; }
   .Dettaglio-piede { flex-wrap: wrap; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
   .Dettaglio-piede .btn { flex: 1; height: 40px; justify-content: center; }
-  .Dettaglio-piede .spacer, .Dettaglio-piede .dt-chiudi { display: none; }
+  .Dettaglio-piede .spacer { display: none; }
+  .Dettaglio-piede .dt-nuova { order: 3; flex-basis: 100%; }
   .rk-azioni .btn { width: 36px; height: 36px; }
   .dt-rigenera .btn { width: 100%; height: 38px; justify-content: center; }
 }
+
+/* Pulsante "Svuota campi" nell'intestazione del modulo, "Elimina" nel dettaglio */
+.rk-svuota { color: var(--fg-muted); gap: 5px; }
+.rk-svuota svg { fill: currentColor; width: 14px; height: 14px; }
+.rk-svuota:hover { color: var(--fg-default); }
+.dt-elimina svg { fill: currentColor; }
+.Dettaglio-piede .dt-elimina:hover { color: #fff; background: #c4313b; border-color: #c4313b; }

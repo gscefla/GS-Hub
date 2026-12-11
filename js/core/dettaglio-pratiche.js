@@ -2,7 +2,9 @@
 // ctx: { store, clienti (Map per il cliente della commessa), profilo, senzaPdf(el, s) → true se ha gestito lui il riquadro,
 //        onPdf(s) dopo che un PDF rigenerato è stato salvato su Drive }
 
-import { esc, flash } from "./ui.js";
+import { esc, flash, annullabile } from "./ui.js";
+import { cestinaFile } from "./drive.js";
+import { togliFerie, segnaFerie } from "./ferie-timesheet.js";
 import { stato, quandoStato } from "./pratiche.js";
 import { testoCommessa } from "./commesse.js";
 import { apriDettaglio, salvataggioDrive, ic } from "./dettaglio.js";
@@ -15,12 +17,46 @@ const ICONA_RICHIESTA = '<svg viewBox="0 0 16 16" width="16" height="16"><path d
 const URL_MATRICE = "assets/RICHIESTA_FERIE_ver10_compilabile.pdf";
 const fmtEuro = (n) => "€ " + (Number(n) || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/**
+ * Elimina una pratica dello storico, con "Annulla" per qualche secondo. Le ferie approvate escono dal Timesheet;
+ * i file su Drive (cartella del rimborso o PDF della richiesta) vanno nel cestino solo allo scadere dell'Annulla.
+ * tolto() / rimesso() aggiornano la pagina che la mostra.
+ */
+export async function eliminaPratica(store, tipo, voce, { tolto, rimesso } = {}) {
+  const rimborso = tipo === "rimborsi";
+  try {
+    const tolti = !rimborso && voce.tipo === "ferie" && voce.stato === "approvata" ? await togliFerie(store, voce) : 0;
+    await store.remove(tipo, voce.id);
+    tolto?.();
+    const suDrive = rimborso ? voce.drive?.driveId || voce.pdf?.driveId : voce.pdf?.driveId;
+    const msg = (rimborso ? "Rimborso eliminato dallo storico." : "Richiesta eliminata.")
+      + (tolti ? ` Tolt${tolti === 1 ? "o" : "i"} ${tolti === 1 ? "1 giorno" : tolti + " giorni"} di ferie dal Timesheet.` : "")
+      + (suDrive ? (rimborso ? " PDF e ricevute vanno nel cestino di Drive." : " Il PDF va nel cestino di Drive.") : "");
+    annullabile(msg, async () => {
+      const { id, ...dati } = voce;
+      await store.set(tipo, id, dati);
+      if (tolti) await segnaFerie(store, voce); // rimette anche i giorni di ferie
+      rimesso?.();
+    }, { definitivo: suDrive ? async () => {
+      const t = store.driveTokenSalvato?.();
+      const cosa = rimborso ? "PDF e ricevute" : "Il PDF";
+      try { if (!t) throw new Error("accesso scaduto"); await cestinaFile(t, suDrive); flash(`${cosa} ${rimborso ? "spostati" : "spostato"} nel cestino di Drive.`, "info", 2500); }
+      catch { flash(`${cosa} ${rimborso ? "restano" : "resta"} nel tuo Drive (GS Hub / ${rimborso ? "Rimborsi km" : "Richieste"}).`, "info", 3500); }
+    } : undefined });
+    return true;
+  } catch (err) {
+    console.error(err);
+    flash("Non riesco a eliminarla: " + err.message, "error");
+    return false;
+  }
+}
+
 /** "Ferie 22/12/2026 → 31/12/2026" / "Orario 03/12/2026" */
 export const descrRichiesta = (s) => (s.tipo === "ferie"
   ? `Ferie ${dataLunga(s.ferieDal)}${s.ferieAl && s.ferieAl !== s.ferieDal ? ` → ${dataLunga(s.ferieAl)}` : ""}`
   : `Orario ${dataLunga(s.giorno)}`);
 
-export function apriRimborso(s, { store, clienti = new Map(), senzaPdf }) {
+export function apriRimborso(s, { store, clienti = new Map(), senzaPdf, elimina, tolto, rimesso }) {
   const st = stato("rimborsi", s);
   const date = s.dataFine && s.dataFine !== s.dataIncarico ? `dal ${dataBreve(s.dataIncarico)} al ${dataBreve(s.dataFine)}` : dataBreve(s.dataIncarico);
   const ric = (s.ricevute || []).map((r) => ({ nome: r.nome || "", descr: r.descrizione || "autost.", importo: fmtEuro(r.importo), driveId: r.driveId, url: r.url, tipo: r.tipo }));
@@ -47,13 +83,14 @@ export function apriRimborso(s, { store, clienti = new Map(), senzaPdf }) {
     cartella: s.drive || null,
     riepilogo: testoRiepilogo(s, (s.ricevute || []).map((r) => ({ importo: Number(r.importo) || 0, descrizione: r.descrizione }))),
     copia: { href: `#/rimborsi?r=${encodeURIComponent(s.id)}`, label: "Nuovo rimborso con questi dati" },
+    elimina: () => (elimina ? elimina(s) : eliminaPratica(store, "rimborsi", s, { tolto, rimesso })),
   });
 }
 
 const giorniTs = (s) => (s.tipo === "ferie" && s.stato === "approvata" && s.giorniFerie?.length
   ? (s.giorniFerie.length === 1 ? "1 giorno" : s.giorniFerie.length + " giorni") + " segnati nel Timesheet" : "");
 
-export function apriRichiesta(s, { store, profilo = {}, senzaPdf, onPdf }) {
+export function apriRichiesta(s, { store, profilo = {}, senzaPdf, onPdf, elimina, tolto, rimesso }) {
   const st = stato("richieste", s), ferie = s.tipo === "ferie";
   apriDettaglio({
     store, icona: ICONA_RICHIESTA, tipo: ferie ? "Richiesta ferie" : "Modifica orario di lavoro", titolo: descrRichiesta(s),
@@ -103,5 +140,6 @@ export function apriRichiesta(s, { store, profilo = {}, senzaPdf, onPdf }) {
     allegati: null,
     riepilogo: testoRichiesta(s),
     copia: { href: `#/richieste?r=${encodeURIComponent(s.id)}`, label: "Nuova richiesta con questi dati" },
+    elimina: () => (elimina ? elimina(s) : eliminaPratica(store, "richieste", s, { tolto, rimesso })),
   });
 }

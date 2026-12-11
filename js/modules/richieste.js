@@ -3,16 +3,15 @@
 // Google Drive in "GS Hub/Richieste"; dallo storico si apre il dettaglio in sola lettura.
 // Dati: users/{uid}/richieste/{id} = dati della richiesta + pdf?: {nome, driveId, url, dimensione, pagine} (storico)
 
-import { h, esc, flash, titoloPagina, icons, annullabile, nuovoId } from "../core/ui.js";
+import { h, esc, flash, titoloPagina, icons, nuovoId } from "../core/ui.js";
 import { mostraTrovato } from "../core/ricerca.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
 import { htmlStato, htmlFiltro, collegaStati, inSospeso, stato, quandoStato } from "../core/pratiche.js";
 import { salvataggioDrive, ic as icd } from "../core/dettaglio.js";
-import { apriRichiesta, descrRichiesta } from "../core/dettaglio-pratiche.js";
-import { cestinaFile } from "../core/drive.js";
-import { allineaFerie, togliFerie, segnaFerie } from "../core/ferie-timesheet.js";
+import { apriRichiesta, descrRichiesta, eliminaPratica } from "../core/dettaglio-pratiche.js";
+import { allineaFerie } from "../core/ferie-timesheet.js";
 import { generaRichiesta, testoRichiesta, nomeFileRichiesta, dataLunga } from "../core/richiesta-pdf.js";
 
 const COLL = "richieste";
@@ -50,7 +49,8 @@ export default {
       <div class="layout layout-right rimborsi richieste">
         <section class="stack">
           <form id="rq-form" class="Box" autocomplete="off">
-            <div class="Box-header"><span class="Box-title">${ic.plane} Richiesta</span></div>
+            <div class="Box-header"><span class="Box-title">${ic.plane} Richiesta</span><span class="spacer"></span>
+              <button class="btn btn-sm btn-invisible rk-svuota" type="button" id="rq-svuota" title="Svuota tutti i campi">${icd.svuota}<span>Svuota campi</span></button></div>
             <div class="Box-body">
               <div class="rk-griglia rq-anag">
                 <div class="form-group rk-largo"><label for="rq-reparto">Reparto</label>
@@ -151,7 +151,7 @@ export default {
       aggiorna();
     });
 
-    // Dopo "Genera PDF" i campi tornano come in una richiesta nuova (reparto e nome dal profilo).
+    // "Svuota campi": il modulo torna come in una richiesta nuova (reparto e nome dal profilo); un PDF appena generato resta sotto.
     const svuota = () => {
       const v = { ...base, data: oggiIso(), ferieDal: oggiIso(), giorno: oggiIso() };
       for (const k of ["reparto", "data", "nome", "ferieDal", "ferieAl", "giorno", "ingresso", "uscita", "assenzaDa", "assenzaA", "motivo"]) f[k].value = v[k] || "";
@@ -160,6 +160,7 @@ export default {
       const r = risultato; risultato = null; aggiorna(); risultato = r; // aggiorna() toglierebbe il PDF appena generato
       if (/[?&]r=/.test(location.hash)) history.replaceState(null, "", "#/richieste");
     };
+    $("#rq-svuota").addEventListener("click", () => { svuota(); f.motivo.focus({ preventScroll: true }); });
 
     $("#rq-copia").addEventListener("click", async () => {
       const b = $("#rq-copia");
@@ -205,7 +206,6 @@ export default {
         const voce = { ...d, nomeFile: nome, creato: new Date().toISOString(), stato: "dainviare" };
         const id = nuovoId();
         $("#rq-risultato").appendChild(h(`<div class="Box-row" id="rq-drive"></div>`));
-        svuota(); // modulo pronto per la prossima richiesta (il PDF appena fatto resta qui sotto)
         store.set(COLL, id, voce).then(() => {
           storico.unshift({ id, ...voce }); renderStorico();
           inAttesa.set(id, { sezione: "Richieste", file: [{ nome, bytes, tipo: "application/pdf" }], pagine: 1 });
@@ -235,7 +235,16 @@ export default {
       } });
 
     const descr = descrRichiesta;
+    // Eliminazione (dalla lista o dal dettaglio), con "Annulla"
+    const elimina = (voce) => {
+      let pos = -1;
+      return eliminaPratica(store, COLL, voce, {
+        tolto: () => { pos = storico.indexOf(voce); if (pos >= 0) storico.splice(pos, 1); inAttesa.delete(voce.id); renderStorico(); },
+        rimesso: () => { storico.splice(Math.min(Math.max(pos, 0), storico.length), 0, voce); renderStorico(); },
+      });
+    };
     const apri = (s) => apriRichiesta(s, { store, profilo, onPdf: () => renderStorico(),
+      elimina,
       senzaPdf: (el) => { if (!inAttesa.has(s.id)) return false; collegaDrive(el, s.id, false); return true; } });
 
     let filtro = "tutte";
@@ -277,27 +286,8 @@ export default {
       if (link) { const s = storico.find((x) => x.id === link.closest(".rk-storico-voce").dataset.id); if (s) apri(s); return; }
       const b = e.target.closest(".rk-elimina");
       if (!b) return;
-      const id = b.closest(".rk-storico-voce").dataset.id;
-      const pos = storico.findIndex((s) => s.id === id), voce = storico[pos];
-      try {
-        const tolti = voce?.tipo === "ferie" && voce.stato === "approvata" ? await togliFerie(store, voce) : 0;
-        await store.remove(COLL, id);
-        storico.splice(pos, 1);
-        inAttesa.delete(id);
-        renderStorico();
-        const suDrive = voce.pdf?.driveId;
-        annullabile("Richiesta eliminata." + (tolti ? ` Tolt${tolti === 1 ? "o" : "i"} ${tolti === 1 ? "1 giorno" : tolti + " giorni"} di ferie dal Timesheet.` : "") + (suDrive ? " Il PDF va nel cestino di Drive." : ""), async () => {
-          const { id: _, ...dati } = voce;
-          await store.set(COLL, id, dati);
-          if (tolti) await segnaFerie(store, voce); // rimette anche i giorni di ferie
-          storico.splice(Math.min(pos, storico.length), 0, voce); renderStorico();
-        }, { definitivo: suDrive ? async () => {
-          // il PDF va nel cestino di Drive solo quando non si può più annullare
-          const t = store.driveTokenSalvato?.();
-          try { if (!t) throw new Error("accesso scaduto"); await cestinaFile(t, suDrive); flash("PDF spostato nel cestino di Drive.", "info", 2500); }
-          catch { flash("Il PDF resta nel tuo Drive (GS Hub / Richieste).", "info", 3500); }
-        } : undefined });
-      } catch (err) { console.error(err); flash("Non riesco a eliminarla: " + err.message, "error"); }
+      const voce = storico.find((s) => s.id === b.closest(".rk-storico-voce").dataset.id);
+      if (voce) elimina(voce);
     });
 
     renderStorico(); aggiorna();
