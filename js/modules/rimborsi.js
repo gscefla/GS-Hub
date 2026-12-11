@@ -267,7 +267,7 @@ export default {
       const r = risultato; risultato = null;
       form.elements.commessa.dispatchEvent(new Event("input", { bubbles: true })); // toglie il cliente accanto al codice
       aggiornaStato(); risultato = r;
-      if (/[?&]r=/.test(location.hash)) history.replaceState(null, "", "#/richieste/km");
+      if (/[?&]r=/.test(location.hash)) history.replaceState(history.state, "", "#/richieste/km");
     };
     $("#rk-svuota").addEventListener("click", () => { svuota(); form.elements.ditta.focus({ preventScroll: true }); });
 

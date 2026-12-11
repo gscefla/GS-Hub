@@ -6,6 +6,8 @@
 import { esc } from "./ui.js";
 import { STATI as STATI_COMMESSA } from "./commesse.js";
 import { stato as statoPratica } from "./pratiche.js";
+import { registraPopup, chiudiPopup, vaiA } from "./navigazione.js";
+import { apriRimborso, apriRichiesta } from "./dettaglio-pratiche.js";
 
 const lente = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z"/></svg>';
 const ICONE = {
@@ -96,7 +98,7 @@ function vociDati({ commesse, todo, rimborsi, richieste }) {
     const km = (Number(r.kmAndata) || 0) + (Number(r.kmRitorno) || 0);
     v.push({ gruppo: "rimborso", titolo: [breve(r.dataIncarico), r.ditta || r.motivo].filter(Boolean).join(" · ") || "Rimborso km",
       sotto: [km ? `${km} km` : "", conCliente(r.commessa)].filter(Boolean).join(" · "), badge: [st.label, `Label--${st.cls}`],
-      href: `#/richieste/km?vedi=${encodeURIComponent(r.id)}`, parole: ["rimborso trasferta", r.motivo, r.prestazione, r.dataIncarico].join(" "),
+      href: `#/richieste/km?vedi=${encodeURIComponent(r.id)}`, pratica: ["rimborsi", r], parole: ["rimborso trasferta", r.motivo, r.prestazione, r.dataIncarico].join(" "),
       data: r.dataIncarico || "" });
   }
   for (const q of richieste) {
@@ -105,7 +107,7 @@ function vociDati({ commesse, todo, rimborsi, richieste }) {
       ? `Ferie ${breve(q.ferieDal)}${q.ferieAl && q.ferieAl !== q.ferieDal ? ` → ${breve(q.ferieAl)}` : ""}`
       : `Permesso ${breve(q.giorno)}`;
     v.push({ gruppo: "richiesta", titolo, sotto: q.motivo || "", badge: [st.label, `Label--${st.cls}`],
-      href: `#/richieste/ferie?vedi=${encodeURIComponent(q.id)}`, parole: ["richiesta", q.tipo === "ferie" ? "ferie vacanza" : "orario permesso", q.ferieDal, q.giorno].join(" "),
+      href: `#/richieste/ferie?vedi=${encodeURIComponent(q.id)}`, pratica: ["richieste", q], parole: ["richiesta", q.tipo === "ferie" ? "ferie vacanza" : "orario permesso", q.ferieDal, q.giorno].join(" "),
       data: q.ferieDal || q.giorno || "" });
   }
   // più recenti prima per le pratiche
@@ -169,7 +171,7 @@ function evidenzia(testo, parole) {
  * Attiva la ricerca: bottone nella barra (lente su telefono, "Cerca… Ctrl K" su computer) e scorciatoia da tastiera.
  * moduli = elenco MODULES dell'app (per le pagine).
  */
-export function attivaRicerca(store, moduli) {
+export function attivaRicerca(store, moduli, profilo = () => ({})) {
   if (document.querySelector(".AppHeader-cerca")) return;
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   const tasto = mac ? "⌘K" : "Ctrl K";
@@ -181,6 +183,7 @@ export function attivaRicerca(store, moduli) {
 
   const dlg = document.createElement("dialog");
   dlg.className = "Ricerca";
+  dlg.dataset.navPropria = ""; // i clic sui risultati li gestisce vai(), non core/navigazione.js
   dlg.setAttribute("aria-label", "Ricerca rapida");
   dlg.innerHTML = `
     <div class="Ricerca-box">
@@ -195,13 +198,14 @@ export function attivaRicerca(store, moduli) {
   const input = dlg.querySelector("input");
   const lista = dlg.querySelector(".Ricerca-risultati");
 
-  let voci = vociPagine(moduli), dati = [], scelto = 0, visibili = [];
+  let voci = vociPagine(moduli), dati = [], scelto = 0, visibili = [], clienti = new Map(), fatto = null;
 
   async function carica() {
     // quattro collezioni, lette solo quando si apre la ricerca (dalla memoria breve se appena lette)
     const [commesse, todo, rimborsi, richieste] = await Promise.all(
       ["commesse", "todo", "rimborsi", "richieste"].map((c) => store.list(c).catch(() => [])));
     dati = vociDati({ commesse, todo, rimborsi, richieste });
+    clienti = new Map(commesse.filter((c) => c.nome).map((c) => [c.nome.trim().toLowerCase(), c.cliente || ""]));
     if (dlg.open) disegna();
   }
 
@@ -253,22 +257,32 @@ export function attivaRicerca(store, moduli) {
     if (dlg.open) { input.select(); return; }
     input.value = ""; scelto = 0;
     dlg.showModal();
+    fatto = registraPopup(chiudi); // Indietro chiude la ricerca (core/navigazione.js)
     document.documentElement.classList.add("ricerca-aperta");
     disegna();
     input.focus();
     carica();
   }
   function chiudi() { if (dlg.open) dlg.close(); }
-  function vai(i) {
+  async function vai(i) {
     const v = visibili[i];
     if (!v) return;
-    chiudi();
-    if (location.hash === v.href) window.dispatchEvent(new HashChangeEvent("hashchange"));
-    else location.hash = v.href;
+    if (!v.pratica) return vaiA(v.href); // chiude la ricerca (e un eventuale dettaglio sotto), poi apre la pagina
+    // Rimborsi e richieste: solo il dettaglio, sopra la pagina in cui sei (come dalla Dashboard)
+    await chiudiPopup();
+    const [tipo, s] = v.pratica;
+    const pratiche = location.hash.startsWith("#/richieste") || location.hash.startsWith("#/dashboard") || location.hash === "";
+    const aggiorna = () => { if (pratiche) window.dispatchEvent(new Event("gs:ridisegna")); };
+    const opz = { store, tolto: aggiorna, rimesso: aggiorna, onStato: aggiorna };
+    if (tipo === "rimborsi") apriRimborso(s, { ...opz, clienti });
+    else apriRichiesta(s, { ...opz, profilo: profilo() || {} });
   }
 
   btn.addEventListener("click", apri);
-  dlg.addEventListener("close", () => document.documentElement.classList.remove("ricerca-aperta"));
+  dlg.addEventListener("close", () => {
+    document.documentElement.classList.remove("ricerca-aperta");
+    const f = fatto; fatto = null; f?.(); // toglie il passo di cronologia (se non l'ha già fatto Indietro)
+  });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) chiudi(); });
   dlg.querySelector(".Ricerca-chiudi").addEventListener("click", chiudi);
   input.addEventListener("input", () => { scelto = 0; disegna(); });

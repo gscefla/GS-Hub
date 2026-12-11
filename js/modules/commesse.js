@@ -4,6 +4,7 @@
 
 import { h, esc, flash, titoloPagina, annullabile, nuovoId } from "../core/ui.js";
 import { caricaFile, cartellaCommessa, cestinaFile, DriveScaduto, DrivePermesso, MSG_PERMESSO } from "../core/drive.js";
+import { indietroA } from "../core/navigazione.js";
 import { COLL_COMMESSE, STATI, chiaveCommessa, caricaCommesseComplete, rinominaCommessa } from "../core/commesse.js";
 
 const COLL_FILE = "allegati";
@@ -343,6 +344,12 @@ export default {
         </div>`));
 
       const form = root.querySelector("#c-form");
+      // "Annulla" e il link in alto tornano indietro alla pagina da cui sei venuto, senza aggiungere passi
+      root.querySelectorAll('.pagina-stretta > a.text-small, #c-form a.btn').forEach((a) => a.addEventListener("click", (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        indietroA(a.getAttribute("href"));
+      }));
       root.querySelector("#c-aggiungi-contatto").addEventListener("click", () => {
         root.querySelector("#c-contatti").insertAdjacentHTML("beforeend", rigaContatto());
         root.querySelector("#c-contatti .contatto-edit:last-child input").focus();
@@ -375,7 +382,9 @@ export default {
           else if (!stessa(c.nome, nome)) id = await rinominaCommessa(store, c.nome, dati);
           else { id = c.id; await store.update(COLL_COMMESSE, id, { ...dati, nome }); }
           flash(nuova ? "Commessa creata." : "Modifiche salvate.", "success");
-          location.hash = `#/commesse?c=${encodeURIComponent(id)}`;
+          // la scheda prende il posto del modulo nella cronologia: Indietro non riapre il modulo (core/navigazione.js)
+          const scheda = `#/commesse?c=${encodeURIComponent(id)}`;
+          indietroA(nuova ? scheda : `#/commesse?c=${encodeURIComponent(c.id)}`, scheda);
         } catch (err) {
           console.error(err);
           flash("Errore di salvataggio: " + (err.code || err.message), "error", 6000);
@@ -395,7 +404,7 @@ export default {
           for (const [id, a] of Object.entries(c.allegati || {})) if (!a.url) await store.remove(COLL_FILE, id);
           await store.remove(COLL_COMMESSE, c.id);
           flash(`Commessa eliminata: ${c.nome}`);
-          location.hash = "#/commesse";
+          indietroA(`#/commesse?c=${encodeURIComponent(c.id)}`, "#/commesse"); // la scheda eliminata esce dalla cronologia
         } catch (err) { flash("Errore: " + (err.code || err.message), "error"); }
       });
     }

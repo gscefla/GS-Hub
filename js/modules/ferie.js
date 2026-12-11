@@ -156,7 +156,7 @@ export default {
       form.querySelector(`input[name="tipo"][value="${v.tipo}"]`).checked = true;
       f.conIngresso.checked = f.conUscita.checked = f.conAssenza.checked = false;
       const r = risultato; risultato = null; aggiorna(); risultato = r; // aggiorna() toglierebbe il PDF appena generato
-      if (/[?&]r=/.test(location.hash)) history.replaceState(null, "", "#/richieste/ferie");
+      if (/[?&]r=/.test(location.hash)) history.replaceState(history.state, "", "#/richieste/ferie");
     };
     $("#rq-svuota").addEventListener("click", () => { svuota(); f.motivo.focus({ preventScroll: true }); });
 
