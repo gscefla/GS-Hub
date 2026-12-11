@@ -1,6 +1,6 @@
 // Modulo Rimborso km: compila il modulo aziendale (PDF di 2 pagine) e aggiunge una pagina per ogni
 // ricevuta Telepass. Il PDF si genera nel browser; PDF e ricevute si salvano poi su Google Drive in
-// "GS Hub/Rimborsi km/<data> <ditta>" (dal 1.24.0) e si rivedono dal dettaglio nello storico.
+// "GS Hub/Richieste/Rimborso km/<data> <ditta>" (dal 1.24.0) e si rivedono dal dettaglio nello storico.
 // Il modulo vuoto (matrice) è in assets/: per aggiornarlo basta sostituire il file e URL_MODULO.
 // Dati: users/{uid}/rimborsi/{id} = { dati del modulo, ricevute: [{nome, importo, descrizione, driveId?, url?}],
 //        pdf?: {nome, driveId, url, dimensione, pagine}, drive?: {driveId, url} (cartella) }  ← storico
@@ -329,7 +329,7 @@ export default {
         await store.update(COLL, id, agg);
         inAttesa.delete(id);
         if (voce) Object.assign(voce, agg);
-        return { url: res.cartella?.url || p.url, testo: `GS Hub / Rimborsi km / ${l.sottocartella}` };
+        return { url: res.cartella?.url || p.url, testo: `GS Hub / Richieste / Rimborso km / ${l.sottocartella}` };
       } });
 
 

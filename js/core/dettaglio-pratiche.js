@@ -145,7 +145,7 @@ export function apriRichiesta(s, { store, profilo = {}, senzaPdf, onPdf, elimina
               const pdf = { ...res.file[0], pagine: 1 };
               await store.update("richieste", s.id, { pdf });
               lavoro = null; s.pdf = pdf; onPdf?.(s);
-              return { url: pdf.url, testo: `GS Hub / Richieste / ${pdf.nome}` };
+              return { url: pdf.url, testo: `GS Hub / Richieste / Ferie e Permessi / ${pdf.nome}` };
             } });
         } catch (err) { console.error(err); flash("Non riesco a rigenerare il PDF: " + err.message, "error"); b.disabled = false; }
       });
