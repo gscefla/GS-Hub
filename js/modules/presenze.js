@@ -23,6 +23,8 @@ export const TIPI = {
 export const TIPI_LAVORATIVI = ["lavoro", "smart", "trasferta", "permesso"];
 export const TIPI_ASSENZA = ["ferie", "malattia", "festivo"];
 
+const ICONA_COPIA = '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>';
+const ICONA_FULMINE = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M9.504.43a1.516 1.516 0 0 1 2.437 1.713L10.415 5.5h2.123c1.57 0 2.346 1.909 1.22 3.004l-7.34 7.142a1.249 1.249 0 0 1-.871.354h-.302a1.25 1.25 0 0 1-1.157-1.723L5.633 10.5H3.462c-1.57 0-2.346-1.909-1.22-3.004L9.503.429Zm1.047 1.074L3.286 8.571A.25.25 0 0 0 3.462 9H6.75a.75.75 0 0 1 .694 1.034l-1.713 4.188 6.982-6.793A.25.25 0 0 0 12.538 7H9.25a.75.75 0 0 1-.683-1.06l2.008-4.418.003-.006a.036.036 0 0 0-.004-.009l-.006-.006-.008-.003h-.006l-.004.006Z"/></svg>';
 const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GIORNI = ["dom","lun","mar","mer","gio","ven","sab"];
 
@@ -167,6 +169,7 @@ export default {
               <button class="btn btn-sm" id="export">${icons.download}<span>CSV</span></button>
             </div>
             <div class="stats" id="stats-mese"></div>
+            <div class="rapida" id="rapida" hidden></div>
             <table class="table tabella-presenze" id="tabella-presenze">
               <thead><tr><th colspan="2">Giorno</th><th>Ore</th><th>Tipo</th><th class="col-commessa">Commessa</th><th class="col-note">Note</th></tr></thead>
               <tbody id="righe"></tbody>
@@ -361,7 +364,7 @@ export default {
         const vuotoFestivo = (we || fe) && recordVuoto(state.records[k]);
         html += `<tr data-giorno="${k}" class="${we || fe ? "is-weekend" : ""} ${vuotoFestivo ? "is-festivo-vuoto" : ""} ${k === oggi ? "is-today" : ""}">
           <td class="day-num">${g}</td>
-          <td class="col-giorno">${GIORNI[d.getDay()]}${fe ? ` <span class="Label Label--secondary" title="${esc(fe)}">festa</span>` : ""}</td>
+          <td class="col-giorno">${GIORNI[d.getDay()]}${fe ? ` <span class="Label Label--secondary" title="${esc(fe)}">festa</span>` : ""}${bottoneCopia(k, d, fe)}</td>
           <td class="col-ore"><input class="form-control form-control-sm" name="ore" inputmode="decimal" value="${esc(fmtOre(r.ore))}" aria-label="Ore del ${g}"></td>
           <td class="col-tipo"><select class="form-control form-control-sm" name="tipo" aria-label="Tipo del ${g}">${opzioniTipo(r.tipo || "")}</select></td>
           <td class="col-commessa"><input class="form-control form-control-sm" name="commessa" data-commessa="elenco-commesse" autocomplete="off" value="${esc(r.commessa)}" placeholder="Commessa" aria-label="Commessa del ${g}"></td>
@@ -369,7 +372,89 @@ export default {
         </tr>`;
       }
       $("#righe").innerHTML = html;
+      renderRapida();
     }
+
+    /* --- Compilazione rapida --- */
+    // Si copiano solo i giorni di lavoro (Ufficio, Smart, Trasferta) con ore: ore, tipo e commessa, non le note.
+    const copiabile = (r) => r && Number(r.ore) > 0 && ["lavoro", "smart", "trasferta"].includes(r.tipo);
+    const libero = (k, d) => !isWeekend(d) && !festivita(d.getFullYear())[k] && recordVuoto(state.records[k]);
+    const descr = (r) => `${fmtOre(r.ore)}h ${TIPI[r.tipo].label}${r.commessa ? " · " + r.commessa : ""}`;
+    function giornoPrima(k) {
+      return Object.keys(state.records).filter((x) => x < k && copiabile(state.records[x])).sort().pop();
+    }
+    function bottoneCopia(k, d) {
+      if (k > oggiIso() || !libero(k, d)) return "";
+      const da = giornoPrima(k);
+      if (!da) return "";
+      return `<button type="button" class="btn-copia" data-copia-da="${da}" title="Come ${esc(dataCorta(da))}: ${esc(descr(state.records[da]))}" aria-label="Copia ${esc(dataCorta(da))}">${ICONA_COPIA}<span><span class="btn-copia-come">Come </span>${esc(dataCorta(da).split(" ").slice(0, 2).join(" "))}</span></button>`;
+    }
+    // Settimana corrente (fino a oggi) dalla settimana scorsa, solo nei giorni feriali vuoti
+    function pianoSettimana() {
+      const t = new Date(); t.setHours(12, 0, 0, 0);
+      const lun = new Date(t); lun.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+      const piano = [];
+      for (let i = 0; i < 5; i++) {
+        const d = new Date(lun); d.setDate(lun.getDate() + i);
+        const k = iso(d);
+        if (k > oggiIso() || !libero(k, d)) continue;
+        const s = new Date(d); s.setDate(d.getDate() - 7);
+        const r = state.records[iso(s)];
+        if (copiabile(r)) piano.push({ k, da: iso(s), r });
+      }
+      return { piano, sett: settimanaIso(new Date(lun.getTime() - 7 * 864e5)) };
+    }
+    function renderRapida() {
+      const el = $("#rapida");
+      const { piano, sett } = pianoSettimana();
+      const oggi = oggiIso(), d = new Date();
+      const daOggi = libero(oggi, d) ? giornoPrima(oggi) : null;
+      // Solo nel mese che contiene oggi, e solo se c'è qualcosa da fare
+      const meseOggi = d.getFullYear() === state.anno && d.getMonth() === state.mese;
+      if (!meseOggi || (!piano.length && !daOggi)) { el.hidden = true; el.innerHTML = ""; return; }
+      el.hidden = false;
+      const giorni = piano.map((p) => GIORNI[new Date(p.k + "T12:00").getDay()]).join(", ");
+      el.innerHTML = `
+        <span class="rapida-titolo">${ICONA_FULMINE} Compilazione rapida</span>
+        ${piano.length ? `<button type="button" class="btn btn-sm" id="copia-settimana" title="${esc(piano.map((p) => `${dataCorta(p.k)} ← ${descr(p.r)}`).join("\n"))}">${ICONA_COPIA}<span>Copia la settimana scorsa <span class="text-muted">(W${pad(sett)})</span></span></button>
+          <span class="rapida-nota">riempie ${piano.length === 1 ? "1 giorno vuoto" : piano.length + " giorni vuoti"}: ${giorni}</span>` : ""}
+        ${daOggi && !(piano.length && piano.some((p) => p.k === oggi)) ? `<button type="button" class="btn btn-sm" id="copia-oggi" data-copia-da="${daOggi}">${ICONA_COPIA}<span>Oggi come ${esc(dataCorta(daOggi))}</span></button>
+          <span class="rapida-nota">${esc(descr(state.records[daOggi]))}</span>` : ""}`;
+    }
+    // Scrive i giorni del piano e propone Annulla per tutti insieme
+    async function copiaGiorni(piano, msg) {
+      const fatti = [];
+      try {
+        for (const { k, r } of piano) { // in sequenza: stessa collezione (vedi offline.js)
+          await salva(k, { ore: r.ore, tipo: r.tipo, commessa: r.commessa, note: "" });
+          fatti.push(k);
+        }
+      } catch { /* già segnalato */ }
+      renderAll();
+      if (!fatti.length) return;
+      evidenzia(fatti);
+      annullabile(msg, async () => {
+        for (const k of fatti) { await store.remove(COLLEZIONE, k); delete state.records[k]; }
+        renderAll();
+      }, { ms: 8000 });
+    }
+    function evidenzia(giorni) {
+      for (const k of giorni) {
+        const tr = root.querySelector(`tr[data-giorno="${k}"]`);
+        tr?.classList.add("is-copiata"); setTimeout(() => tr?.classList.remove("is-copiata"), 2500);
+      }
+    }
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("#copia-settimana, #copia-oggi, .btn-copia");
+      if (!b) return;
+      if (b.id === "copia-settimana") {
+        const { piano, sett } = pianoSettimana();
+        return copiaGiorni(piano, `Copiati ${piano.length === 1 ? "1 giorno" : piano.length + " giorni"} dalla W${pad(sett)}`);
+      }
+      const k = b.id === "copia-oggi" ? oggiIso() : b.closest("tr").dataset.giorno;
+      const r = state.records[b.dataset.copiaDa];
+      copiaGiorni([{ k, r }], `${dataCorta(k)} come ${dataCorta(b.dataset.copiaDa)}: ${descr(r)}`);
+    });
 
     function renderStatsMese() {
       const { anno, mese } = state;
