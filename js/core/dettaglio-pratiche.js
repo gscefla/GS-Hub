@@ -1,0 +1,107 @@
+// Dettaglio in sola lettura di un rimborso km o di una richiesta, condiviso da Rimborso km, Richieste e Dashboard.
+// ctx: { store, clienti (Map per il cliente della commessa), profilo, senzaPdf(el, s) → true se ha gestito lui il riquadro,
+//        onPdf(s) dopo che un PDF rigenerato è stato salvato su Drive }
+
+import { esc, flash } from "./ui.js";
+import { stato, quandoStato } from "./pratiche.js";
+import { testoCommessa } from "./commesse.js";
+import { apriDettaglio, salvataggioDrive, ic } from "./dettaglio.js";
+import { caricaFirma, scaricaPdf } from "./firma.js";
+import { testoKm, kmDi, dataBreve, testoRiepilogo } from "./rimborso-pdf.js";
+import { generaRichiesta, testoRichiesta, nomeFileRichiesta, dataLunga } from "./richiesta-pdf.js";
+
+const ICONA_RIMBORSO = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M5.2 2.5h5.6c.62 0 1.2.33 1.51.87L13.9 6.1c.65.3 1.1.95 1.1 1.7v3.45a.75.75 0 0 1-.75.75h-.75v.75a1.25 1.25 0 0 1-2.5 0V12H5v.75a1.25 1.25 0 0 1-2.5 0V12h-.75a.75.75 0 0 1-.75-.75V7.8c0-.75.45-1.4 1.1-1.7l1.59-2.73A1.75 1.75 0 0 1 5.2 2.5Zm0 1.5a.25.25 0 0 0-.22.13L3.8 6.25h8.4l-1.18-2.12a.25.25 0 0 0-.22-.13Zm-2.45 3.75a.25.25 0 0 0-.25.25v2.5h11V8a.25.25 0 0 0-.25-.25ZM4.25 8.25a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm7.5 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/></svg>';
+const ICONA_RICHIESTA = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M.989 8 .064 2.68a1.342 1.342 0 0 1 1.85-1.462l13.402 5.744a1.13 1.13 0 0 1 0 2.076L1.913 14.782a1.343 1.343 0 0 1-1.85-1.463L.99 8Zm.603-5.288L2.38 7.25h4.87a.75.75 0 0 1 0 1.5H2.38l-.788 4.538L13.929 8Z"/></svg>';
+const URL_MATRICE = "assets/RICHIESTA_FERIE_ver10_compilabile.pdf";
+const fmtEuro = (n) => "€ " + (Number(n) || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** "Ferie 22/12/2026 → 31/12/2026" / "Orario 03/12/2026" */
+export const descrRichiesta = (s) => (s.tipo === "ferie"
+  ? `Ferie ${dataLunga(s.ferieDal)}${s.ferieAl && s.ferieAl !== s.ferieDal ? ` → ${dataLunga(s.ferieAl)}` : ""}`
+  : `Orario ${dataLunga(s.giorno)}`);
+
+export function apriRimborso(s, { store, clienti = new Map(), senzaPdf }) {
+  const st = stato("rimborsi", s);
+  const date = s.dataFine && s.dataFine !== s.dataIncarico ? `dal ${dataBreve(s.dataIncarico)} al ${dataBreve(s.dataFine)}` : dataBreve(s.dataIncarico);
+  const ric = (s.ricevute || []).map((r) => ({ nome: r.nome || "", descr: r.descrizione || "autost.", importo: fmtEuro(r.importo), driveId: r.driveId, url: r.url, tipo: r.tipo }));
+  apriDettaglio({
+    store, icona: ICONA_RIMBORSO, tipo: "Rimborso km", titolo: [date, s.ditta].filter(Boolean).join(" · "),
+    stato: { label: st.label, cls: st.cls, quando: quandoStato("rimborsi", s) }, creato: s.creato,
+    campi: [
+      ["Data trasferta", esc(date)],
+      ["Presso la ditta", esc(s.ditta)],
+      ["Indirizzo della visita", esc(s.motivo), true],
+      ["Commessa", esc(testoCommessa(s.commessa || "", clienti))],
+      ["Tipo di prestazione", esc(s.prestazione)],
+      ["Km", `${esc(testoKm(...kmDi(s)))} km`],
+      ["Auto", esc([s.autoModello, s.autoTarga].filter(Boolean).join(" · "))],
+      ["Dipendente", esc(s.nominativo)],
+      ["Compilato il", esc(dataBreve(s.dataCompilazione))],
+    ],
+    pdf: s.pdf || null,
+    senzaPdf: (el) => {
+      if (senzaPdf?.(el, s)) return;
+      el.innerHTML = `<p class="dt-nota">${s.nomeFile ? `<strong>${esc(s.nomeFile)}</strong><br>` : ""}Generato prima che PDF e ricevute venissero salvati su Drive: qui restano solo i dati.</p>`;
+    },
+    allegati: { titolo: "Ricevute", voci: ric, totale: s.totaleSpese ? fmtEuro(s.totaleSpese) : "" },
+    cartella: s.drive || null,
+    riepilogo: testoRiepilogo(s, (s.ricevute || []).map((r) => ({ importo: Number(r.importo) || 0, descrizione: r.descrizione }))),
+    copia: { href: `#/rimborsi?r=${encodeURIComponent(s.id)}`, label: "Nuovo rimborso con questi dati" },
+  });
+}
+
+const giorniTs = (s) => (s.tipo === "ferie" && s.stato === "approvata" && s.giorniFerie?.length
+  ? (s.giorniFerie.length === 1 ? "1 giorno" : s.giorniFerie.length + " giorni") + " segnati nel Timesheet" : "");
+
+export function apriRichiesta(s, { store, profilo = {}, senzaPdf, onPdf }) {
+  const st = stato("richieste", s), ferie = s.tipo === "ferie";
+  apriDettaglio({
+    store, icona: ICONA_RICHIESTA, tipo: ferie ? "Richiesta ferie" : "Modifica orario di lavoro", titolo: descrRichiesta(s),
+    stato: { label: st.label, cls: st.cls, quando: quandoStato("richieste", s) }, creato: s.creato,
+    campi: ferie ? [
+      ["Dal giorno", esc(dataLunga(s.ferieDal))],
+      ["Al giorno (compreso)", esc(dataLunga(s.ferieAl || s.ferieDal))],
+      ["Timesheet", giorniTs(s) ? `<span class="color-fg-success">${esc(giorniTs(s))}</span>` : "", true],
+    ] : [
+      ["Giorno", esc(dataLunga(s.giorno))],
+      ["Ingresso alle", esc(s.ingresso)],
+      ["Uscita alle", esc(s.uscita)],
+      ["Assenza", s.assenzaDa || s.assenzaA ? esc(`dalle ${s.assenzaDa || "-"} alle ${s.assenzaA || "-"}`) : ""],
+    ].concat([
+      ["Motivo", esc(s.motivo), true],
+      ["Reparto", esc(s.reparto)],
+      ["Richiedente", esc(s.nome)],
+      ["Data della richiesta", esc(dataLunga(s.data))],
+    ]),
+    pdf: s.pdf || null,
+    senzaPdf: (el) => {
+      if (senzaPdf?.(el, s)) return;
+      // richieste di prima del 1.24.0: il PDF si può rifare dagli stessi dati
+      el.innerHTML = `<div class="dt-rigenera"><p class="dt-nota">${s.nomeFile ? `<strong>${esc(s.nomeFile)}</strong><br>` : ""}Generata prima che il PDF venisse salvato su Drive. Puoi rifarlo dagli stessi dati.</p>
+        <button type="button" class="btn btn-sm">${ic.file}<span>Rigenera PDF</span></button></div>`;
+      el.querySelector("button").addEventListener("click", async (e) => {
+        const b = e.currentTarget; b.disabled = true;
+        try {
+          const firma = await caricaFirma().catch(() => null);
+          const bytes = await generaRichiesta(await scaricaPdf(URL_MATRICE), s, firma);
+          const nome = s.nomeFile || nomeFileRichiesta(profilo.cognome || String(s.nome).split(" ")[0], s);
+          const u = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+          const a = document.createElement("a"); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(u), 60e3);
+          let lavoro = { sezione: "Richieste", file: [{ nome, bytes, tipo: "application/pdf" }] };
+          el.innerHTML = "";
+          salvataggioDrive(el, store, { id: s.id, auto: true, lavoro: () => lavoro,
+            fatto: async (res) => {
+              const pdf = { ...res.file[0], pagine: 1 };
+              await store.update("richieste", s.id, { pdf });
+              lavoro = null; s.pdf = pdf; onPdf?.(s);
+              return { url: pdf.url, testo: `GS Hub / Richieste / ${pdf.nome}` };
+            } });
+        } catch (err) { console.error(err); flash("Non riesco a rigenerare il PDF: " + err.message, "error"); b.disabled = false; }
+      });
+    },
+    allegati: null,
+    riepilogo: testoRichiesta(s),
+    copia: { href: `#/richieste?r=${encodeURIComponent(s.id)}`, label: "Nuova richiesta con questi dati" },
+  });
+}

@@ -9,7 +9,8 @@ import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
 import { htmlStato, htmlFiltro, collegaStati, inSospeso, stato, quandoStato } from "../core/pratiche.js";
-import { apriDettaglio, salvataggioDrive, ic as icd } from "../core/dettaglio.js";
+import { salvataggioDrive, ic as icd } from "../core/dettaglio.js";
+import { apriRichiesta, descrRichiesta } from "../core/dettaglio-pratiche.js";
 import { cestinaFile } from "../core/drive.js";
 import { allineaFerie, togliFerie, segnaFerie } from "../core/ferie-timesheet.js";
 import { generaRichiesta, testoRichiesta, nomeFileRichiesta, dataLunga } from "../core/richiesta-pdf.js";
@@ -150,6 +151,16 @@ export default {
       aggiorna();
     });
 
+    // Dopo "Genera PDF" i campi tornano come in una richiesta nuova (reparto e nome dal profilo).
+    const svuota = () => {
+      const v = { ...base, data: oggiIso(), ferieDal: oggiIso(), giorno: oggiIso() };
+      for (const k of ["reparto", "data", "nome", "ferieDal", "ferieAl", "giorno", "ingresso", "uscita", "assenzaDa", "assenzaA", "motivo"]) f[k].value = v[k] || "";
+      form.querySelector(`input[name="tipo"][value="${v.tipo}"]`).checked = true;
+      f.conIngresso.checked = f.conUscita.checked = f.conAssenza.checked = false;
+      const r = risultato; risultato = null; aggiorna(); risultato = r; // aggiorna() toglierebbe il PDF appena generato
+      if (/[?&]r=/.test(location.hash)) history.replaceState(null, "", "#/richieste");
+    };
+
     $("#rq-copia").addEventListener("click", async () => {
       const b = $("#rq-copia");
       try {
@@ -194,6 +205,7 @@ export default {
         const voce = { ...d, nomeFile: nome, creato: new Date().toISOString(), stato: "dainviare" };
         const id = nuovoId();
         $("#rq-risultato").appendChild(h(`<div class="Box-row" id="rq-drive"></div>`));
+        svuota(); // modulo pronto per la prossima richiesta (il PDF appena fatto resta qui sotto)
         store.set(COLL, id, voce).then(() => {
           storico.unshift({ id, ...voce }); renderStorico();
           inAttesa.set(id, { sezione: "Richieste", file: [{ nome, bytes, tipo: "application/pdf" }], pagine: 1 });
@@ -208,9 +220,6 @@ export default {
     });
 
     // ---- Storico ----
-    const descr = (s) => (s.tipo === "ferie"
-      ? `Ferie ${dataLunga(s.ferieDal)}${s.ferieAl && s.ferieAl !== s.ferieDal ? ` → ${dataLunga(s.ferieAl)}` : ""}`
-      : `Orario ${dataLunga(s.giorno)}`);
     const dettaglio = (s) => (s.tipo === "ferie" ? "" : [s.ingresso && `ingresso ${s.ingresso}`, s.uscita && `uscita ${s.uscita}`,
       (s.assenzaDa || s.assenzaA) && `assenza ${s.assenzaDa}–${s.assenzaA}`].filter(Boolean).join(", "));
     // ---- PDF su Drive e dettaglio ----
@@ -224,53 +233,10 @@ export default {
         if (voce) voce.pdf = pdf;
         return { url: pdf.url, testo: `GS Hub / Richieste / ${pdf.nome}` };
       } });
-    const giorniTs = (s) => (s.tipo === "ferie" && s.stato === "approvata" && s.giorniFerie?.length
-      ? (s.giorniFerie.length === 1 ? "1 giorno" : s.giorniFerie.length + " giorni") + " segnati nel Timesheet" : "");
-    const apri = (s) => {
-      const st = stato("richieste", s), ferie = s.tipo === "ferie";
-      apriDettaglio({
-        store, icona: ic.plane, tipo: ferie ? "Richiesta ferie" : "Modifica orario di lavoro", titolo: descr(s),
-        stato: { label: st.label, cls: st.cls, quando: quandoStato("richieste", s) }, creato: s.creato,
-        campi: ferie ? [
-          ["Dal giorno", esc(dataLunga(s.ferieDal))],
-          ["Al giorno (compreso)", esc(dataLunga(s.ferieAl || s.ferieDal))],
-          ["Timesheet", giorniTs(s) ? `<span class="color-fg-success">${esc(giorniTs(s))}</span>` : "", true],
-        ] : [
-          ["Giorno", esc(dataLunga(s.giorno))],
-          ["Ingresso alle", esc(s.ingresso)],
-          ["Uscita alle", esc(s.uscita)],
-          ["Assenza", s.assenzaDa || s.assenzaA ? esc(`dalle ${s.assenzaDa || "-"} alle ${s.assenzaA || "-"}`) : ""],
-        ].concat([
-          ["Motivo", esc(s.motivo), true],
-          ["Reparto", esc(s.reparto)],
-          ["Richiedente", esc(s.nome)],
-          ["Data della richiesta", esc(dataLunga(s.data))],
-        ]),
-        pdf: s.pdf || null,
-        senzaPdf: (el) => {
-          if (inAttesa.has(s.id)) { collegaDrive(el, s.id, false); return; }
-          // richieste di prima del 1.24.0: il PDF si può rifare dagli stessi dati
-          el.innerHTML = `<div class="dt-rigenera"><p class="dt-nota">${s.nomeFile ? `<strong>${esc(s.nomeFile)}</strong><br>` : ""}Generata prima che il PDF venisse salvato su Drive. Puoi rifarlo dagli stessi dati.</p>
-            <button type="button" class="btn btn-sm">${icd.file}<span>Rigenera PDF</span></button></div>`;
-          el.querySelector("button").addEventListener("click", async (e) => {
-            const b = e.currentTarget; b.disabled = true;
-            try {
-              const firma = await caricaFirma().catch(() => null);
-              const bytes = await generaRichiesta(await scaricaPdf(URL_MATRICE), s, firma);
-              const nome = s.nomeFile || nomeFileRichiesta(profilo.cognome || String(s.nome).split(" ")[0], s);
-              const u = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-              const a = document.createElement("a"); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
-              setTimeout(() => URL.revokeObjectURL(u), 60e3);
-              inAttesa.set(s.id, { sezione: "Richieste", file: [{ nome, bytes, tipo: "application/pdf" }], pagine: 1 });
-              el.innerHTML = ""; collegaDrive(el, s.id, true);
-            } catch (err) { console.error(err); flash("Non riesco a rigenerare il PDF: " + err.message, "error"); b.disabled = false; }
-          });
-        },
-        allegati: null,
-        riepilogo: testoRichiesta(s),
-        copia: { href: `#/richieste?r=${encodeURIComponent(s.id)}`, label: "Nuova richiesta con questi dati" },
-      });
-    };
+
+    const descr = descrRichiesta;
+    const apri = (s) => apriRichiesta(s, { store, profilo, onPdf: () => renderStorico(),
+      senzaPdf: (el) => { if (!inAttesa.has(s.id)) return false; collegaDrive(el, s.id, false); return true; } });
 
     let filtro = "tutte";
     const renderStorico = () => {

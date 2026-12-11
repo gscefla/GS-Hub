@@ -1,5 +1,6 @@
 // Dashboard: riepilogo di presenze, to-do e commesse, con azioni veloci.
 import { inSospeso, stato } from "../core/pratiche.js";
+import { apriRimborso, apriRichiesta } from "../core/dettaglio-pratiche.js";
 import { bell, scadenzeVicine, aggiornaBadgeTodo, riassunto, nascostoOggi, nascondiOggi, htmlVoce, chiudi } from "../core/promemoria.js";
 import { h, esc, flash, icons, monogramma, annullabile, nuovoId } from "../core/ui.js";
 import { nomeCompleto, oreStandard } from "../core/profilo.js";
@@ -122,6 +123,17 @@ export default {
       </div>`));
     const $ = (s) => root.querySelector(s);
 
+    // Pratiche in sospeso: il dettaglio si apre qui sopra la Dashboard, senza cambiare pagina
+    root.addEventListener("click", (e) => {
+      const a = e.target.closest(".dash-prat[data-id]");
+      if (!a || e.metaKey || e.ctrlKey) return;
+      const s = (a.dataset.tipo === "rimborsi" ? rimborsi : richieste).find((x) => x.id === a.dataset.id);
+      if (!s) return;
+      e.preventDefault();
+      if (a.dataset.tipo === "rimborsi") apriRimborso(s, { store, clienti });
+      else apriRichiesta(s, { store, profilo });
+    });
+
     function renderKpi() {
       const sett = conteggio(iso(lun), iso(new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + 6)));
       const m = conteggio(`${anno}-${String(mese + 1).padStart(2, "0")}-01`, iso(new Date(anno, mese + 1, 0)));
@@ -231,7 +243,7 @@ export default {
         </div>
         ${voci.length ? voci.slice(0, 5).map((v) => {
           const st = stato(v.tipo, v.s);
-          return `<a class="dash-prat" href="#/${v.tipo}?vedi=${encodeURIComponent(v.s.id)}">
+          return `<a class="dash-prat" href="#/${v.tipo}?vedi=${encodeURIComponent(v.s.id)}" data-tipo="${v.tipo}" data-id="${esc(v.s.id)}">
             <span class="dash-prat-testo"><strong>${esc(v.titolo)}</strong>${v.sotto ? `<span class="text-small text-muted text-truncate">${esc(v.sotto)}</span>` : ""}</span>
             <span class="Label Label--${st.cls}">${esc(st.label)}</span></a>`;
         }).join("") + (voci.length > 5 ? `<div class="Box-row text-small text-muted">e altre ${voci.length - 5}…</div>` : "")

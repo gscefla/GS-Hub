@@ -12,7 +12,8 @@ import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
 import { htmlStato, htmlFiltro, collegaStati, inSospeso, stato, quandoStato } from "../core/pratiche.js";
-import { apriDettaglio, salvataggioDrive } from "../core/dettaglio.js";
+import { salvataggioDrive } from "../core/dettaglio.js";
+import { apriRimborso } from "../core/dettaglio-pratiche.js";
 import { cestinaFile } from "../core/drive.js";
 import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve, testoRiepilogo } from "../core/rimborso-pdf.js";
 
@@ -255,6 +256,21 @@ export default {
       if (risultato) { URL.revokeObjectURL(risultato.url); risultato = null; $("#rk-risultato").innerHTML = ""; }
     };
 
+    // Dopo "Genera PDF" i campi e le ricevute tornano come in un rimborso nuovo (nome dal profilo).
+    const svuota = () => {
+      const v = { ...base, dataCompilazione: oggiIso(), dataIncarico: oggiIso() };
+      for (const k of ["dataIncarico", "dataFine", "ditta", "commessa", "motivo", "prestazione", "kmAndata", "kmRitorno", "autoModello", "autoTarga", "dataCompilazione", "nominativo"])
+        form.elements[k].value = v[k] ?? "";
+      ricevute.forEach((r) => r.anteprima && URL.revokeObjectURL(r.anteprima));
+      ricevute = [];
+      renderRicevute(); aggiornaKm();
+      // aggiornaStato() toglierebbe il PDF appena generato: lo si tiene da parte
+      const r = risultato; risultato = null;
+      form.elements.commessa.dispatchEvent(new Event("input", { bubbles: true })); // toglie il cliente accanto al codice
+      aggiornaStato(); risultato = r;
+      if (/[?&]r=/.test(location.hash)) history.replaceState(null, "", "#/rimborsi");
+    };
+
     $("#rk-genera").addEventListener("click", async () => {
       if (!form.reportValidity()) return;
       const d = leggi();
@@ -286,6 +302,7 @@ export default {
           nome: nomeRicevuta(i, ricevute[i].nome, r.tipo), bytes: r.bytes, tipo: r.tipo === "pdf" ? "application/pdf" : "image/jpeg" }))];
         const pagine = 3 + rics.length;
         $("#rk-risultato").appendChild(h(`<div class="Box-row" id="rk-drive"></div>`));
+        svuota(); // modulo pronto per il prossimo rimborso (il PDF appena fatto resta qui sotto)
         store.set(COLL, id, voce).then(() => {
           storico.unshift({ id, ...voce }); renderStorico();
           inAttesa.set(id, { sezione: "Rimborsi km", sottocartella: cartellaDi(d), file, pagine });
@@ -316,36 +333,10 @@ export default {
         return { url: res.cartella?.url || p.url, testo: `GS Hub / Rimborsi km / ${l.sottocartella}` };
       } });
 
-    // ---- Dettaglio in sola lettura ----
-    const apri = (s) => {
-      const st = stato("rimborsi", s);
-      const date = s.dataFine && s.dataFine !== s.dataIncarico ? `dal ${dataBreve(s.dataIncarico)} al ${dataBreve(s.dataFine)}` : dataBreve(s.dataIncarico);
-      const ric = (s.ricevute || []).map((r) => ({ nome: r.nome || "", descr: r.descrizione || "autost.", importo: fmtEuro(r.importo), driveId: r.driveId, url: r.url, tipo: r.tipo }));
-      apriDettaglio({
-        store, icona: ic.car, tipo: "Rimborso km", titolo: [date, s.ditta].filter(Boolean).join(" · "),
-        stato: { label: st.label, cls: st.cls, quando: quandoStato("rimborsi", s) }, creato: s.creato,
-        campi: [
-          ["Data trasferta", esc(date)],
-          ["Presso la ditta", esc(s.ditta)],
-          ["Indirizzo della visita", esc(s.motivo), true],
-          ["Commessa", esc(testoCommessa(s.commessa || "", clienti))],
-          ["Tipo di prestazione", esc(s.prestazione)],
-          ["Km", `${esc(testoKm(...kmDi(s)))} km`],
-          ["Auto", esc([s.autoModello, s.autoTarga].filter(Boolean).join(" · "))],
-          ["Dipendente", esc(s.nominativo)],
-          ["Compilato il", esc(dataBreve(s.dataCompilazione))],
-        ],
-        pdf: s.pdf || null,
-        senzaPdf: (el) => {
-          if (inAttesa.has(s.id)) { collegaDrive(el, s.id, false); return; }
-          el.innerHTML = `<p class="dt-nota">${s.nomeFile ? `<strong>${esc(s.nomeFile)}</strong><br>` : ""}Generato prima che PDF e ricevute venissero salvati su Drive: qui restano solo i dati.</p>`;
-        },
-        allegati: { titolo: "Ricevute", voci: ric, totale: s.totaleSpese ? fmtEuro(s.totaleSpese) : "" },
-        cartella: s.drive || null,
-        riepilogo: testoRiepilogo(s, (s.ricevute || []).map((r) => ({ importo: Number(r.importo) || 0, descrizione: r.descrizione }))),
-        copia: { href: `#/rimborsi?r=${encodeURIComponent(s.id)}`, label: "Nuovo rimborso con questi dati" },
-      });
-    };
+
+    // ---- Dettaglio in sola lettura (core/dettaglio-pratiche.js) ----
+    const apri = (s) => apriRimborso(s, { store, clienti,
+      senzaPdf: (el) => { if (!inAttesa.has(s.id)) return false; collegaDrive(el, s.id, false); return true; } });
 
     // ---- Storico ----
     let filtro = "tutte";
