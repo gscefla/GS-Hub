@@ -13,7 +13,7 @@ import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
 import { htmlStato, htmlFiltro, collegaStati, inSospeso, stato, quandoStato } from "../core/pratiche.js";
 import { salvataggioDrive, ic as icd } from "../core/dettaglio.js";
-import { apriRimborso, eliminaPratica } from "../core/dettaglio-pratiche.js";
+import { apriRimborso, eliminaPratica, nomeUnico } from "../core/dettaglio-pratiche.js";
 import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve, testoRiepilogo } from "../core/rimborso-pdf.js";
 
 const COLL = "rimborsi";
@@ -282,7 +282,7 @@ export default {
         const rics = ricevute.map((r) => ({ bytes: r.bytes, tipo: r.tipo, importo: numero(r.importo), descrizione: r.descrizione.trim() || "autost." }));
         const f = await caricaFirma().catch((e) => { console.warn("Firma in stampatello:", e); return null; });
         const bytes = await generaRimborso(await scaricaPdf(URL_MODULO), d, rics, null, f);
-        const nome = nomeFile(profilo.cognome || d.nominativo.split(" ")[0], d.dataIncarico);
+        const nome = nomeUnico(nomeFile(profilo.cognome || d.nominativo.split(" ")[0], d.dataIncarico), storico);
         const blob = new Blob([bytes], { type: "application/pdf" });
         aggiornaStato(); // azzera il risultato precedente
         risultato = { blob, nome, url: URL.createObjectURL(blob) };

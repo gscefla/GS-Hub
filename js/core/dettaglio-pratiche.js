@@ -51,6 +51,17 @@ export async function eliminaPratica(store, tipo, voce, { tolto, rimesso } = {})
   }
 }
 
+/**
+ * Nome del PDF senza doppioni: se nello storico c'è già lo stesso nome (es. due richieste per lo stesso giorno)
+ * aggiunge _2, _3… prima di ".pdf", così su Drive e nei download i file restano distinti.
+ */
+export function nomeUnico(nome, storico) {
+  const usati = new Set(storico.flatMap((s) => [s.nomeFile, s.pdf?.nome]).filter(Boolean).map((n) => n.toUpperCase()));
+  if (!usati.has(nome.toUpperCase())) return nome;
+  const base = nome.replace(/\.pdf$/i, "");
+  for (let i = 2; ; i++) { const n = `${base}_${i}.pdf`; if (!usati.has(n.toUpperCase())) return n; }
+}
+
 /** "Ferie 22/12/2026 → 31/12/2026" / "Orario 03/12/2026" */
 export const descrRichiesta = (s) => (s.tipo === "ferie"
   ? `Ferie ${dataLunga(s.ferieDal)}${s.ferieAl && s.ferieAl !== s.ferieDal ? ` → ${dataLunga(s.ferieAl)}` : ""}`
