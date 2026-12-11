@@ -554,3 +554,21 @@ a.dt-ricevuta:hover { background: var(--bg-3); text-decoration: none; }
 .rk-svuota:hover { color: var(--fg-default); }
 .dt-elimina svg { fill: currentColor; }
 .Dettaglio-piede .dt-elimina:hover { color: #fff; background: #c4313b; border-color: #c4313b; }
+
+/* Pagina Richieste: schede Rimborso km / Ferie e Permessi */
+.Schede { display: flex; gap: 4px; margin: -4px 0 20px; border-bottom: 1px solid var(--border-muted); }
+.Schede-item { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px;
+  color: var(--fg-muted); font-size: 14px; font-weight: 500; border-radius: 8px 8px 0 0; text-decoration: none; }
+.Schede-item svg { width: 16px; height: 16px; fill: currentColor; opacity: .8; flex: none; }
+.Schede-item:hover { color: var(--fg-default); background: var(--bg-2); text-decoration: none; }
+.Schede-item[aria-current="page"] { color: var(--fg-default); font-weight: 600; }
+.Schede-item[aria-current="page"] svg { fill: var(--accent-fg); opacity: 1; }
+.Schede-item[aria-current="page"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px;
+  background: var(--accent-emphasis); border-radius: 2px; }
+.Schede-item .Counter { background: var(--bg-2); color: var(--fg-default); font-size: 12px; line-height: 18px; }
+.Schede-item[aria-current="page"] .Counter { background: var(--accent-emphasis); color: #fff; }
+.Schede-item .Counter[hidden] { display: none; }
+@media (max-width: 700px) {
+  .Schede { margin: -6px 0 14px; gap: 0; }
+  .Schede-item { flex: 1; justify-content: center; height: 44px; padding: 0 6px; font-size: 15px; gap: 6px; }
+}

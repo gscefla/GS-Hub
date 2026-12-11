@@ -63,10 +63,10 @@ export function nomeUnico(nome, storico) {
   for (let i = 1; ; i++) { const n = `${base}_${i}.pdf`; if (!usati.has(n.toUpperCase())) return n; }
 }
 
-/** "Ferie 22/12/2026 → 31/12/2026" / "Orario 03/12/2026" */
+/** "Ferie 22/12/2026 → 31/12/2026" / "Permesso 03/12/2026" */
 export const descrRichiesta = (s) => (s.tipo === "ferie"
   ? `Ferie ${dataLunga(s.ferieDal)}${s.ferieAl && s.ferieAl !== s.ferieDal ? ` → ${dataLunga(s.ferieAl)}` : ""}`
-  : `Orario ${dataLunga(s.giorno)}`);
+  : `Permesso ${dataLunga(s.giorno)}`);
 
 export function apriRimborso(s, { store, clienti = new Map(), senzaPdf, elimina, tolto, rimesso }) {
   const st = stato("rimborsi", s);
@@ -94,7 +94,7 @@ export function apriRimborso(s, { store, clienti = new Map(), senzaPdf, elimina,
     allegati: { titolo: "Ricevute", voci: ric, totale: s.totaleSpese ? fmtEuro(s.totaleSpese) : "" },
     cartella: s.drive || null,
     riepilogo: testoRiepilogo(s, (s.ricevute || []).map((r) => ({ importo: Number(r.importo) || 0, descrizione: r.descrizione }))),
-    copia: { href: `#/rimborsi?r=${encodeURIComponent(s.id)}`, label: "Nuovo rimborso con questi dati" },
+    copia: { href: `#/richieste/km?r=${encodeURIComponent(s.id)}`, label: "Nuovo rimborso con questi dati" },
     elimina: () => (elimina ? elimina(s) : eliminaPratica(store, "rimborsi", s, { tolto, rimesso })),
   });
 }
@@ -105,7 +105,7 @@ const giorniTs = (s) => (s.tipo === "ferie" && s.stato === "approvata" && s.gior
 export function apriRichiesta(s, { store, profilo = {}, senzaPdf, onPdf, elimina, tolto, rimesso }) {
   const st = stato("richieste", s), ferie = s.tipo === "ferie";
   apriDettaglio({
-    store, icona: ICONA_RICHIESTA, tipo: ferie ? "Richiesta ferie" : "Modifica orario di lavoro", titolo: descrRichiesta(s),
+    store, icona: ICONA_RICHIESTA, tipo: ferie ? "Richiesta ferie" : "Richiesta permesso", titolo: descrRichiesta(s),
     stato: { label: st.label, cls: st.cls, quando: quandoStato("richieste", s) }, creato: s.creato,
     campi: ferie ? [
       ["Dal giorno", esc(dataLunga(s.ferieDal))],
@@ -151,7 +151,7 @@ export function apriRichiesta(s, { store, profilo = {}, senzaPdf, onPdf, elimina
     },
     allegati: null,
     riepilogo: testoRichiesta(s),
-    copia: { href: `#/richieste?r=${encodeURIComponent(s.id)}`, label: "Nuova richiesta con questi dati" },
+    copia: { href: `#/richieste/ferie?r=${encodeURIComponent(s.id)}`, label: "Nuova richiesta con questi dati" },
     elimina: () => (elimina ? elimina(s) : eliminaPratica(store, "richieste", s, { tolto, rimesso })),
   });
 }

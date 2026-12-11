@@ -55,11 +55,12 @@ export function leggiData(q, now = new Date()) {
 /** Voci cercabili. Ogni voce: { gruppo, titolo, sotto, badge, href, testo }. */
 function vociPagine(moduli) {
   return [
-    ...moduli.map((m) => ({ gruppo: "pagina", titolo: m.title, sotto: "", href: `#/${m.id}`, icona: m.icon })),
+    ...moduli.flatMap((m) => [{ gruppo: "pagina", titolo: m.title, sotto: "", href: `#/${m.id}`, icona: m.icon },
+      ...(m.sottopagine || []).map((s) => ({ gruppo: "pagina", titolo: s.titolo, sotto: m.title, href: s.href, icona: s.icona }))]),
     { gruppo: "azione", titolo: "Registra le ore di oggi", sotto: "Timesheet", href: `#/presenze?g=${iso(new Date())}`, parole: "timesheet presenze ore oggi" },
     { gruppo: "azione", titolo: "Nuova commessa", sotto: "Commesse", href: "#/commesse?modo=nuova", parole: "crea aggiungi" },
-    { gruppo: "azione", titolo: "Nuovo rimborso km", sotto: "Rimborso km", href: "#/rimborsi", parole: "trasferta pdf crea" },
-    { gruppo: "azione", titolo: "Nuova richiesta di ferie o modifica orario", sotto: "Richieste", href: "#/richieste", parole: "permesso pdf crea" },
+    { gruppo: "azione", titolo: "Nuovo rimborso km", sotto: "Richieste · Rimborso km", href: "#/richieste/km", parole: "trasferta pdf crea" },
+    { gruppo: "azione", titolo: "Nuova richiesta di ferie o permesso", sotto: "Richieste · Ferie e Permessi", href: "#/richieste/ferie", parole: "modifica orario pdf crea" },
     { gruppo: "azione", titolo: "To-do in scadenza", sotto: "To-do", href: "#/todo?filtro=scadenza", parole: "promemoria scadute" },
   ];
 }
@@ -95,16 +96,16 @@ function vociDati({ commesse, todo, rimborsi, richieste }) {
     const km = (Number(r.kmAndata) || 0) + (Number(r.kmRitorno) || 0);
     v.push({ gruppo: "rimborso", titolo: [breve(r.dataIncarico), r.ditta || r.motivo].filter(Boolean).join(" · ") || "Rimborso km",
       sotto: [km ? `${km} km` : "", conCliente(r.commessa)].filter(Boolean).join(" · "), badge: [st.label, `Label--${st.cls}`],
-      href: `#/rimborsi?vedi=${encodeURIComponent(r.id)}`, parole: ["rimborso trasferta", r.motivo, r.prestazione, r.dataIncarico].join(" "),
+      href: `#/richieste/km?vedi=${encodeURIComponent(r.id)}`, parole: ["rimborso trasferta", r.motivo, r.prestazione, r.dataIncarico].join(" "),
       data: r.dataIncarico || "" });
   }
   for (const q of richieste) {
     const st = statoPratica("richieste", q);
     const titolo = q.tipo === "ferie"
       ? `Ferie ${breve(q.ferieDal)}${q.ferieAl && q.ferieAl !== q.ferieDal ? ` → ${breve(q.ferieAl)}` : ""}`
-      : `Modifica orario ${breve(q.giorno)}`;
+      : `Permesso ${breve(q.giorno)}`;
     v.push({ gruppo: "richiesta", titolo, sotto: q.motivo || "", badge: [st.label, `Label--${st.cls}`],
-      href: `#/richieste?vedi=${encodeURIComponent(q.id)}`, parole: ["richiesta", q.tipo === "ferie" ? "ferie vacanza" : "orario permesso", q.ferieDal, q.giorno].join(" "),
+      href: `#/richieste/ferie?vedi=${encodeURIComponent(q.id)}`, parole: ["richiesta", q.tipo === "ferie" ? "ferie vacanza" : "orario permesso", q.ferieDal, q.giorno].join(" "),
       data: q.ferieDal || q.giorno || "" });
   }
   // più recenti prima per le pratiche

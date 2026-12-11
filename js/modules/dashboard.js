@@ -230,27 +230,28 @@ export default {
         ...rimborsi.filter((s) => inSospeso("rimborsi", s)).map((s) => ({ tipo: "rimborsi", s, creato: s.creato,
           titolo: `Rimborso km ${fmtB(s.dataIncarico)}`, sotto: [s.ditta, s.totaleSpese ? eur(s.totaleSpese) : ""].filter(Boolean).join(" · ") })),
         ...richieste.filter((s) => inSospeso("richieste", s)).map((s) => ({ tipo: "richieste", s, creato: s.creato,
-          titolo: s.tipo === "ferie" ? `Ferie ${fmtB(s.ferieDal)}${s.ferieAl && s.ferieAl !== s.ferieDal ? ` → ${fmtB(s.ferieAl)}` : ""}` : `Modifica orario ${fmtB(s.giorno)}`,
+          titolo: s.tipo === "ferie" ? `Ferie ${fmtB(s.ferieDal)}${s.ferieAl && s.ferieAl !== s.ferieDal ? ` → ${fmtB(s.ferieAl)}` : ""}` : `Permesso ${fmtB(s.giorno)}`,
           sotto: s.motivo || "" })),
       ].sort((a, b) => String(b.creato || "").localeCompare(String(a.creato || "")));
       const nR = voci.filter((v) => v.tipo === "rimborsi").length, nQ = voci.length - nR;
       const daInviare = voci.filter((v) => stato(v.tipo, v.s).id === "dainviare").length;
       $("#dash-pratiche").innerHTML = `
-        <div class="Box-header"><span class="Box-title">${ic.inbox} Pratiche in sospeso</span>
+        <div class="Box-header"><span class="Box-title">${ic.inbox} Richieste in sospeso</span>
           ${voci.length ? `<span class="Counter">${voci.length}</span>` : ""}
           ${daInviare ? `<span class="Label Label--attention">${daInviare} da inviare</span>` : ""}
-          <span class="spacer"></span></div>
+          <span class="spacer"></span>
+          <a class="text-small" href="#/richieste">Apri Richieste</a></div>
         <div class="dash-prat-sintesi">
-          <a href="#/rimborsi" class="dash-prat-tot"><span class="dash-prat-num">${nR}</span><span>Rimborsi km</span></a>
-          <a href="#/richieste" class="dash-prat-tot"><span class="dash-prat-num">${nQ}</span><span>Richieste</span></a>
+          <a href="#/richieste/km" class="dash-prat-tot"><span class="dash-prat-num">${nR}</span><span>Rimborso km</span></a>
+          <a href="#/richieste/ferie" class="dash-prat-tot"><span class="dash-prat-num">${nQ}</span><span>Ferie e Permessi</span></a>
         </div>
         ${voci.length ? voci.slice(0, 5).map((v) => {
           const st = stato(v.tipo, v.s);
-          return `<a class="dash-prat" href="#/${v.tipo}?vedi=${encodeURIComponent(v.s.id)}" data-tipo="${v.tipo}" data-id="${esc(v.s.id)}">
+          return `<a class="dash-prat" href="#/richieste/${v.tipo === "rimborsi" ? "km" : "ferie"}?vedi=${encodeURIComponent(v.s.id)}" data-tipo="${v.tipo}" data-id="${esc(v.s.id)}">
             <span class="dash-prat-testo"><strong>${esc(v.titolo)}</strong>${v.sotto ? `<span class="text-small text-muted text-truncate">${esc(v.sotto)}</span>` : ""}</span>
             <span class="Label Label--${st.cls}">${esc(st.label)}</span></a>`;
         }).join("") + (voci.length > 5 ? `<div class="Box-row text-small text-muted">e altre ${voci.length - 5}…</div>` : "")
-        : `<div class="Box-body text-muted text-small">Nessuna pratica in sospeso: rimborsi pagati e richieste chiuse.</div>`}`;
+        : `<div class="Box-body text-muted text-small">Nessuna richiesta in sospeso: rimborsi pagati, ferie e permessi chiusi.</div>`}`;
     }
 
     function renderTodo() {

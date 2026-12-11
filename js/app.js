@@ -9,7 +9,6 @@ import presenze from "./modules/presenze.js";
 import profiloMod from "./modules/profilo.js";
 import todo from "./modules/todo.js";
 import commesse from "./modules/commesse.js";
-import rimborsi from "./modules/rimborsi.js";
 import richieste from "./modules/richieste.js";
 import { caricaProfilo, nomeCompleto, applicaColoreMonogramma } from "./core/profilo.js";
 import { aggiornaBadgeTodo } from "./core/promemoria.js";
@@ -21,7 +20,7 @@ import { attivaRicerca } from "./core/ricerca.js";
 const versioneEl = document.getElementById("versione");
 versioneEl.textContent = `v${VERSIONE}`;
 
-const MODULES = [dashboard, presenze, todo, commesse, rimborsi, richieste, profiloMod];
+const MODULES = [dashboard, presenze, todo, commesse, richieste, profiloMod];
 
 const app = document.getElementById("app");
 const nav = document.getElementById("module-nav");
@@ -79,6 +78,8 @@ function renderLogin() {
 
 async function route() {
   if (!store.user) return renderLogin();
+  // Rimborso km è una scheda della pagina Richieste: i vecchi indirizzi #/rimborsi… restano validi
+  if (/^#\/rimborsi(?=[/?]|$)/.test(location.hash)) history.replaceState(null, "", location.hash.replace(/^#\/rimborsi\/?/, "#/richieste/km"));
   const id = (location.hash.match(/^#\/([^/?]+)/) || [])[1] || MODULES[0].id;
   const mod = MODULES.find((m) => m.id === id) || MODULES[0];
   renderNav(mod.id);
