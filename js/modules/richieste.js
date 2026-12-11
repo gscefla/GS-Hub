@@ -34,7 +34,6 @@ export default {
 
   async render(root, ctx) {
     const attiva = schedaDa(location.hash, ctx.params);
-    localStorage.setItem(MEMO, attiva);
     if (!/^#\/richieste\/[^/?]+/.test(location.hash)) {
       const q = location.hash.split("?")[1];
       history.replaceState(history.state, "", `#/richieste/${attiva}${q ? `?${q}` : ""}`);
@@ -49,6 +48,8 @@ export default {
           </a>`).join("")}
       </nav>`);
     root.appendChild(tabs);
+    // si ricorda solo la scheda scelta toccandola, non quella aperta da un link (ricerca, Dashboard)
+    tabs.addEventListener("click", (e) => { const a = e.target.closest("[data-scheda]"); if (a) localStorage.setItem(MEMO, a.dataset.scheda); });
 
     // numero delle pratiche in sospeso accanto a ogni scheda (letture in memoria condivisa dello store)
     Promise.all(SCHEDE.map((s) => ctx.store.list(s.coll).catch(() => []))).then((elenchi) => {

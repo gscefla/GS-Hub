@@ -6,6 +6,7 @@
 import { h, esc, flash, icons, nuovoId } from "../core/ui.js";
 import { PERCORSO_FERIE } from "../core/drive.js";
 import { mostraTrovato } from "../core/ricerca.js";
+import { parametri } from "../core/navigazione.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
@@ -245,7 +246,8 @@ export default {
       elimina,
       senzaPdf: (el) => { if (!inAttesa.has(s.id)) return false; collegaDrive(el, s.id, false); return true; } });
 
-    let filtro = "tutte";
+    // ?filtro=sospeso (dai contatori della Dashboard): lo storico parte filtrato; il parametro poi si toglie
+    let filtro = params.get("filtro") === "sospeso" ? "sospeso" : "tutte";
     const renderStorico = () => {
       const voci = filtro === "sospeso" ? storico.filter((s) => inSospeso("richieste", s)) : storico;
       $("#rq-storico").innerHTML = (storico.length ? htmlFiltro("richieste", storico, filtro) : "") + (voci.length
@@ -273,7 +275,11 @@ export default {
       const s = storico.find((x) => x.id === params.get("vedi"));
       mostraTrovato(root.querySelector(`#rq-storico .rk-storico-voce[data-id="${CSS.escape(params.get("vedi"))}"]`));
       if (s) apri(s);
+      else flash("Questa richiesta non c'è più: forse è stata eliminata.", "warn", 4500);
     }, 50);
+    // dai contatori della Dashboard: si va subito allo storico (su telefono sta sotto il modulo)
+    if (params.get("filtro") === "sospeso") setTimeout(() => root.querySelector("#rq-storico")?.closest(".Box")?.scrollIntoView({ block: "start" }), 50);
+    parametri({ filtro: null, vedi: null }); // usati: un ricaricamento non li ripete
     // Ferie approvate → giorni segnati nel Timesheet: lo fa cambiaStato (core/pratiche.js)
     collegaStati($("#rq-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico() });
     $("#rq-storico").addEventListener("click", async (e) => {

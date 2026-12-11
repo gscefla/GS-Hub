@@ -5,6 +5,7 @@
 import { h, esc, flash, icons, titoloPagina, annullabile } from "../core/ui.js";
 import { oreStandard } from "../core/profilo.js";
 import { COLL_COMMESSE, chiaveCommessa } from "../core/commesse.js";
+import { parametri } from "../core/navigazione.js";
 
 const COLLEZIONE = "presenze";
 // Su schermi stretti la mappa usa sempre la vista mensile
@@ -524,6 +525,10 @@ export default {
     /* --- Navigazione --- */
     async function vaiA(anno, mese, giornoDaEvidenziare) {
       state.anno = anno; state.mese = mese;
+      // il mese guardato sta nell'indirizzo (#/presenze?m=AAAA-MM, niente per il mese di oggi), senza passi nella
+      // cronologia: Indietro e ricarica tornano lì. ?g= (giorno da evidenziare) si toglie dopo l'uso.
+      const t = new Date();
+      parametri({ g: null, m: anno === t.getFullYear() && mese === t.getMonth() ? null : `${anno}-${pad(mese + 1)}` });
       await caricaAnno(anno);
       renderAll();
       if (giornoDaEvidenziare) {
@@ -585,7 +590,11 @@ export default {
     if (/^\d{4}-\d{2}-\d{2}$/.test(g || "")) {
       const [y, m] = g.split("-").map(Number);
       await vaiA(y, m - 1, g);
-    } else await vaiA(state.anno, state.mese);
+    } else {
+      const m = /^(\d{4})-(\d{2})$/.exec(params?.get("m") || "");
+      if (m && +m[2] >= 1 && +m[2] <= 12) await vaiA(+m[1], +m[2] - 1);
+      else await vaiA(state.anno, state.mese);
+    }
 
     // Passando da telefono a schermo largo (o ruotando) ridisegna la mappa
     const alCambio = () => renderHeatmap();

@@ -163,7 +163,7 @@ export default {
         { label: MESI[mese][0].toUpperCase() + MESI[mese].slice(1), val: `${fmtOre(m.ore)}h`, sub: `su ${fmtOre(m.previste)}h previste`, bar: m.previste ? Math.min(100, (m.ore / m.previste) * 100) : 0 },
         { label: "Saldo del mese", val: fmtSaldo(m.saldo), sub: m.saldo >= 0 ? "ore in più" : "ore da recuperare", cls: m.saldo < 0 ? "is-neg" : m.saldo > 0 ? "is-pos" : "" },
         { label: "Da compilare", val: manc.length ? `${manc.length} ${manc.length === 1 ? "giorno" : "giorni"}` : "Nessuno", cls: manc.length ? "is-warn" : "is-pos",
-          html: manc.length ? `${manc.slice(0, 4).map((k) => `<a href="#/presenze">${fmtData(k)}</a>`).join(", ")}${manc.length > 4 ? "…" : ""}` : `${MESI[mese]} in regola` },
+          html: manc.length ? `${manc.slice(0, 4).map((k) => `<a href="#/presenze?g=${k}" title="Apri il ${fmtData(k)} nel Timesheet">${fmtData(k)}</a>`).join(", ")}${manc.length > 4 ? "…" : ""}` : `${MESI[mese]} in regola` },
       ];
       $("#dash-kpi").innerHTML = kpi.map((k) => `
         <div class="Box dash-card ${k.cls || ""}">
@@ -259,8 +259,8 @@ export default {
           <span class="spacer"></span>
           <a class="text-small" href="#/richieste">Apri<span class="dash-prat-apri"> Richieste</span></a></div>
         <div class="dash-prat-sintesi">
-          <a href="#/richieste/km" class="dash-prat-tot"><span class="dash-prat-num">${nR}</span><span>Rimborso km</span></a>
-          <a href="#/richieste/ferie" class="dash-prat-tot"><span class="dash-prat-num">${nQ}</span><span>Ferie e Permessi</span></a>
+          <a href="#/richieste/km?filtro=sospeso" class="dash-prat-tot" title="Rimborsi km in sospeso"><span class="dash-prat-num">${nR}</span><span>Rimborso km</span></a>
+          <a href="#/richieste/ferie?filtro=sospeso" class="dash-prat-tot" title="Ferie e permessi in sospeso"><span class="dash-prat-num">${nQ}</span><span>Ferie e Permessi</span></a>
         </div>
         ${voci.length ? voci.slice(0, 5).map((v) => {
           return `<div class="dash-prat" data-tipo="${v.tipo}">

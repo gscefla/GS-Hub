@@ -61,6 +61,10 @@ export default {
     const sel = chiave && commesse.find((c) => c.id === chiave);
     if (sel && modo === "modifica") return renderForm(sel);
     if (sel) return renderDettaglio(sel);
+    if (chiave) { // link a una commessa eliminata o rinominata
+      flash("Questa commessa non c'è più: forse è stata eliminata o rinominata.", "warn", 4500);
+      history.replaceState(history.state, "", "#/commesse");
+    }
     return renderElenco();
 
     /* ---------- Elenco ---------- */
