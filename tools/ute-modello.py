@@ -14,8 +14,9 @@ import olefile
 
 SALTA_GLOBALI = {0xFC, 0xFF}                      # SST, EXTSST: rigenerati in JS
 CELLE = {0x208, 0xFD, 0x203, 0x27E, 0xBD, 0xBE, 0x201, 0x06, 0x207, 0x204, 0x205, 0x4BC, 0xD7}
-SALTA_FOGLIO = CELLE | {0x20B, 0x4D, 0x3C, 0x200, 0x1B0, 0x1B1, 0x87B, 0x1D}
-# INDEX, PLS + CONTINUE, DIMENSIONS (rigenerato), CONDFMT/CF/CFEX, SELECTION (rigenerata)
+SALTA_FOGLIO = CELLE | {0x20B, 0x4D, 0x3C, 0x200, 0x1B0, 0x1B1, 0x87B, 0x1D, 0x7D}
+# INDEX, PLS + CONTINUE, DIMENSIONS (rigenerato), CONDFMT/CF/CFEX, SELECTION (rigenerata),
+# COLINFO (rigenerate in JS: colonne più strette e senza formato di colonna, così il colore non scende sotto il report)
 
 
 def record(w):
@@ -56,7 +57,7 @@ def main(percorso):
             pos_bs = p + 4
         p += 4 + len(d)
 
-    # Foglio: fino alle COLINFO, poi (in JS) DIMENSIONS e celle, poi WINDOW2 e il resto
+    # Foglio: fino a DEFCOLWIDTH, poi (in JS) COLINFO, DIMENSIONS e celle, poi WINDOW2 e il resto
     i_win = next(i for i, (t, _) in enumerate(foglio) if t == 0x23E)
     f_prima, f_dopo = b"", b""
     for t, d in foglio[:i_win]:
