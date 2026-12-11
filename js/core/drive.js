@@ -7,6 +7,9 @@ const CARTELLA_RADICE = "GS Hub";
 const FOLDER = "application/vnd.google-apps.folder";
 
 export class DriveScaduto extends Error {}
+/** Il token non ha il permesso per Drive (casella di Google Drive non spuntata nella finestra di Google). */
+export class DrivePermesso extends DriveScaduto {}
+export const MSG_PERMESSO = "nella finestra di Google va spuntata la casella di Google Drive";
 
 /* --- Stato per l'indicatore generale (core/stato-sync.js) e per il Profilo ---
    Caricamenti in corso (nome e avanzamento) + avviso quando cambia il collegamento.
@@ -26,8 +29,10 @@ async function chiama(token, url, opt = {}) {
   const r = await fetch(url, { ...opt, headers: { Authorization: `Bearer ${token}`, ...(opt.headers || {}) } });
   if (r.status === 401) throw new DriveScaduto("Accesso a Drive scaduto");
   if (!r.ok) {
-    let msg = `Drive ha risposto ${r.status}`;
-    try { const j = await r.json(); msg = j.error?.message || msg; } catch {}
+    let msg = `Drive ha risposto ${r.status}`, motivo = "";
+    try { const j = await r.json(); msg = j.error?.message || msg; motivo = j.error?.errors?.[0]?.reason || j.error?.details?.[0]?.reason || ""; } catch {}
+    if (r.status === 403 && (/insufficient.*scope/i.test(msg) || /insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT/.test(motivo)))
+      throw new DrivePermesso("Manca il permesso per Drive: " + MSG_PERMESSO);
     throw new Error(msg);
   }
   return r;

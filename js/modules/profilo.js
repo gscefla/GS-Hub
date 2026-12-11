@@ -100,7 +100,7 @@ export default {
     boxDrive?.addEventListener("click", async (e) => {
       if (e.target.closest("#p-drive-collega")) {
         try { await store.collegaDrive(); flash("Drive collegato.", "success"); }
-        catch (err) { if (err?.code !== "auth/popup-closed-by-user") flash("Drive non collegato: " + (err.code || err.message), "error", 6000); }
+        catch (err) { if (err?.code !== "auth/popup-closed-by-user") flash("Drive non collegato: " + (err.code || err.message), "error", 9000); }
       } else if (e.target.closest("#p-drive-scollega")) {
         await store.scollegaDrive();
         flash("Drive scollegato. I file restano sul tuo Drive.", "info");

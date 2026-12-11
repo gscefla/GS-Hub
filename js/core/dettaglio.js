@@ -4,7 +4,7 @@
 
 import { esc, flash, icons } from "./ui.js";
 import { htmlStato, cambiaStato } from "./pratiche.js";
-import { caricaFile, cartellaSezione, creaCartella, scaricaFile, DriveScaduto } from "./drive.js";
+import { caricaFile, cartellaSezione, creaCartella, scaricaFile, DriveScaduto, DrivePermesso, MSG_PERMESSO } from "./drive.js";
 
 export const ic = {
   drive: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M5.6 1.5h4.8l4.9 8.4-2.4 4.1H3.1L.7 9.9Zm.9 1.5L2.4 9.9h3.3L9.6 3Zm4.6.8L8.8 7l2.9 4.9h1.9l.8-1.4Zm-2.9 5.7L6.4 12.5h5.5L10 9.5Z"/></svg>',
@@ -62,7 +62,7 @@ export function salvataggioDrive(el, store, { id, lavoro, fatto, auto = true }) 
       <button class="btn btn-sm" type="button">${ic.drive}<span>${tokenDrive(store) ? "Salva su Drive" : "Collega Drive e salva"}</span></button>`;
     el.querySelector("button").addEventListener("click", async () => {
       try { await tokenOCollega(store); }
-      catch (err) { if (err?.code !== "auth/popup-closed-by-user") flash("Collegamento a Drive non riuscito: " + (err.code || err.message), "error", 7000); return; }
+      catch (err) { if (err?.code !== "auth/popup-closed-by-user") flash("Collegamento a Drive non riuscito: " + (err.code || err.message), "error", 9000); return; }
       avvia();
     });
   };
@@ -79,7 +79,8 @@ export function salvataggioDrive(el, store, { id, lavoro, fatto, auto = true }) 
       mostraSalvato(id, m);
     } catch (err) {
       console.error(err);
-      if (err instanceof DriveScaduto) { store.dimenticaDrive?.(); bottone("L'accesso a Drive è scaduto: PDF e ricevute non sono ancora salvati.", "dt-avviso"); }
+      if (err instanceof DrivePermesso) { store.dimenticaDrive?.(); bottone(`Non salvato: manca il permesso per Drive. Premi il pulsante: ${MSG_PERMESSO}.`, "dt-avviso"); }
+      else if (err instanceof DriveScaduto) { store.dimenticaDrive?.(); bottone("L'accesso a Drive è scaduto: PDF e ricevute non sono ancora salvati.", "dt-avviso"); }
       else bottone("Non salvato su Drive: " + err.message, "dt-avviso");
     }
   };
