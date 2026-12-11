@@ -1,13 +1,16 @@
 // Modulo Richieste: compila il "Modulo di richiesta ferie / modifica orario di lavoro" (matrice in assets/)
-// con la firma del richiedente scritta a mano. Il PDF si genera nel browser.
-// Dati: users/{uid}/richieste/{id} = dati della richiesta (storico)
+// con la firma del richiedente scritta a mano. Il PDF si genera nel browser e (dal 1.24.0) si salva su
+// Google Drive in "GS Hub/Richieste"; dallo storico si apre il dettaglio in sola lettura.
+// Dati: users/{uid}/richieste/{id} = dati della richiesta + pdf?: {nome, driveId, url, dimensione, pagine} (storico)
 
 import { h, esc, flash, titoloPagina, icons, annullabile, nuovoId } from "../core/ui.js";
 import { mostraTrovato } from "../core/ricerca.js";
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
-import { htmlStato, htmlFiltro, collegaStati, inSospeso } from "../core/pratiche.js";
+import { htmlStato, htmlFiltro, collegaStati, inSospeso, stato, quandoStato } from "../core/pratiche.js";
+import { apriDettaglio, salvataggioDrive, ic as icd } from "../core/dettaglio.js";
+import { cestinaFile } from "../core/drive.js";
 import { allineaFerie, togliFerie, segnaFerie } from "../core/ferie-timesheet.js";
 import { generaRichiesta, testoRichiesta, nomeFileRichiesta, dataLunga } from "../core/richiesta-pdf.js";
 
@@ -38,6 +41,7 @@ export default {
     const daStorico = params.get("r") ? storico.find((s) => s.id === params.get("r")) : null;
     const dati = daStorico ? { ...base, ...daStorico, data: oggiIso(), nome: nomeProfilo || daStorico.nome } : base;
     let risultato = null;
+    const inAttesa = new Map(); // id → { sezione, file, pagine }: PDF generati in questa visita e non ancora su Drive
 
     const ora = (name, v) => `<input class="form-control rq-ora" type="time" name="${name}" value="${esc(v)}" step="300">`;
     root.appendChild(h(titoloPagina("Richieste", ic.plane)));
@@ -189,7 +193,12 @@ export default {
           </div>`;
         const voce = { ...d, nomeFile: nome, creato: new Date().toISOString(), stato: "dainviare" };
         const id = nuovoId();
-        store.set(COLL, id, voce).then(() => { storico.unshift({ id, ...voce }); renderStorico(); }).catch((e) => console.warn("Storico non salvato", e));
+        $("#rq-risultato").appendChild(h(`<div class="Box-row" id="rq-drive"></div>`));
+        store.set(COLL, id, voce).then(() => {
+          storico.unshift({ id, ...voce }); renderStorico();
+          inAttesa.set(id, { sezione: "Richieste", file: [{ nome, bytes, tipo: "application/pdf" }], pagine: 1 });
+          collegaDrive($("#rq-drive") || document.createElement("div"), id, true);
+        }).catch((e) => { console.warn("Storico non salvato", e); $("#rq-drive")?.remove(); });
       } catch (err) {
         console.error(err);
         flash("Errore nella generazione del PDF: " + err.message, "error", 6000);
@@ -204,6 +213,65 @@ export default {
       : `Orario ${dataLunga(s.giorno)}`);
     const dettaglio = (s) => (s.tipo === "ferie" ? "" : [s.ingresso && `ingresso ${s.ingresso}`, s.uscita && `uscita ${s.uscita}`,
       (s.assenzaDa || s.assenzaA) && `assenza ${s.assenzaDa}–${s.assenzaA}`].filter(Boolean).join(", "));
+    // ---- PDF su Drive e dettaglio ----
+    const collegaDrive = (el, id, auto) => salvataggioDrive(el, store, { id, auto,
+      lavoro: () => inAttesa.get(id) || null,
+      fatto: async (res) => {
+        const l = inAttesa.get(id), voce = storico.find((s) => s.id === id);
+        const pdf = { ...res.file[0], pagine: l.pagine };
+        await store.update(COLL, id, { pdf });
+        inAttesa.delete(id);
+        if (voce) voce.pdf = pdf;
+        return { url: pdf.url, testo: `GS Hub / Richieste / ${pdf.nome}` };
+      } });
+    const giorniTs = (s) => (s.tipo === "ferie" && s.stato === "approvata" && s.giorniFerie?.length
+      ? (s.giorniFerie.length === 1 ? "1 giorno" : s.giorniFerie.length + " giorni") + " segnati nel Timesheet" : "");
+    const apri = (s) => {
+      const st = stato("richieste", s), ferie = s.tipo === "ferie";
+      apriDettaglio({
+        store, icona: ic.plane, tipo: ferie ? "Richiesta ferie" : "Modifica orario di lavoro", titolo: descr(s),
+        stato: { label: st.label, cls: st.cls, quando: quandoStato("richieste", s) }, creato: s.creato,
+        campi: ferie ? [
+          ["Dal giorno", esc(dataLunga(s.ferieDal))],
+          ["Al giorno (compreso)", esc(dataLunga(s.ferieAl || s.ferieDal))],
+          ["Timesheet", giorniTs(s) ? `<span class="color-fg-success">${esc(giorniTs(s))}</span>` : "", true],
+        ] : [
+          ["Giorno", esc(dataLunga(s.giorno))],
+          ["Ingresso alle", esc(s.ingresso)],
+          ["Uscita alle", esc(s.uscita)],
+          ["Assenza", s.assenzaDa || s.assenzaA ? esc(`dalle ${s.assenzaDa || "-"} alle ${s.assenzaA || "-"}`) : ""],
+        ].concat([
+          ["Motivo", esc(s.motivo), true],
+          ["Reparto", esc(s.reparto)],
+          ["Richiedente", esc(s.nome)],
+          ["Data della richiesta", esc(dataLunga(s.data))],
+        ]),
+        pdf: s.pdf || null,
+        senzaPdf: (el) => {
+          if (inAttesa.has(s.id)) { collegaDrive(el, s.id, false); return; }
+          // richieste di prima del 1.24.0: il PDF si può rifare dagli stessi dati
+          el.innerHTML = `<div class="dt-rigenera"><p class="dt-nota">${s.nomeFile ? `<strong>${esc(s.nomeFile)}</strong><br>` : ""}Generata prima che il PDF venisse salvato su Drive. Puoi rifarlo dagli stessi dati.</p>
+            <button type="button" class="btn btn-sm">${icd.file}<span>Rigenera PDF</span></button></div>`;
+          el.querySelector("button").addEventListener("click", async (e) => {
+            const b = e.currentTarget; b.disabled = true;
+            try {
+              const firma = await caricaFirma().catch(() => null);
+              const bytes = await generaRichiesta(await scaricaPdf(URL_MATRICE), s, firma);
+              const nome = s.nomeFile || nomeFileRichiesta(profilo.cognome || String(s.nome).split(" ")[0], s);
+              const u = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+              const a = document.createElement("a"); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+              setTimeout(() => URL.revokeObjectURL(u), 60e3);
+              inAttesa.set(s.id, { sezione: "Richieste", file: [{ nome, bytes, tipo: "application/pdf" }], pagine: 1 });
+              el.innerHTML = ""; collegaDrive(el, s.id, true);
+            } catch (err) { console.error(err); flash("Non riesco a rigenerare il PDF: " + err.message, "error"); b.disabled = false; }
+          });
+        },
+        allegati: null,
+        riepilogo: testoRichiesta(s),
+        copia: { href: `#/richieste?r=${encodeURIComponent(s.id)}`, label: "Nuova richiesta con questi dati" },
+      });
+    };
+
     let filtro = "tutte";
     const renderStorico = () => {
       const voci = filtro === "sospeso" ? storico.filter((s) => inSospeso("richieste", s)) : storico;
@@ -211,25 +279,36 @@ export default {
         ? voci.map((s) => `
           <div class="Box-row rk-storico-voce" data-id="${esc(s.id)}">
             <div class="pr-info">
-              <a class="rk-storico-link" href="#/richieste?r=${encodeURIComponent(s.id)}" title="Riapri con questi dati">
-                <div class="row"><strong>${esc(descr(s))}</strong></div>
-                ${s.tipo === "ferie" && s.stato === "approvata" && s.giorniFerie?.length ? `<div class="text-small color-fg-success rq-timesheet">${ic.check} ${s.giorniFerie.length === 1 ? "1 giorno" : s.giorniFerie.length + " giorni"} nel Timesheet</div>` : ""}
-                <div class="text-small text-muted text-truncate">${esc([dettaglio(s), s.motivo].filter(Boolean).join(" · ") || "—")}</div>
-              </a>
+              <button type="button" class="rk-storico-link" title="Vedi i dettagli">
+                <span class="row"><strong>${esc(descr(s))}</strong></span>
+                ${s.tipo === "ferie" && s.stato === "approvata" && s.giorniFerie?.length ? `<span class="text-small color-fg-success rq-timesheet">${ic.check} ${s.giorniFerie.length === 1 ? "1 giorno" : s.giorniFerie.length + " giorni"} nel Timesheet</span>` : ""}
+                <span class="text-small text-muted text-truncate">${esc([dettaglio(s), s.motivo].filter(Boolean).join(" · ") || "—")}</span>
+                ${s.pdf ? `<span class="rk-allegati text-small text-muted">${icd.file}PDF su Drive</span>` : ""}
+              </button>
               ${htmlStato("richieste", s)}
             </div>
-            <button class="btn btn-sm btn-invisible btn-danger rk-elimina" type="button" title="Elimina dallo storico">${ic.trash}</button>
+            <span class="rk-azioni">
+              <a class="btn btn-sm btn-invisible rk-copia-voce" href="#/richieste?r=${encodeURIComponent(s.id)}" title="Nuova richiesta con questi dati" aria-label="Nuova richiesta con questi dati">${ic.copy}</a>
+              <button class="btn btn-sm btn-invisible btn-danger rk-elimina" type="button" title="Elimina dallo storico" aria-label="Elimina dallo storico">${ic.trash}</button>
+            </span>
           </div>`).join("")
-        : `<div class="Box-body text-small text-muted">${storico.length ? "Nessuna richiesta in sospeso." : "Qui compariranno le richieste generate. Toccane una per ricompilarla con gli stessi dati, e segna lo stato: inviata, approvata, rifiutata."}</div>`);
+        : `<div class="Box-body text-small text-muted">${storico.length ? "Nessuna richiesta in sospeso." : "Qui compariranno le richieste generate. Toccane una per vederne i dettagli e il PDF; con l'icona copia ne crei una nuova con gli stessi dati."}</div>`);
     };
     // arrivo dalla ricerca rapida (#/…?vedi=id): mostra la voce nello storico
-    if (params.get("vedi")) setTimeout(() => mostraTrovato(root.querySelector(`#rq-storico .rk-storico-voce[data-id="${CSS.escape(params.get("vedi"))}"]`)), 50);
+    // e apre il dettaglio
+    if (params.get("vedi")) setTimeout(() => {
+      const s = storico.find((x) => x.id === params.get("vedi"));
+      mostraTrovato(root.querySelector(`#rq-storico .rk-storico-voce[data-id="${CSS.escape(params.get("vedi"))}"]`));
+      if (s) apri(s);
+    }, 50);
     collegaStati($("#rq-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico(),
       // Ferie approvate → giorni segnati nel Timesheet (e tolti se lo stato torna indietro)
       dopo: async (voce, statoPrima) => { const msg = await allineaFerie(store, COLL, voce, statoPrima); if (msg) flash(msg, "success"); } });
     $("#rq-storico").addEventListener("click", async (e) => {
       const fb = e.target.closest(".pr-filtro");
       if (fb) { filtro = fb.dataset.filtro; renderStorico(); return; }
+      const link = e.target.closest(".rk-storico-link");
+      if (link) { const s = storico.find((x) => x.id === link.closest(".rk-storico-voce").dataset.id); if (s) apri(s); return; }
       const b = e.target.closest(".rk-elimina");
       if (!b) return;
       const id = b.closest(".rk-storico-voce").dataset.id;
@@ -238,13 +317,20 @@ export default {
         const tolti = voce?.tipo === "ferie" && voce.stato === "approvata" ? await togliFerie(store, voce) : 0;
         await store.remove(COLL, id);
         storico.splice(pos, 1);
+        inAttesa.delete(id);
         renderStorico();
-        annullabile("Richiesta eliminata." + (tolti ? ` Tolt${tolti === 1 ? "o" : "i"} ${tolti === 1 ? "1 giorno" : tolti + " giorni"} di ferie dal Timesheet.` : ""), async () => {
+        const suDrive = voce.pdf?.driveId;
+        annullabile("Richiesta eliminata." + (tolti ? ` Tolt${tolti === 1 ? "o" : "i"} ${tolti === 1 ? "1 giorno" : tolti + " giorni"} di ferie dal Timesheet.` : "") + (suDrive ? " Il PDF va nel cestino di Drive." : ""), async () => {
           const { id: _, ...dati } = voce;
           await store.set(COLL, id, dati);
           if (tolti) await segnaFerie(store, voce); // rimette anche i giorni di ferie
           storico.splice(Math.min(pos, storico.length), 0, voce); renderStorico();
-        });
+        }, { definitivo: suDrive ? async () => {
+          // il PDF va nel cestino di Drive solo quando non si può più annullare
+          const t = store.driveTokenSalvato?.();
+          try { if (!t) throw new Error("accesso scaduto"); await cestinaFile(t, suDrive); flash("PDF spostato nel cestino di Drive.", "info", 2500); }
+          catch { flash("Il PDF resta nel tuo Drive (GS Hub / Richieste).", "info", 3500); }
+        } : undefined });
       } catch (err) { console.error(err); flash("Non riesco a eliminarla: " + err.message, "error"); }
     });
 

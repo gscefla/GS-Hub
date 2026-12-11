@@ -25,6 +25,9 @@ export const inSospeso = (tipo, s) => !stato(tipo, s).finale;
 const pad = (n) => String(n).padStart(2, "0");
 const quando = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? "" : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; };
 
+/** "dal 06/11" (data dell'ultimo cambio di stato), vuoto per "Da inviare". */
+export const quandoStato = (tipo, s) => (s.statoData && stato(tipo, s).id !== "dainviare" ? `dal ${quando(s.statoData)}` : "");
+
 /** Menu a tendina colorato con lo stato della voce. */
 export function htmlStato(tipo, s) {
   const st = stato(tipo, s);
