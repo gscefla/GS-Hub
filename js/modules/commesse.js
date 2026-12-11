@@ -6,6 +6,8 @@ import { h, esc, flash, titoloPagina, annullabile, nuovoId } from "../core/ui.js
 import { caricaFile, cartellaCommessa, cestinaFile, DriveScaduto, DrivePermesso, MSG_PERMESSO } from "../core/drive.js";
 import { indietroA } from "../core/navigazione.js";
 import { leggiBozza, cancellaBozza, salvataggioBozza, chiaveBozza } from "../core/bozze.js";
+import { riquadroFasi } from "../core/fasi-commessa.js";
+import { oggiIso } from "./presenze.js";
 import { COLL_COMMESSE, STATI, chiaveCommessa, caricaCommesseComplete, rinominaCommessa } from "../core/commesse.js";
 
 const COLL_FILE = "allegati";
@@ -175,6 +177,11 @@ export default {
             </aside>
           </div>
         </div>`));
+
+      // Fasi e avanzamento (core/fasi-commessa.js) in cima alla colonna principale
+      const fasiBox = riquadroFasi({ store, c, oreUsate: s.ore, oggi: oggiIso() });
+      root.querySelector(".layout > section.stack").prepend(fasiBox);
+      if (params.get("fasi")) requestAnimationFrame(() => fasiBox.scrollIntoView({ block: "start" }));
 
       const allegati = { ...(c.allegati || {}) };
       const disegnaAllegati = () => {

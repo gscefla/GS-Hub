@@ -10,6 +10,7 @@ import profiloMod from "./modules/profilo.js";
 import todo from "./modules/todo.js";
 import commesse from "./modules/commesse.js";
 import richieste from "./modules/richieste.js";
+import progetti from "./modules/progetti.js";
 import { caricaProfilo, nomeCompleto, applicaColoreMonogramma } from "./core/profilo.js";
 import { aggiornaBadgeTodo } from "./core/promemoria.js";
 import { htmlStatoSync, attivaStatoSync } from "./core/stato-sync.js";
@@ -24,7 +25,7 @@ attivaNavigazione();
 const versioneEl = document.getElementById("versione");
 versioneEl.textContent = `v${VERSIONE}`;
 
-const MODULES = [dashboard, presenze, todo, commesse, richieste, profiloMod];
+const MODULES = [dashboard, presenze, todo, commesse, progetti, richieste, profiloMod];
 
 const app = document.getElementById("app");
 const nav = document.getElementById("module-nav");

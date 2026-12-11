@@ -468,7 +468,7 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   /* Una colonna sola, in ordine d'uso: registra oggi, numeri, cose da fare, poi i dettagli delle ore */
   .dash-grid, .dash-grid > .stack { display: contents; }
   .dash-head { order: 0; } #dash-oggi { order: 1; } .dash-kpi { order: 2; } #dash-todo { order: 3; }
-  #dash-pratiche { order: 4; } #dash-settimana { order: 5; } #dash-commesse { order: 6; }
+  #dash-pratiche { order: 4; } #dash-avanzamento { order: 5; } #dash-settimana { order: 6; } #dash-commesse { order: 7; }
 }
 .dash-card-sub a { white-space: nowrap; }
 @media (max-width: 700px) {

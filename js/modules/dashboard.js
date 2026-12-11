@@ -4,7 +4,9 @@ import { apriRimborso, apriRichiesta } from "../core/dettaglio-pratiche.js";
 import { bell, scadenzeVicine, aggiornaBadgeTodo, riassunto, nascostoOggi, nascondiOggi, htmlVoce, chiudi } from "../core/promemoria.js";
 import { h, esc, flash, icons, monogramma, annullabile, nuovoId } from "../core/ui.js";
 import { nomeCompleto, oreStandard } from "../core/profilo.js";
-import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa, chiaveCommessa } from "../core/commesse.js";
+import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa, chiaveCommessa, caricaCommesseComplete } from "../core/commesse.js";
+import { orePerCommessa, situazione, htmlBarra, quando, fmtGiorno, fmtOreBreve } from "../core/avanzamento.js";
+import { ICONA_AVANZAMENTO } from "./progetti.js";
 import {
   TIPI, TIPI_ASSENZA, iso, oggiIso, festivita, settimanaIso, isWeekend,
   parseOre, fmtOre, fmtSaldo, recordVuoto,
@@ -118,6 +120,7 @@ export default {
           <div class="stack dash-col-fare">
             <div class="Box" id="dash-todo"></div>
             <div class="Box" id="dash-pratiche"></div>
+            <div class="Box" id="dash-avanzamento"></div>
           </div>
         </div>
       </div>`));
@@ -370,7 +373,36 @@ export default {
           </a>`).join("") : `<div class="Box-body text-muted text-small">Nessuna ora assegnata a una commessa questo mese.</div>`}`;
     }
 
+    // Avanzamento progetti: commesse attive con le fasi, prima quelle in ritardo o sopra le ore previste
+    async function renderAvanzamento() {
+      const box = $("#dash-avanzamento");
+      let schede = [], tutte = [];
+      try { [schede, tutte] = await Promise.all([caricaCommesseComplete(store), store.list("presenze")]); } catch (e) { console.warn(e); }
+      const ore = orePerCommessa(tutte);
+      const ORD = { critico: 0, attenzione: 1, ok: 2 };
+      const voci = schede.filter((c) => (c.stato || "attiva") === "attiva" && c.fasi?.length)
+        .map((c) => ({ c, s: situazione(c, ore.get(c.nome.trim().toLowerCase()) || 0, oggi) })).filter(({ s }) => !s.finita)
+        .sort((a, b) => (ORD[a.s.livello] - ORD[b.s.livello]) || (a.s.prossima?.scadenza || "9").localeCompare(b.s.prossima?.scadenza || "9"));
+      const critiche = voci.filter(({ s }) => s.livello === "critico").length;
+      box.innerHTML = `
+        <div class="Box-header"><span class="Box-title">${ICONA_AVANZAMENTO} Avanzamento progetti</span>
+          ${critiche ? `<span class="Label Label--danger">${critiche} da guardare</span>` : ""}
+          <span class="spacer"></span><a class="text-small" href="#/progetti">Tutti</a></div>
+        ${voci.length ? voci.slice(0, 4).map(({ c, s }) => `
+          <a class="dash-av is-${s.livello}" href="#/commesse?c=${encodeURIComponent(c.id)}&fasi=1">
+            <div class="dash-comm-top"><span class="dash-comm-nome">${htmlCommessa(c.nome, clienti)}</span><span class="spacer"></span><strong>${s.perc}%</strong></div>
+            ${htmlBarra(s.perc, s.livello)}
+            <div class="dash-av-sotto text-small">
+              <span class="${s.prossima && s.prossima.scadenza < oggi ? "Av-quando is-critico" : "text-muted"}">${s.prossima ? `${esc(s.prossima.nome)} · ${esc(fmtGiorno(s.prossima.scadenza))} (${esc(quando(s.prossima.scadenza, oggi))})` : s.attuale ? esc(s.attuale.nome) : ""}</span>
+              <span class="spacer"></span>
+              <span class="${s.orePreviste && s.oreUsate > s.orePreviste ? "Av-quando is-critico" : "text-muted"}">${fmtOreBreve(s.oreUsate)}${s.orePreviste ? `/${fmtOreBreve(s.orePreviste)}` : ""}h</span>
+            </div>
+          </a>`).join("") + (voci.length > 4 ? `<div class="Box-row text-small text-muted">e altre ${voci.length - 4}…</div>` : "")
+        : `<div class="Box-body text-muted text-small">Nessuna commessa attiva con le fasi. <a href="#/progetti">Imposta le fasi</a> per seguirne l'avanzamento.</div>`}`;
+    }
+
     function aggiornaTutto() { renderPromemoria(); renderKpi(); renderOggi(); renderSettimana(); renderPratiche(); renderTodo(); renderCommesse(); }
     aggiornaTutto();
+    renderAvanzamento();
   },
 };
