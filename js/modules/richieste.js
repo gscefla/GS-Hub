@@ -62,6 +62,11 @@ export default {
     const corpo = document.createElement("div");
     root.appendChild(corpo);
     const scheda = SCHEDE.find((s) => s.chiave === attiva);
-    return scheda.mod.render(corpo, ctx);
+    const fine = await scheda.mod.render(corpo, ctx);
+    // "Svuota campi" della scheda accanto al titolo della pagina: il riquadro del modulo non ha più l'intestazione
+    // (il nome è già sulla scheda selezionata). Il pulsante si sposta con il suo evento.
+    const svuota = corpo.querySelector(".rk-svuota");
+    if (svuota) root.querySelector(".PageHead").appendChild(svuota);
+    return fine;
   },
 };

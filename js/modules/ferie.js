@@ -48,8 +48,7 @@ export default {
       <div class="layout layout-right rimborsi richieste">
         <section class="stack">
           <form id="rq-form" class="Box" autocomplete="off">
-            <div class="Box-header"><span class="Box-title">${ic.sole} Ferie e Permessi</span><span class="spacer"></span>
-              <button class="btn btn-sm btn-invisible rk-svuota" type="button" id="rq-svuota" title="Svuota tutti i campi">${icd.svuota}<span>Svuota campi</span></button></div>
+            <button class="btn btn-sm btn-invisible rk-svuota" type="button" id="rq-svuota" title="Svuota tutti i campi">${icd.svuota}<span>Svuota campi</span></button>
             <div class="Box-body">
               <div class="rk-griglia rq-anag">
                 <div class="form-group rk-largo"><label for="rq-reparto">Reparto</label>
