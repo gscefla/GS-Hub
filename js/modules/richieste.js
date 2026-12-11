@@ -10,7 +10,7 @@ import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
 import { htmlStato, htmlFiltro, collegaStati, inSospeso, stato, quandoStato } from "../core/pratiche.js";
 import { salvataggioDrive, ic as icd } from "../core/dettaglio.js";
-import { apriRichiesta, descrRichiesta, eliminaPratica } from "../core/dettaglio-pratiche.js";
+import { apriRichiesta, descrRichiesta, eliminaPratica, nomeUnico } from "../core/dettaglio-pratiche.js";
 import { allineaFerie } from "../core/ferie-timesheet.js";
 import { generaRichiesta, testoRichiesta, nomeFileRichiesta, dataLunga } from "../core/richiesta-pdf.js";
 
@@ -193,7 +193,7 @@ export default {
       try {
         const firma = await caricaFirma().catch((e) => { console.warn("Firma in stampatello:", e); return null; });
         const bytes = await generaRichiesta(await scaricaPdf(URL_MATRICE), d, firma);
-        const nome = nomeFileRichiesta(profilo.cognome || d.nome.split(" ")[0], d);
+        const nome = nomeUnico(nomeFileRichiesta(profilo.cognome || d.nome.split(" ")[0], d), storico);
         const blob = new Blob([bytes], { type: "application/pdf" });
         aggiorna();
         risultato = { url: URL.createObjectURL(blob) };

@@ -13,7 +13,7 @@ import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
 import { htmlStato, htmlFiltro, collegaStati, inSospeso, stato, quandoStato } from "../core/pratiche.js";
 import { salvataggioDrive, ic as icd } from "../core/dettaglio.js";
-import { apriRimborso, eliminaPratica } from "../core/dettaglio-pratiche.js";
+import { apriRimborso, eliminaPratica, nomeUnico } from "../core/dettaglio-pratiche.js";
 import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve, testoRiepilogo } from "../core/rimborso-pdf.js";
 
 const COLL = "rimborsi";
@@ -282,7 +282,7 @@ export default {
         const rics = ricevute.map((r) => ({ bytes: r.bytes, tipo: r.tipo, importo: numero(r.importo), descrizione: r.descrizione.trim() || "autost." }));
         const f = await caricaFirma().catch((e) => { console.warn("Firma in stampatello:", e); return null; });
         const bytes = await generaRimborso(await scaricaPdf(URL_MODULO), d, rics, null, f);
-        const nome = nomeFile(profilo.cognome || d.nominativo.split(" ")[0], d.dataIncarico);
+        const nome = nomeUnico(nomeFile(profilo.cognome || d.nominativo.split(" ")[0], d.dataIncarico), storico);
         const blob = new Blob([bytes], { type: "application/pdf" });
         aggiornaStato(); // azzera il risultato precedente
         risultato = { blob, nome, url: URL.createObjectURL(blob) };
@@ -300,12 +300,12 @@ export default {
           totaleSpese: righeSpese(rics).reduce((s, r) => s + r.importo, 0), nomeFile: nome, creato: new Date().toISOString(), stato: "dainviare" };
         const id = nuovoId();
         const file = [{ nome, bytes, tipo: "application/pdf" }, ...rics.map((r, i) => ({
-          nome: nomeRicevuta(i, ricevute[i].nome, r.tipo), bytes: r.bytes, tipo: r.tipo === "pdf" ? "application/pdf" : "image/jpeg" }))];
+          nome: nomeRicevuta(nome, i, r.tipo), bytes: r.bytes, tipo: r.tipo === "pdf" ? "application/pdf" : "image/jpeg" }))];
         const pagine = 3 + rics.length;
         $("#rk-risultato").appendChild(h(`<div class="Box-row" id="rk-drive"></div>`));
         store.set(COLL, id, voce).then(() => {
           storico.unshift({ id, ...voce }); renderStorico();
-          inAttesa.set(id, { sezione: "Rimborsi km", sottocartella: cartellaDi(d), file, pagine });
+          inAttesa.set(id, { sezione: "Rimborsi km", sottocartella: nome.replace(/\.pdf$/i, ""), file, pagine });
           collegaDrive($("#rk-drive") || document.createElement("div"), id, true);
         }).catch((e) => { console.warn("Storico non salvato", e); $("#rk-drive")?.remove(); });
       } catch (err) {
@@ -318,8 +318,8 @@ export default {
 
     // ---- Salvataggio su Drive (PDF + ricevute) ----
     // inAttesa: file generati in questa visita della pagina e non ancora su Drive (persi se si cambia pagina)
-    const nomeRicevuta = (i, orig, tipo) => `Ricevuta ${i + 1} - ${String(orig || "ricevuta").replace(/\.[^.]+$/, "")}.${tipo === "pdf" ? "pdf" : "jpg"}`;
-    const cartellaDi = (d) => [d.dataIncarico, d.ditta].filter(Boolean).join(" ").replace(/[\\/]/g, "-").slice(0, 80) || "Rimborso";
+    // Su Drive: cartella con lo stesso nome del PDF, ricevute SIVIERO_RIMBORSO_KM_20261204_1_RICEVUTA_1.jpg, …
+    const nomeRicevuta = (pdf, i, tipo) => `${pdf.replace(/\.pdf$/i, "")}_RICEVUTA_${i + 1}.${tipo === "pdf" ? "pdf" : "jpg"}`;
     const collegaDrive = (el, id, auto) => salvataggioDrive(el, store, { id, auto,
       lavoro: () => inAttesa.get(id) || null,
       fatto: async (res) => {

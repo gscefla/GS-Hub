@@ -51,6 +51,18 @@ export async function eliminaPratica(store, tipo, voce, { tolto, rimesso } = {})
   }
 }
 
+/**
+ * Nome del PDF numerato: _1 per la prima pratica con quel nome, _2, _3… per le successive (es. due richieste
+ * per lo stesso giorno), così su Drive e nei download i file restano distinti. I nomi già nello storico
+ * (anche quelli vecchi senza numero, che valgono come _1) non vengono riusati.
+ */
+export function nomeUnico(nome, storico) {
+  const usati = new Set(storico.flatMap((s) => [s.nomeFile, s.pdf?.nome]).filter(Boolean).map((n) => n.toUpperCase()));
+  const base = nome.replace(/\.pdf$/i, "");
+  if (usati.has(nome.toUpperCase())) usati.add(`${base}_1.pdf`.toUpperCase());
+  for (let i = 1; ; i++) { const n = `${base}_${i}.pdf`; if (!usati.has(n.toUpperCase())) return n; }
+}
+
 /** "Ferie 22/12/2026 → 31/12/2026" / "Orario 03/12/2026" */
 export const descrRichiesta = (s) => (s.tipo === "ferie"
   ? `Ferie ${dataLunga(s.ferieDal)}${s.ferieAl && s.ferieAl !== s.ferieDal ? ` → ${dataLunga(s.ferieAl)}` : ""}`
