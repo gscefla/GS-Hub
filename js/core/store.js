@@ -31,15 +31,12 @@ function authApi(authMod, auth, setUser) {
     async signIn() {
       await authMod.signInWithPopup(auth, new authMod.GoogleAuthProvider());
     },
-    signOut: () => { sessionStorage.removeItem(DRIVE_KEY); return authMod.signOut(auth); },
+    signOut: () => { dimentica(); return authMod.signOut(auth); },
 
     /** Token Google valido per Drive (o null se serve ricollegarsi). */
-    driveTokenSalvato() {
-      try {
-        const t = JSON.parse(sessionStorage.getItem(DRIVE_KEY) || "null");
-        return t && t.uid === auth.currentUser?.uid && t.scade > Date.now() ? t.token : null;
-      } catch { return null; }
-    },
+    driveTokenSalvato() { return leggiDrive()?.token || null; },
+    /** Ora (ms) in cui scade l'accesso a Drive di questa sessione, o null se non collegato. */
+    driveScade() { return leggiDrive()?.scade || null; },
     /** Apre il popup Google per dare all'app accesso ai SOLI file che crea su Drive. Va chiamata da un clic. */
     async collegaDrive() {
       const p = new authMod.GoogleAuthProvider();
@@ -49,10 +46,35 @@ function authApi(authMod, auth, setUser) {
       const cred = authMod.GoogleAuthProvider.credentialFromResult(res);
       if (!cred?.accessToken) throw new Error("Google non ha restituito l'accesso a Drive");
       sessionStorage.setItem(DRIVE_KEY, JSON.stringify({ uid: auth.currentUser.uid, token: cred.accessToken, scade: Date.now() + 50 * 60e3 }));
+      window.dispatchEvent(new Event("gs:drive"));
       return cred.accessToken;
     },
-    dimenticaDrive() { sessionStorage.removeItem(DRIVE_KEY); },
+    /** Dimentica l'accesso (es. token scaduto): al prossimo uso Google lo richiede. */
+    dimenticaDrive: dimentica,
+    /** Scollega Drive: Google revoca il permesso dato all'app e la sessione lo dimentica.
+     *  I file su Drive restano dove sono; l'accesso a GS Hub non cambia. */
+    async scollegaDrive() {
+      const t = leggiDrive()?.token;
+      dimentica();
+      if (t) await fetch("https://oauth2.googleapis.com/revoke", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "token=" + encodeURIComponent(t),
+      }).catch(() => {});
+    },
   };
+
+  function leggiDrive() {
+    try {
+      const t = JSON.parse(sessionStorage.getItem(DRIVE_KEY) || "null");
+      return t && t.uid === auth.currentUser?.uid && t.scade > Date.now() ? t : null;
+    } catch { return null; }
+  }
+  function dimentica() {
+    const prima = sessionStorage.getItem(DRIVE_KEY);
+    sessionStorage.removeItem(DRIVE_KEY);
+    if (prima) window.dispatchEvent(new Event("gs:drive"));
+  }
 }
 
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";

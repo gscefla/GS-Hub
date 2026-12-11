@@ -1,6 +1,8 @@
 // Modulo Profilo: dati personali e di lavoro dell'utente.
 
 import { h, esc, flash, monogramma, icons, titoloPagina } from "../core/ui.js";
+import { statoDrive, iconaDrive } from "../core/stato-sync.js";
+import { onDrive, cartellaPrincipale } from "../core/drive.js";
 import { CAMPI_PROFILO, COLL_PROFILO, ID_PROFILO, nomeCompleto, COLORI_MONOGRAMMA, coloreMonogramma } from "../core/profilo.js";
 
 const iconaPersona = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M10.561 8.073a6.005 6.005 0 0 1 3.432 5.142.75.75 0 1 1-1.498.07 4.5 4.5 0 0 0-8.99 0 .75.75 0 0 1-1.498-.07 6.004 6.004 0 0 1 3.431-5.142 3.999 3.999 0 1 1 5.123 0ZM10.5 5a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"/></svg>';
@@ -34,9 +36,8 @@ export default {
               <div class="profile-sub">${esc(profilo.ruolo || profilo.email || "")}</div>
             </div>
           </div>
-          <p class="note">Il monogramma usa le iniziali di nome e cognome.</p>
           <div class="mono-colori-box">
-            <div class="mono-colori-tit">Colore del monogramma <span class="text-muted" id="p-colore-nome">${esc(coloreMonogramma(profilo.colore).nome)}</span></div>
+            <div class="mono-colori-tit">Colore <span class="text-muted" id="p-colore-nome">${esc(coloreMonogramma(profilo.colore).nome)}</span></div>
             <div class="mono-colori" role="radiogroup" aria-label="Colore del monogramma">
               ${COLORI_MONOGRAMMA.map((c) => `<button type="button" class="mono-colore" role="radio" data-colore="${c.id}" title="${esc(c.nome)}" aria-label="${esc(c.nome)}"
                 aria-checked="${coloreMonogramma(profilo.colore).id === c.id}" style="background:${c.c2}"></button>`).join("")}
@@ -58,12 +59,53 @@ export default {
               <option value="light" ${localStorage.getItem("gs:tema") === "light" ? "selected" : ""}>Light</option>
             </select>
           </div>
+          ${typeof store.collegaDrive === "function" ? `<div class="profilo-esci" id="p-drive"></div>` : ""}
           ${store.mode === "firebase" ? `<div class="profilo-esci">
             <div><strong>Esci da GS Hub</strong><div class="text-small text-muted">Connesso come ${esc(user.email || "")}</div></div>
             <button class="btn btn-danger" type="button" id="p-esci">${icons.signOut} Esci</button>
           </div>` : ""}
         </section>
       </div>`));
+
+    // Google Drive: collega / scollega. Il riquadro si aggiorna da solo (caricamenti, scadenza dell'accesso).
+    const boxDrive = root.querySelector("#p-drive");
+    let cartella = null, cercata = false;
+    const ora = (t) => new Date(t).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    const disegnaDrive = () => {
+      const d = statoDrive();
+      if (!boxDrive || !d) return;
+      const n = d.file.length;
+      const sub = n ? `Caricamento di ${n === 1 ? "1 file" : `${n} file`} in corso…`
+        : d.collegato ? `${esc(user.email || "")}${d.scade ? ` · accesso fino alle ${ora(d.scade)}, poi si ricollega al primo salvataggio` : ""}`
+        : "PDF, ricevute e allegati si salvano nella cartella GS Hub del tuo Drive.";
+      boxDrive.innerHTML = `
+        <div class="profilo-drive-testo"><strong class="profilo-drive-tit">${iconaDrive(16)} Google Drive
+          <span class="Label ${d.collegato ? "Label--success" : ""}">${d.collegato ? "Collegato" : "Non collegato"}</span></strong>
+          <div class="text-small text-muted">${sub}</div></div>
+        <div class="row">
+          ${d.collegato && cartella ? `<a class="btn" href="${esc(cartella.webViewLink || `https://drive.google.com/drive/folders/${cartella.id}`)}" target="_blank" rel="noopener">Apri cartella</a>` : ""}
+          ${d.collegato
+            ? `<button class="btn" type="button" id="p-drive-scollega" ${n ? "disabled" : ""}>Scollega</button>`
+            : `<button class="btn btn-primary" type="button" id="p-drive-collega">Collega Drive</button>`}
+        </div>`;
+      if (d.collegato && !cercata && store.driveTokenSalvato()) {
+        cercata = true;
+        cartellaPrincipale(store.driveTokenSalvato()).then((c) => { cartella = c; if (c) disegnaDrive(); }).catch(() => {});
+      }
+      if (!d.collegato) { cartella = null; cercata = false; }
+    };
+    disegnaDrive();
+    const smettiDrive = onDrive(disegnaDrive);
+    const controllo = setInterval(disegnaDrive, 30e3);   // l'accesso scade da solo dopo ~50 minuti
+    boxDrive?.addEventListener("click", async (e) => {
+      if (e.target.closest("#p-drive-collega")) {
+        try { await store.collegaDrive(); flash("Drive collegato.", "success"); }
+        catch (err) { if (err?.code !== "auth/popup-closed-by-user") flash("Drive non collegato: " + (err.code || err.message), "error", 6000); }
+      } else if (e.target.closest("#p-drive-scollega")) {
+        await store.scollegaDrive();
+        flash("Drive scollegato. I file restano sul tuo Drive.", "info");
+      }
+    });
 
     // Uscendo, la copia dei dati e le modifiche non ancora inviate si tolgono da questo dispositivo
     root.querySelector("#p-esci")?.addEventListener("click", () => {
@@ -132,5 +174,7 @@ export default {
         btn.disabled = false;
       }
     });
+
+    return () => { smettiDrive(); clearInterval(controllo); };
   },
 };
