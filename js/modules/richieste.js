@@ -37,7 +37,7 @@ export default {
     localStorage.setItem(MEMO, attiva);
     if (!/^#\/richieste\/[^/?]+/.test(location.hash)) {
       const q = location.hash.split("?")[1];
-      history.replaceState(null, "", `#/richieste/${attiva}${q ? `?${q}` : ""}`);
+      history.replaceState(history.state, "", `#/richieste/${attiva}${q ? `?${q}` : ""}`);
     }
 
     root.appendChild(h(titoloPagina("Richieste", ICONA)));

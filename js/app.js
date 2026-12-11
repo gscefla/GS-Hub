@@ -16,6 +16,10 @@ import { htmlStatoSync, attivaStatoSync } from "./core/stato-sync.js";
 import { VERSIONE } from "./version.js";
 import { attivaSuggerimentiCommesse } from "./core/suggerimenti-commesse.js";
 import { attivaRicerca } from "./core/ricerca.js";
+import { attivaNavigazione, registraPopup, inizioPagina } from "./core/navigazione.js";
+
+// prima di tutto: Indietro chiude i popup e ogni pagina nuova parte dall'alto (core/navigazione.js)
+attivaNavigazione();
 
 const versioneEl = document.getElementById("versione");
 versioneEl.textContent = `v${VERSIONE}`;
@@ -41,7 +45,7 @@ function renderNav(current) {
 function renderUser(user) {
   document.querySelector(".AppHeader-cerca")?.toggleAttribute("hidden", !user);
   if (!user) { userArea.innerHTML = ""; return; }
-  attivaRicerca(store, MODULES);
+  attivaRicerca(store, MODULES, () => profilo);
   applicaColoreMonogramma(profilo?.colore);
   attivaStatoSync(store);
   const nome = nomeCompleto(profilo, user);
@@ -76,10 +80,13 @@ function renderLogin() {
   });
 }
 
-async function route() {
+// stessaPagina: ridisegna la pagina attuale lasciando lo scorrimento dov'è (es. dopo una modifica da un popup)
+async function route({ stessaPagina = false } = {}) {
   if (!store.user) return renderLogin();
+  const y = scrollY;
+  const ripristina = stessaPagina ? () => window.scrollTo(0, y) : inizioPagina();
   // Rimborso km è una scheda della pagina Richieste: i vecchi indirizzi #/rimborsi… restano validi
-  if (/^#\/rimborsi(?=[/?]|$)/.test(location.hash)) history.replaceState(null, "", location.hash.replace(/^#\/rimborsi\/?/, "#/richieste/km"));
+  if (/^#\/rimborsi(?=[/?]|$)/.test(location.hash)) history.replaceState(history.state, "", location.hash.replace(/^#\/rimborsi\/?/, "#/richieste/km"));
   const id = (location.hash.match(/^#\/([^/?]+)/) || [])[1] || MODULES[0].id;
   const mod = MODULES.find((m) => m.id === id) || MODULES[0];
   renderNav(mod.id);
@@ -91,6 +98,7 @@ async function route() {
     const contenitore = document.createElement("div");
     app.appendChild(contenitore);
     cleanup = await mod.render(contenitore, { store, user: store.user, profilo, aggiornaProfilo, params: new URLSearchParams(location.hash.split("?")[1] || "") });
+    ripristina();
   } catch (e) {
     console.error(e);
     app.innerHTML = `<div class="flash flash-error flash-inline">Errore nel modulo “${esc(mod.title)}”: ${esc(e.message)}</div>`;
@@ -100,9 +108,12 @@ async function route() {
 // Menu su smartphone: si apre toccando il logo (su desktop il logo porta alla Dashboard)
 const logo = document.querySelector(".AppHeader-logo");
 const TELEFONO = matchMedia("(max-width: 700px)");
+let menuFatto = null; // il menu aperto è un popup: Indietro lo chiude (core/navigazione.js)
 function apriMenu(aperto) {
   nav.classList.toggle("is-open", aperto);
   logo.setAttribute("aria-expanded", String(aperto));
+  if (aperto && !menuFatto) menuFatto = registraPopup(() => apriMenu(false));
+  else if (!aperto && menuFatto) { const f = menuFatto; menuFatto = null; f(); }
 }
 logo.addEventListener("click", (e) => {
   if (!TELEFONO.matches) return;
@@ -114,6 +125,7 @@ document.addEventListener("click", (e) => {
   if (nav.classList.contains("is-open") && !e.target.closest("#module-nav, .AppHeader-logo")) apriMenu(false);
 });
 TELEFONO.addEventListener("change", () => apriMenu(false));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && nav.classList.contains("is-open")) apriMenu(false); });
 
 async function start() {
   try {
@@ -131,6 +143,8 @@ async function start() {
     route();
   });
   window.addEventListener("hashchange", () => { if (store.user) route(); });
+  // una pratica cambiata da un popup aperto sopra un'altra pagina (es. dalla ricerca): la pagina sotto si aggiorna
+  window.addEventListener("gs:ridisegna", () => { if (store.user) route({ stessaPagina: true }); });
 }
 
 start();

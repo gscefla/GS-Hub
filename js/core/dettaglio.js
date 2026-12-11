@@ -2,6 +2,7 @@
 // del PDF generato e delle ricevute, nella cartella "GS Hub/<sezione>" (come gli allegati delle commesse).
 // Su computer è una finestra al centro; su telefono occupa tutta la pagina e si chiude con la X.
 
+import { registraPopup } from "./navigazione.js";
 import { esc, flash, icons } from "./ui.js";
 import { htmlStato, cambiaStato } from "./pratiche.js";
 import { caricaFile, cartellaSezione, creaCartella, scaricaFile, DriveScaduto, DrivePermesso, MSG_PERMESSO } from "./drive.js";
@@ -116,7 +117,10 @@ function campiInGriglia(campi) {
  *      cartella: { url } | null, riepilogo: testo da copiare, copia: { href, label } }
  */
 export function apriDettaglio(o) {
-  document.querySelector("dialog.Dettaglio")?.remove();
+  // un dettaglio già aperto (es. riaperto per mostrare i dati aggiornati) lascia il posto al nuovo, con lo stesso passo di cronologia
+  const vecchio = document.querySelector("dialog.Dettaglio");
+  let fatto = vecchio?.open ? vecchio._fatto : null;
+  if (vecchio) { vecchio._sostituito = true; vecchio.close(); vecchio.remove(); }
   const dlg = document.createElement("dialog");
   dlg.className = "Dettaglio";
   dlg.setAttribute("aria-labelledby", "dt-titolo");
@@ -187,11 +191,11 @@ export function apriDettaglio(o) {
   const url = [];
   const chiudi = () => { if (dlg.open) dlg.close(); };
   dlg.addEventListener("close", () => {
-    document.documentElement.classList.remove("dettaglio-aperto");
     url.forEach((u) => URL.revokeObjectURL(u));
+    if (dlg._sostituito) return; // al suo posto c'è già il dettaglio nuovo
+    document.documentElement.classList.remove("dettaglio-aperto");
     dlg.remove();
-    // arrivati da ricerca o Dashboard (#/…?vedi=id): tolto il parametro, così un ricaricamento non lo riapre
-    if (/[?&]vedi=/.test(location.hash)) history.replaceState(null, "", location.hash.replace(/[?&]vedi=[^&]*/, "").replace(/^([^?]*)&/, "$1?"));
+    dlg._fatto?.(); // toglie il passo di cronologia del popup (se lo ha chiuso Indietro, è già tolto)
   });
   dlg.querySelector(".Dettaglio-x").addEventListener("click", chiudi);
   // Stato: menu modificabile come nello storico (salva subito), oppure etichetta fissa
@@ -259,7 +263,11 @@ export function apriDettaglio(o) {
     } catch { /* resta l'icona */ }
   });
 
+  // arrivati da un link #/…?vedi=id (scheda nuova, vecchi segnalibri): tolto il parametro, così un ricaricamento non lo riapre
+  if (!fatto && /[?&]vedi=/.test(location.hash)) history.replaceState(history.state, "", location.hash.replace(/[?&]vedi=[^&]*/, "").replace(/^([^?]*)&/, "$1?"));
   dlg.showModal();
+  // Indietro (tasto o gesto) chiude il popup e lascia la pagina com'è (core/navigazione.js)
+  dlg._fatto = fatto || registraPopup(() => document.querySelector("dialog.Dettaglio[open]")?.close());
   document.documentElement.classList.add("dettaglio-aperto");
   dlg.querySelector(".Dettaglio-corpo").scrollTop = 0;
   dlg.querySelector(".Dettaglio-x").focus();
