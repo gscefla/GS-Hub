@@ -194,6 +194,7 @@ export function apriUte(o) {
     e.preventDefault();
     if (!righe.length) return;
     const b = $(".ute-genera");
+    if (conDrive) store.preparaDrive?.();
     b.disabled = true;
     const nomeF = nomeFile();
     let bytes;
@@ -209,7 +210,7 @@ export function apriUte(o) {
     if (!conDrive) { esito.innerHTML = ok("File scaricato"); b.disabled = false; return; }
     esito.innerHTML = `<div class="dt-drive"><span class="dt-drive-testo dt-ok">${ic.check}File scaricato</span><span class="dt-drive-testo"><span class="dt-giro"></span>Salvataggio su Drive…</span></div>`;
     try {
-      if (!store.driveTokenSalvato?.()) await store.collegaDrive();
+      if (!store.driveTokenSalvato?.() && !(await store.attendiDrive?.())) await store.collegaDrive();
       const res = await salvaSuDrive(store, { sezione: PERCORSO_UTE, file: [{ nome: nomeF, bytes, tipo: TIPO_XLS }] });
       const f = res.file[0];
       esito.innerHTML = ok("Scaricato e salvato su Drive", f?.url ? `<a class="dt-drive-link text-small" href="${esc(f.url)}" target="_blank" rel="noopener">${ic.drive}<span>Apri su Drive</span></a>` : "");

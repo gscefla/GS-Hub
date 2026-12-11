@@ -196,6 +196,7 @@ export default {
       const d = leggi();
       const errore = valida(d);
       if (errore) { flash(errore, "error"); return; }
+      store.preparaDrive?.(); // rinnova l'accesso a Drive finché il clic vale per aprire il popup
       const btn = $("#rq-genera");
       btn.disabled = true; btn.querySelector("span").textContent = "Genero…";
       try {

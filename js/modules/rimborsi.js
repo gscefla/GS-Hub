@@ -288,6 +288,7 @@ export default {
       const d = leggi();
       if (!d.kmAndata && !d.kmRitorno) { flash("Inserisci i km di andata, di ritorno o entrambi.", "error"); form.elements.kmAndata.focus(); return; }
       const btn = $("#rk-genera");
+      store.preparaDrive?.(); // rinnova l'accesso a Drive finché il clic vale per aprire il popup
       btn.disabled = true; btn.querySelector("span").textContent = "Genero…";
       try {
         const rics = ricevute.map((r) => ({ bytes: r.bytes, tipo: r.tipo, importo: numero(r.importo), descrizione: r.descrizione.trim() || "autost." }));

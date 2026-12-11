@@ -31,35 +31,51 @@ function authApi(authMod, auth, setUser) {
     async signIn() {
       await authMod.signInWithPopup(auth, new authMod.GoogleAuthProvider());
     },
-    signOut: () => { dimentica(); return authMod.signOut(auth); },
+    signOut: () => { dimentica(true); return authMod.signOut(auth); },
 
-    /** Token Google valido per Drive (o null se serve ricollegarsi). */
+    /* --- Google Drive (dal 1.32.0: resta collegato) ---
+       Google dà un accesso che dura un'ora e, senza un server, non si può rinnovare in background.
+       Allora: l'accesso si conserva su questo dispositivo (localStorage) finché vale, e quando scade
+       si rinnova al primo clic che usa Drive con un popup "silenzioso" (prompt=none): se il permesso
+       c'è già, Google risponde subito e la finestra si chiude da sola, senza scelte da fare.
+       "Collegato" = l'utente ha collegato Drive e non l'ha scollegato, anche se l'accesso è da rinnovare. */
+
+    /** Token Google valido per Drive (o null se va rinnovato). */
     driveTokenSalvato() { return leggiDrive()?.token || null; },
-    /** Ora (ms) in cui scade l'accesso a Drive di questa sessione, o null se non collegato. */
+    /** Ora (ms) in cui scade l'accesso attuale, o null. */
     driveScade() { return leggiDrive()?.scade || null; },
-    /** Apre il popup Google per dare all'app accesso ai SOLI file che crea su Drive. Va chiamata da un clic. */
-    async collegaDrive() {
-      const p = new authMod.GoogleAuthProvider();
-      p.addScope(DRIVE_SCOPE);
-      if (auth.currentUser?.email) p.setCustomParameters({ login_hint: auth.currentUser.email });
-      const res = await authMod.reauthenticateWithPopup(auth.currentUser, p);
-      const cred = authMod.GoogleAuthProvider.credentialFromResult(res);
-      if (!cred?.accessToken) throw new Error("Google non ha restituito l'accesso a Drive");
-      // Google fa scegliere i permessi con delle caselle: se quella di Drive non è spuntata
-      // il token non serve a niente. Lo si controlla subito, invece di scoprirlo al primo caricamento.
-      const prova = await fetch("https://www.googleapis.com/drive/v3/files?pageSize=1&fields=files(id)", { headers: { Authorization: `Bearer ${cred.accessToken}` } }).catch(() => null);
-      if (prova?.status === 403) throw new Error("Permesso per Google Drive non dato: premi di nuovo e, nella finestra di Google, spunta la casella di Google Drive.");
-      sessionStorage.setItem(DRIVE_KEY, JSON.stringify({ uid: auth.currentUser.uid, token: cred.accessToken, scade: Date.now() + 50 * 60e3 }));
-      window.dispatchEvent(new Event("gs:drive"));
-      return cred.accessToken;
+    /** true se Drive è collegato (l'accesso si rinnova da solo al primo uso). */
+    driveCollegato() { return localStorage.getItem(VOLUTO) === auth.currentUser?.uid; },
+    /** true mentre un rinnovo è in corso. */
+    driveInRinnovo() { return !!rinnovo; },
+    /** Apre il popup Google per l'accesso ai SOLI file creati dall'app su Drive. Va chiamata da un clic.
+     *  Se Drive era già collegato il popup è silenzioso e si chiude da solo. */
+    collegaDrive() {
+      if (!rinnovo) rinnovo = chiedi().finally(() => { rinnovo = null; });
+      return rinnovo;
     },
-    /** Dimentica l'accesso (es. token scaduto): al prossimo uso Google lo richiede. */
-    dimenticaDrive: dimentica,
-    /** Scollega Drive: Google revoca il permesso dato all'app e la sessione lo dimentica.
+    /** Da chiamare SUBITO all'inizio di un clic che poi userà Drive (prima di ogni await):
+     *  se l'accesso manca o scade entro 10 minuti, lo rinnova finché il clic vale per aprire il popup. */
+    preparaDrive() {
+      if (localStorage.getItem(VOLUTO) !== auth.currentUser?.uid || rinnovo) return;
+      const t = leggiDrive();
+      if (!t || t.scade - Date.now() < 10 * 60e3) {
+        rinnovo = chiedi().finally(() => { rinnovo = null; });
+        rinnovo.catch((e) => console.warn("Rinnovo Drive", e));
+      }
+    },
+    /** Token valido, aspettando il rinnovo se è in corso (null se non c'è). */
+    async attendiDrive() {
+      if (rinnovo) { try { await rinnovo; } catch {} }
+      return leggiDrive()?.token || null;
+    },
+    /** Dimentica l'accesso (es. token scaduto): al prossimo uso si rinnova. */
+    dimenticaDrive: () => dimentica(false),
+    /** Scollega Drive: Google revoca il permesso dato all'app e il dispositivo lo dimentica.
      *  I file su Drive restano dove sono; l'accesso a GS Hub non cambia. */
     async scollegaDrive() {
       const t = leggiDrive()?.token;
-      dimentica();
+      dimentica(true);
       if (t) await fetch("https://oauth2.googleapis.com/revoke", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -68,21 +84,60 @@ function authApi(authMod, auth, setUser) {
     },
   };
 
+  async function chiedi() {
+    const silenzioso = localStorage.getItem(VOLUTO) === auth.currentUser?.uid && !sessionStorage.getItem(INTERATTIVO);
+    const p = new authMod.GoogleAuthProvider();
+    p.addScope(DRIVE_SCOPE);
+    const par = {};
+    if (auth.currentUser?.email) par.login_hint = auth.currentUser.email;
+    if (silenzioso) par.prompt = "none";
+    p.setCustomParameters(par);
+    let res;
+    try { res = await authMod.reauthenticateWithPopup(auth.currentUser, p); }
+    catch (e) {
+      // Rinnovo silenzioso non riuscito (permesso tolto, popup bloccato o chiuso):
+      // la prossima volta si apre la finestra normale di Google
+      if (silenzioso) {
+        sessionStorage.setItem(INTERATTIVO, "1");
+        throw new Error("Serve confermare l'accesso a Drive: premi di nuovo il pulsante.");
+      }
+      throw e;
+    }
+    const cred = authMod.GoogleAuthProvider.credentialFromResult(res);
+    if (!cred?.accessToken) throw new Error("Google non ha restituito l'accesso a Drive");
+    // Google fa scegliere i permessi con delle caselle: se quella di Drive non è spuntata
+    // il token non serve a niente. Lo si controlla subito, invece di scoprirlo al primo caricamento.
+    const prova = await fetch("https://www.googleapis.com/drive/v3/files?pageSize=1&fields=files(id)", { headers: { Authorization: `Bearer ${cred.accessToken}` } }).catch(() => null);
+    if (prova?.status === 403) {
+      sessionStorage.setItem(INTERATTIVO, "1");
+      throw new Error("Permesso per Google Drive non dato: premi di nuovo e, nella finestra di Google, spunta la casella di Google Drive.");
+    }
+    sessionStorage.removeItem(INTERATTIVO);
+    localStorage.setItem(VOLUTO, auth.currentUser.uid);
+    localStorage.setItem(DRIVE_KEY, JSON.stringify({ uid: auth.currentUser.uid, token: cred.accessToken, scade: Date.now() + 55 * 60e3 }));
+    window.dispatchEvent(new Event("gs:drive"));
+    return cred.accessToken;
+  }
   function leggiDrive() {
     try {
-      const t = JSON.parse(sessionStorage.getItem(DRIVE_KEY) || "null");
-      return t && t.uid === auth.currentUser?.uid && t.scade > Date.now() ? t : null;
+      const t = JSON.parse(localStorage.getItem(DRIVE_KEY) || "null");
+      return t && t.uid === auth.currentUser?.uid && t.scade > Date.now() + 60e3 ? t : null;
     } catch { return null; }
   }
-  function dimentica() {
-    const prima = sessionStorage.getItem(DRIVE_KEY);
-    sessionStorage.removeItem(DRIVE_KEY);
+  function dimentica(tutto) {
+    const prima = localStorage.getItem(DRIVE_KEY) || (tutto && localStorage.getItem(VOLUTO));
+    localStorage.removeItem(DRIVE_KEY);
+    sessionStorage.removeItem(DRIVE_KEY);   // dove stava fino alla 1.31
+    if (tutto) { localStorage.removeItem(VOLUTO); sessionStorage.removeItem(INTERATTIVO); }
     if (prima) window.dispatchEvent(new Event("gs:drive"));
   }
 }
 
+let rinnovo = null;   // promessa del rinnovo in corso (uno solo alla volta)
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const DRIVE_KEY = "gshub:drive";
+const VOLUTO = "gshub:drive-collegato";     // uid di chi ha collegato Drive (tolto da Scollega ed Esci)
+const INTERATTIVO = "gshub:drive-conferma"; // il rinnovo silenzioso non è riuscito: serve la finestra normale
 
 /* ---------- Firebase Realtime Database ---------- */
 async function createRtdbStore(config) {
