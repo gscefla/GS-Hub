@@ -2,6 +2,7 @@
 // Lo stato si salva nella voce dello storico: { stato, statoData }.
 
 import { esc, flash } from "./ui.js";
+import { allineaFerie } from "./ferie-timesheet.js";
 
 export const STATI = {
   rimborsi: [
@@ -50,29 +51,40 @@ export function htmlFiltro(tipo, storico, filtro) {
   </div>`;
 }
 
-/** Collega i menu dello stato: salva subito la modifica e ridisegna lo storico. */
-export function collegaStati(contenitore, { store, coll, storico, ridisegna, dopo }) {
-  contenitore.addEventListener("change", async (e) => {
-    const sel = e.target.closest(".pr-stato");
-    if (!sel) return;
-    const voce = storico.find((s) => s.id === sel.dataset.id);
-    if (!voce) return;
-    const prima = { stato: voce.stato, statoData: voce.statoData };
-    voce.stato = sel.value;
-    voce.statoData = new Date().toISOString();
+/**
+ * Cambia lo stato di una pratica e lo salva (usato da storico, popup del dettaglio e Dashboard).
+ * tipo = collezione ("rimborsi" | "richieste"). Ferie approvate → giorni segnati nel Timesheet (e tolti se lo
+ * stato torna indietro). ridisegna() è chiamata subito, se il salvataggio fallisce e alla fine.
+ * Restituisce lo stato di prima, o null se non è cambiato niente.
+ */
+export async function cambiaStato(store, tipo, voce, nuovo, ridisegna = () => {}) {
+  if ((voce.stato || "dainviare") === nuovo) return null;
+  const prima = { stato: voce.stato, statoData: voce.statoData };
+  voce.stato = nuovo;
+  voce.statoData = new Date().toISOString();
+  ridisegna();
+  try {
+    await store.update(tipo, voce.id, { stato: voce.stato, statoData: voce.statoData });
+  } catch (err) {
+    console.error(err);
+    Object.assign(voce, prima);
     ridisegna();
-    try {
-      await store.update(coll, voce.id, { stato: voce.stato, statoData: voce.statoData });
-    } catch (err) {
-      console.error(err);
-      Object.assign(voce, prima);
-      ridisegna();
-      flash("Non riesco a salvare lo stato: " + err.message, "error");
-      return;
-    }
-    if (dopo) {
-      try { await dopo(voce, prima.stato); } catch (err) { console.error(err); flash("Stato salvato, ma qualcosa non è andato: " + err.message, "error"); }
-      ridisegna();
-    }
+    flash("Non riesco a salvare lo stato: " + err.message, "error");
+    return null;
+  }
+  if (tipo === "richieste") {
+    try { const msg = await allineaFerie(store, tipo, voce, prima.stato); if (msg) flash(msg, "success"); }
+    catch (err) { console.error(err); flash("Stato salvato, ma qualcosa non è andato: " + err.message, "error"); }
+    ridisegna();
+  }
+  return prima;
+}
+
+/** Collega i menu dello stato di un elenco: salva subito la modifica e ridisegna. */
+export function collegaStati(contenitore, { store, coll, storico, ridisegna }) {
+  contenitore.addEventListener("change", (e) => {
+    const sel = e.target.closest(".pr-stato");
+    const voce = sel && storico.find((s) => s.id === sel.dataset.id);
+    if (voce) cambiaStato(store, coll, voce, sel.value, ridisegna);
   });
 }

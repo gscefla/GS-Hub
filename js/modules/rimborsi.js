@@ -341,7 +341,7 @@ export default {
         rimesso: () => { storico.splice(Math.min(Math.max(pos, 0), storico.length), 0, voce); renderStorico(); },
       });
     };
-    const apri = (s) => apriRimborso(s, { store, clienti, elimina,
+    const apri = (s) => apriRimborso(s, { store, clienti, elimina, onStato: () => renderStorico(),
       senzaPdf: (el) => { if (!inAttesa.has(s.id)) return false; collegaDrive(el, s.id, false); return true; } });
 
     // ---- Storico ----
