@@ -5,6 +5,7 @@ import { bell, scadenzeVicine, aggiornaBadgeTodo, riassunto, nascostoOggi, nasco
 import { h, esc, flash, icons, monogramma, annullabile, nuovoId } from "../core/ui.js";
 import { nomeCompleto, oreStandard } from "../core/profilo.js";
 import { impostazioni, meseDaChiudere, controlli, nascostaOggi, nascondiOggi as nascondiChiusura, MESI as MESI_C, COLL_UTE } from "../core/chiusura.js";
+import { statoBackup, onBackup, backupOra, messaggioErrore, giorniDa, nascostoOggi as backupNascosto, nascondiOggi as nascondiBackup, ICONA_BACKUP } from "../core/backup.js";
 import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa, chiaveCommessa } from "../core/commesse.js";
 import {
   TIPI, TIPI_ASSENZA, iso, oggiIso, festivita, settimanaIso, isWeekend,
@@ -109,6 +110,8 @@ export default {
         <div id="dash-promemoria"></div>
         <!-- Chiusura del mese: compare a cavallo della fine del mese (quando: Profilo → Chiusura del mese) -->
         <div id="dash-chiusura"></div>
+        <!-- Backup da fare: il backup automatico non è potuto partire da solo (serve un clic per Drive) -->
+        <div id="dash-backup"></div>
         <!-- Riepilogo numerico: settimana, mese, saldo e giorni da compilare -->
         <div class="dash-kpi" id="dash-kpi"></div>
         <div class="dash-grid">
@@ -427,7 +430,35 @@ export default {
       });
     }
 
-    function aggiornaTutto() { renderPromemoria(); renderKpi(); renderOggi(); renderSettimana(); renderPratiche(); renderTodo(); renderCommesse(); }
+    // Backup dei dati: compare solo quando è ora e non è potuto partire da solo (core/backup.js)
+    function renderBackup() {
+      const box = $("#dash-backup");
+      const st = statoBackup();
+      if (!st.daFare || backupNascosto()) { box.className = ""; box.innerHTML = ""; return; }
+      const gg = giorniDa(st.ultimo);
+      const quando = gg == null ? "Non hai ancora un backup dei tuoi dati." : `L'ultimo backup è di ${gg === 0 ? "oggi" : gg === 1 ? "ieri" : `${gg} giorni fa`}.`;
+      const perche = st.motivo === "drive" ? "Collega Google Drive per salvarlo nella cartella GS Hub/Backup."
+        : st.motivo === "errore" ? `Non è riuscito: ${st.errore}`
+        : "Premi il pulsante per salvarlo su Drive: serve solo confermare l'accesso a Google.";
+      box.className = "promemoria backup-avviso";
+      box.innerHTML = `
+        <span class="promemoria-icona">${ICONA_BACKUP}</span>
+        <div class="promemoria-corpo">
+          <div class="promemoria-titolo"><strong>Backup da fare</strong></div>
+          <div class="text-small text-muted">${esc(quando)} ${esc(perche)} <a href="#/profilo?sezione=backup">Impostazioni</a></div>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary backup-fai" ${st.inCorso ? "disabled" : ""}>${st.inCorso ? '<span class="dt-giro"></span> In corso…' : st.motivo === "drive" ? "Collega Drive e salva" : "Fai il backup"}</button>
+        <button type="button" class="promemoria-chiudi" title="Nascondi fino a domani" aria-label="Nascondi fino a domani">${chiudi}</button>`;
+      box.querySelector(".promemoria-chiudi").addEventListener("click", () => { nascondiBackup(); renderBackup(); });
+      box.querySelector(".backup-fai").addEventListener("click", async () => {
+        try { await backupOra(store, profilo); flash("Backup salvato su Drive.", "success"); }
+        catch (err) { console.error(err); flash("Backup non riuscito: " + messaggioErrore(store, err), "error", 8000); }
+      });
+    }
+    const smettiBackup = onBackup(renderBackup);
+
+    function aggiornaTutto() { renderBackup(); renderPromemoria(); renderKpi(); renderOggi(); renderSettimana(); renderPratiche(); renderTodo(); renderCommesse(); }
     aggiornaTutto();
+    return () => smettiBackup();
   },
 };

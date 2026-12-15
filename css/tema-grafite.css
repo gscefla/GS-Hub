@@ -721,3 +721,69 @@ button.rk-rub-usa:focus-visible { outline: 2px solid var(--accent-emphasis); out
 }
 #rk-rubrica-box .Box-header { flex-wrap: nowrap; }
 #rk-rubrica-box .Box-title { white-space: nowrap; }
+
+/* =====================================================================
+   Backup dei dati su Drive (dal 1.36.0): Profilo, Dashboard, ripristino
+   ===================================================================== */
+.profilo-backup .profilo-drive-tit svg { fill: var(--fg-muted); }
+.pb-quando { grid-template-columns: 1fr 1fr; }
+.pb-stato { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding-top: 12px; border-top: 1px solid var(--border-muted); }
+.pb-ultimo { flex: 1 1 260px; min-width: 0; color: var(--fg-muted); line-height: 1.5; }
+.pb-ultimo strong { color: var(--fg-default); font-weight: 600; }
+.pb-ultimo .dt-giro { display: inline-block; vertical-align: -2px; margin-right: 6px; }
+.pb-errore { margin-top: 4px; color: var(--danger-fg); }
+.pb-azioni { gap: 8px; flex-wrap: wrap; }
+.backup-avviso { border-left-color: var(--attention-fg); }
+.backup-avviso .promemoria-icona { background: color-mix(in srgb, var(--attention-fg) 20%, transparent); }
+.backup-avviso .promemoria-icona svg { fill: var(--attention-fg); }
+.backup-avviso .promemoria-corpo { gap: 2px; }
+.backup-avviso .text-small { line-height: 1.5; }
+.backup-fai { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.backup-fai .dt-giro { border-top-color: currentColor; }
+
+.Ripristino { width: min(560px, calc(100vw - 32px)); }
+.rip-sez:first-child { margin-top: 4px; }
+.rip-elenco { background: var(--bg-2); border-radius: 10px; overflow: hidden; }
+.rip-vuoto { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 14px; font-size: 13px; color: var(--fg-muted); }
+.rip-vuoto .btn svg { fill: currentColor; vertical-align: text-bottom; }
+.rip-voce { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border: 0; border-top: 1px solid var(--border-muted);
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rip-voce:first-child { border-top: 0; }
+.rip-voce:hover { background: var(--bg-3); }
+.rip-voce.is-carica { opacity: .6; pointer-events: none; }
+.rip-voce-testi { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rip-voce-testi strong { font-size: 14px; font-weight: 500; }
+.rip-voce-testi strong::first-letter { text-transform: uppercase; }
+.rip-voce-testi .text-muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rip-voce .Label { flex: none; font-size: 11.5px; }
+.rip-voce-vai { flex: none; font-size: 13px; font-weight: 500; color: var(--accent-fg); }
+.rip-file { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.rip-file svg { fill: currentColor; }
+.rip-meta strong { color: var(--fg-default); font-weight: 600; }
+.rip-nome { margin-top: 2px; overflow-wrap: anywhere; }
+.rip-altro { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.rip-altro svg { fill: currentColor; flex: none; }
+.rip-tabella { background: var(--bg-2); border-radius: 10px; overflow: hidden; font-size: 14px; }
+.rip-riga { display: grid; grid-template-columns: 1fr 84px 84px; gap: 8px; padding: 7px 14px; border-top: 1px solid var(--border-muted); }
+.rip-riga > span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.rip-riga.rip-intest { border-top: 0; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-muted); }
+.rip-riga.is-diverso > span:last-child { color: var(--attention-fg); font-weight: 600; }
+.rip-righe .rip-vuoto { border-top: 1px solid var(--border-muted); }
+.rip-avviso { display: flex; gap: 10px; margin-top: 18px; padding: 12px 14px; border-radius: 10px; font-size: 13px; line-height: 1.5;
+  background: var(--attention-subtle); border: 1px solid color-mix(in srgb, var(--attention-fg) 35%, transparent); }
+.rip-avviso svg { flex: none; fill: var(--attention-fg); margin-top: 2px; }
+.rip-avviso strong { display: block; color: var(--fg-default); }
+.rip-sicurezza { margin-top: 14px; font-size: 14px; }
+.rip-avanza { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.rip-avanza[hidden] { display: none; }
+.rip-barra { height: 6px; border-radius: 3px; background: var(--bg-3); overflow: hidden; }
+.rip-barra span { display: block; width: 0; height: 100%; background: var(--accent-emphasis); transition: width .15s; }
+@media (max-width: 700px) {
+  .pb-quando { grid-template-columns: 1fr; }
+  .pb-azioni { width: 100%; }
+  .pb-azioni .btn { flex: 1; justify-content: center; height: 40px; }
+  .backup-avviso .promemoria-chiudi { order: 2; }
+  .backup-avviso .backup-fai { order: 3; margin-left: 44px; }
+  .Ripristino { width: 100vw; }
+  .rip-riga { grid-template-columns: 1fr 64px 64px; padding: 8px 12px; }
+}

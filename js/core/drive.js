@@ -149,3 +149,10 @@ export async function scaricaFile(token, id) {
   const r = await chiama(token, `${API}/files/${id}?alt=media`);
   return r.blob();
 }
+
+/** File (non cartelle) dentro una cartella, dal più recente: [{ id, name, size, createdTime, webViewLink }]. */
+export async function elencoFile(token, cartellaId) {
+  const q = `'${escQ(cartellaId)}' in parents and mimeType!='${FOLDER}' and trashed=false`;
+  const r = await chiama(token, `${API}/files?q=${encodeURIComponent(q)}&orderBy=createdTime desc&pageSize=200&fields=files(id,name,size,createdTime,webViewLink)&spaces=drive`);
+  return (await r.json()).files || [];
+}

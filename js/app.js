@@ -17,6 +17,8 @@ import { VERSIONE } from "./version.js";
 import { attivaSuggerimentiCommesse } from "./core/suggerimenti-commesse.js";
 import { attivaRicerca } from "./core/ricerca.js";
 import { attivaNavigazione, registraPopup, inizioPagina } from "./core/navigazione.js";
+import { controllaBackup } from "./core/backup.js";
+import { RIPRISTINATO } from "./core/backup-dialogo.js";
 
 // prima di tutto: Indietro chiude i popup e ogni pagina nuova parte dall'alto (core/navigazione.js)
 attivaNavigazione();
@@ -141,6 +143,13 @@ async function start() {
     if (user) store.list("todo").then(aggiornaBadgeTodo).catch(() => {});
     renderUser(user);
     route();
+    // backup automatico su Drive, se è ora: dopo l'avvio, per non rallentare la prima pagina (core/backup.js)
+    if (user) setTimeout(() => controllaBackup(store, profilo), 4000);
+    const rip = sessionStorage.getItem(RIPRISTINATO);
+    if (user && rip) {
+      sessionStorage.removeItem(RIPRISTINATO);
+      try { const r = JSON.parse(rip); flash(`Backup del ${new Date(r.creato).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" })} ripristinato.`, "success", 6000); } catch {}
+    }
   });
   window.addEventListener("hashchange", () => { if (store.user) route(); });
   // una pratica cambiata da un popup aperto sopra un'altra pagina (es. dalla ricerca): la pagina sotto si aggiorna
