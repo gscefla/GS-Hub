@@ -202,7 +202,7 @@ export default {
     const aggiornaNota = () => {
       const nota = $("#rk-da-rubrica"), ditta = form.elements.ditta.value.trim();
       const d = trovaDestinazione(rubrica, ditta);
-      if (!ditta) { nota.hidden = true; return; }
+      if (!ditta) { nota.hidden = true; nota.innerHTML = ""; return; }
       const uguali = d && CAMPI_RUB.every(([c, k]) => numeroOTesto(form.elements[c].value) === numeroOTesto(valoreRub(d, k)));
       nota.hidden = false;
       nota.classList.toggle("is-ok", !!uguali);

@@ -697,6 +697,7 @@ a.dt-ricevuta:hover { background: var(--bg-3); text-decoration: none; }
    ===================================================================== */
 .rk-da-rubrica { display: flex; align-items: flex-start; gap: 5px; margin-top: 4px; line-height: 1.4; }
 .rk-da-rubrica svg { width: 12px; height: 12px; fill: currentColor; flex: none; margin-top: 2px; }
+.rk-da-rubrica[hidden] { display: none; } /* display:flex qui sopra vincerebbe sull'attributo hidden */
 .rk-da-rubrica.is-ok { color: var(--success-fg); }
 .rk-da-rubrica .btn-link { padding: 0; border: 0; background: none; font: inherit; color: var(--accent-fg); cursor: pointer; }
 .rk-da-rubrica .btn-link:hover { text-decoration: underline; }
