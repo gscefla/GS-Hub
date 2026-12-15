@@ -11,7 +11,7 @@ import { leggiBozza, cancellaBozza, salvataggioBozza, campiForm, riempiForm, chi
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
-import { htmlStato, htmlFiltro, collegaStati, inSospeso, stato, quandoStato } from "../core/pratiche.js";
+import { htmlStato, htmlStorico, collegaGruppi, apriGruppiDi, collegaStati, inSospeso, stato, quandoStato } from "../core/pratiche.js";
 import { salvataggioDrive, ic as icd } from "../core/dettaglio.js";
 import { apriRichiesta, descrRichiesta, eliminaPratica, nomeUnico } from "../core/dettaglio-pratiche.js";
 import { generaRichiesta, testoRichiesta, nomeFileRichiesta, dataLunga } from "../core/richiesta-pdf.js";
@@ -257,12 +257,14 @@ export default {
       elimina,
       senzaPdf: (el) => { if (!inAttesa.has(s.id)) return false; collegaDrive(el, s.id, false); return true; } });
 
-    // ?filtro=sospeso (dai contatori della Dashboard): lo storico parte filtrato; il parametro poi si toglie
-    let filtro = params.get("filtro") === "sospeso" ? "sospeso" : "tutte";
+    // Storico: in alto le pratiche in corso, le concluse raggruppate per mese sotto "Concluse (N)" (core/pratiche.js)
+    const aperti = new Map();
+    const TESTO_VUOTO = "Qui compariranno le richieste generate. Toccane una per vederne i dettagli e il PDF; con l'icona copia ne crei una nuova con gli stessi dati.";
+    const NESSUNO_IN_CORSO = "Nessuna richiesta in corso.";
     const renderStorico = () => {
-      const voci = filtro === "sospeso" ? storico.filter((s) => inSospeso("richieste", s)) : storico;
-      $("#rq-storico").innerHTML = (storico.length ? htmlFiltro("richieste", storico, filtro) : "") + (voci.length
-        ? voci.map((s) => `
+      $("#rq-storico").innerHTML = htmlStorico("richieste", storico, rigaStorico, aperti, { vuoto: TESTO_VUOTO, nessunoInCorso: NESSUNO_IN_CORSO });
+    };
+    const rigaStorico = (s) => `
           <div class="Box-row rk-storico-voce" data-id="${esc(s.id)}">
             <div class="pr-info">
               <button type="button" class="rk-storico-link" title="Vedi i dettagli">
@@ -277,13 +279,12 @@ export default {
               <a class="btn btn-sm btn-invisible rk-copia-voce" href="#/richieste/ferie?r=${encodeURIComponent(s.id)}" title="Nuova richiesta con questi dati" aria-label="Nuova richiesta con questi dati">${ic.copy}</a>
               <button class="btn btn-sm btn-invisible btn-danger rk-elimina" type="button" title="Elimina dallo storico" aria-label="Elimina dallo storico">${ic.trash}</button>
             </span>
-          </div>`).join("")
-        : `<div class="Box-body text-small text-muted">${storico.length ? "Nessuna richiesta in sospeso." : "Qui compariranno le richieste generate. Toccane una per vederne i dettagli e il PDF; con l'icona copia ne crei una nuova con gli stessi dati."}</div>`);
-    };
+          </div>`;
     // arrivo dalla ricerca rapida (#/…?vedi=id): mostra la voce nello storico
     // e apre il dettaglio
     if (params.get("vedi")) setTimeout(() => {
       const s = storico.find((x) => x.id === params.get("vedi"));
+      if (apriGruppiDi("richieste", s, aperti)) renderStorico();
       mostraTrovato(root.querySelector(`#rq-storico .rk-storico-voce[data-id="${CSS.escape(params.get("vedi"))}"]`));
       if (s) apri(s);
       else flash("Questa richiesta non c'è più: forse è stata eliminata.", "warn", 4500);
@@ -292,10 +293,9 @@ export default {
     if (params.get("filtro") === "sospeso") setTimeout(() => root.querySelector("#rq-storico")?.closest(".Box")?.scrollIntoView({ block: "start" }), 50);
     parametri({ filtro: null, vedi: null }); // usati: un ricaricamento non li ripete
     // Ferie approvate → giorni segnati nel Timesheet: lo fa cambiaStato (core/pratiche.js)
+    collegaGruppi($("#rq-storico"), aperti);
     collegaStati($("#rq-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico() });
     $("#rq-storico").addEventListener("click", async (e) => {
-      const fb = e.target.closest(".pr-filtro");
-      if (fb) { filtro = fb.dataset.filtro; renderStorico(); return; }
       const link = e.target.closest(".rk-storico-link");
       if (link) { const s = storico.find((x) => x.id === link.closest(".rk-storico-voce").dataset.id); if (s) apri(s); return; }
       const b = e.target.closest(".rk-elimina");

@@ -632,7 +632,13 @@ html { scroll-padding-top: 120px; } /* i campi messi a fuoco non finiscono sotto
 .pr-danger { color: var(--danger-fg); }
 .pr-quando { font-size: 12px; color: var(--fg-muted); }
 .pr-barra { display: flex; align-items: center; gap: 8px; background: var(--canvas-subtle); }
-.pr-filtro.is-selected { background: var(--accent-emphasis); color: #fff; border-color: transparent; }
+.pr-concluse > summary, .pr-mese > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; user-select: none; }
+.pr-concluse > summary::-webkit-details-marker, .pr-mese > summary::-webkit-details-marker { display: none; }
+.pr-concluse > summary { font-weight: 600; background: var(--canvas-subtle); }
+.pr-concluse > summary:hover, .pr-mese > summary:hover { color: var(--accent-fg); }
+.pr-mese > summary { font-size: 12px; font-weight: 600; color: var(--fg-muted); padding-top: 6px; padding-bottom: 6px; }
+.pr-freccia { width: 0; height: 0; border-left: 5px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent; transition: transform .15s; }
+details[open] > summary > .pr-freccia { transform: rotate(90deg); }
 .rk-storico-voce { align-items: flex-start; }
 @media (max-width: 700px) { .pr-stato { font-size: 14px; line-height: 24px; } }
 

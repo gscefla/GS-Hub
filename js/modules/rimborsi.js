@@ -15,7 +15,7 @@ import { caricaCommesse, caricaClienti, testoCommessa } from "../core/commesse.j
 import { oggiIso } from "./presenze.js";
 import { caricaFirma, scaricaPdf } from "../core/firma.js";
 import { nomeModuli } from "../core/profilo.js";
-import { htmlStato, htmlFiltro, collegaStati, inSospeso, stato, quandoStato } from "../core/pratiche.js";
+import { htmlStato, htmlStorico, collegaGruppi, apriGruppiDi, collegaStati, inSospeso, stato, quandoStato } from "../core/pratiche.js";
 import { salvataggioDrive, ic as icd } from "../core/dettaglio.js";
 import { apriRimborso, eliminaPratica, nomeUnico } from "../core/dettaglio-pratiche.js";
 import { generaRimborso, testoKm, kmDi, righeSpese, nomeFile, dataBreve, testoRiepilogo } from "../core/rimborso-pdf.js";
@@ -498,12 +498,14 @@ export default {
       senzaPdf: (el) => { if (!inAttesa.has(s.id)) return false; collegaDrive(el, s.id, false); return true; } });
 
     // ---- Storico ----
-    // ?filtro=sospeso (dai contatori della Dashboard): lo storico parte filtrato; il parametro poi si toglie
-    let filtro = params.get("filtro") === "sospeso" ? "sospeso" : "tutte";
+    // Storico: in alto le pratiche in corso, le concluse raggruppate per mese sotto "Concluse (N)" (core/pratiche.js)
+    const aperti = new Map();
+    const TESTO_VUOTO = "Qui compariranno i rimborsi generati. Toccane uno per vederne i dettagli, il PDF e le ricevute; con l'icona copia ne crei uno nuovo con gli stessi dati.";
+    const NESSUNO_IN_CORSO = "Nessun rimborso in corso.";
     const renderStorico = () => {
-      const voci = filtro === "sospeso" ? storico.filter((s) => inSospeso("rimborsi", s)) : storico;
-      $("#rk-storico").innerHTML = (storico.length ? htmlFiltro("rimborsi", storico, filtro) : "") + (voci.length
-        ? voci.map((s) => `
+      $("#rk-storico").innerHTML = htmlStorico("rimborsi", storico, rigaStorico, aperti, { vuoto: TESTO_VUOTO, nessunoInCorso: NESSUNO_IN_CORSO });
+    };
+    const rigaStorico = (s) => `
           <div class="Box-row rk-storico-voce" data-id="${esc(s.id)}">
             <div class="pr-info">
               <button type="button" class="rk-storico-link" title="Vedi i dettagli">
@@ -517,9 +519,7 @@ export default {
               <a class="btn btn-sm btn-invisible rk-copia-voce" href="#/richieste/km?r=${encodeURIComponent(s.id)}" title="Nuovo rimborso con questi dati" aria-label="Nuovo rimborso con questi dati">${ic.copy}</a>
               <button class="btn btn-sm btn-invisible btn-danger rk-elimina" type="button" title="Elimina dallo storico" aria-label="Elimina dallo storico">${ic.trash}</button>
             </span>
-          </div>`).join("")
-        : `<div class="Box-body text-small text-muted">${storico.length ? "Nessun rimborso in sospeso." : "Qui compariranno i rimborsi generati. Toccane uno per vederne i dettagli, il PDF e le ricevute; con l'icona copia ne crei uno nuovo con gli stessi dati."}</div>`);
-    };
+          </div>`;
     const allegatiInfo = (s) => {
       const n = (s.ricevute || []).length;
       if (!s.pdf) return "";
@@ -529,6 +529,7 @@ export default {
     // e apre il dettaglio
     if (params.get("vedi")) setTimeout(() => {
       const s = storico.find((x) => x.id === params.get("vedi"));
+      if (apriGruppiDi("rimborsi", s, aperti)) renderStorico();
       mostraTrovato(root.querySelector(`#rk-storico .rk-storico-voce[data-id="${CSS.escape(params.get("vedi"))}"]`));
       if (s) apri(s);
       else flash("Questo rimborso non c'è più: forse è stato eliminato.", "warn", 4500);
@@ -536,12 +537,11 @@ export default {
     // dai contatori della Dashboard: si va subito allo storico (su telefono sta sotto il modulo)
     if (params.get("filtro") === "sospeso") setTimeout(() => root.querySelector("#rk-storico")?.closest(".Box")?.scrollIntoView({ block: "start" }), 50);
     parametri({ filtro: null, vedi: null }); // usati: un ricaricamento non li ripete
+    collegaGruppi($("#rk-storico"), aperti);
     collegaStati($("#rk-storico"), { store, coll: COLL, storico, ridisegna: () => renderStorico() });
 
     // Elimina dallo storico subito, con "Annulla" per qualche secondo.
     $("#rk-storico").addEventListener("click", async (e) => {
-      const fb = e.target.closest(".pr-filtro");
-      if (fb) { filtro = fb.dataset.filtro; renderStorico(); return; }
       const link = e.target.closest(".rk-storico-link");
       if (link) { const s = storico.find((x) => x.id === link.closest(".rk-storico-voce").dataset.id); if (s) apri(s); return; }
       const b = e.target.closest(".rk-elimina");
