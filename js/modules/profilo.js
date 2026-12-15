@@ -83,10 +83,12 @@ export default {
         </div>
         <div class="pc-corpo" ${c.attiva ? "" : "hidden"}>
           <div class="pc-quando">
+            <div class="form-group"><label for="pc-giorno">Il mese si chiude</label>
+              <select class="form-control" id="pc-giorno">${opz(c.giorno, [[0, "l'ultimo giorno del mese"], ...Array.from({ length: 30 }, (_, i) => [i + 1, `il ${i + 1} del mese`])])}</select></div>
             <div class="form-group"><label for="pc-da">Compare da</label>
-              <select class="form-control" id="pc-da">${opz(c.giorniPrima, [[5, "5 giorni lavorativi prima della fine"], [4, "4 giorni lavorativi prima della fine"], [3, "3 giorni lavorativi prima della fine"], [2, "2 giorni lavorativi prima della fine"], [1, "l'ultimo giorno lavorativo del mese"], [0, "il primo giorno del mese dopo"]])}</select></div>
-            <div class="form-group"><label for="pc-a">Fino al</label>
-              <select class="form-control" id="pc-a">${opz(c.finoAl, [1, 2, 3, 5, 7, 10, 15].map((g) => [g, `${g} del mese dopo`]))}</select></div>
+              <select class="form-control" id="pc-da">${opz(c.giorniPrima, [[5, "5 giorni lavorativi prima"], [4, "4 giorni lavorativi prima"], [3, "3 giorni lavorativi prima"], [2, "2 giorni lavorativi prima"], [1, "l'ultimo giorno lavorativo"], [0, "il giorno dopo la chiusura"]])}</select></div>
+            <div class="form-group"><label for="pc-a">Fino a</label>
+              <select class="form-control" id="pc-a">${opz(c.finoAl, [1, 2, 3, 5, 7, 10, 15].map((g) => [g, g === 1 ? "1 giorno dopo la chiusura" : `${g} giorni dopo la chiusura`]))}</select></div>
           </div>
           <div class="pc-controlli" role="group" aria-label="Cosa controllare">
             ${CONTROLLI.map((k) => `<label class="pc-check"><input type="checkbox" data-controllo="${k.id}" ${c[k.id] ? "checked" : ""}><span>${esc(k.label)}</span></label>`).join("")}
@@ -98,8 +100,9 @@ export default {
     boxChiusura.addEventListener("change", async () => {
       const chiusura = {
         attiva: boxChiusura.querySelector("#pc-attiva").checked,
-        giorniPrima: Number(boxChiusura.querySelector("#pc-da").value),
-        finoAl: Number(boxChiusura.querySelector("#pc-a").value),
+        giorno: Number(boxChiusura.querySelector("#pc-giorno")?.value ?? impostazioni(profilo).giorno),
+        giorniPrima: Number(boxChiusura.querySelector("#pc-da")?.value ?? impostazioni(profilo).giorniPrima),
+        finoAl: Number(boxChiusura.querySelector("#pc-a")?.value ?? impostazioni(profilo).finoAl),
       };
       boxChiusura.querySelectorAll("[data-controllo]").forEach((x) => { chiusura[x.dataset.controllo] = x.checked; });
       profilo = { ...profilo, chiusura };

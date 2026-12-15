@@ -603,8 +603,9 @@ export default {
     }
     // #/presenze?m=AAAA-MM&ute=1 (dalla chiusura del mese in Dashboard): apre subito la finestra UTE di quel mese
     if (params?.get("ute")) {
-      parametri({ ute: null });
-      apriUte({ store, profilo, anno: state.anno, mese: state.mese, festivita, isWeekend });
+      const da = params.get("da"), a = params.get("a");
+      parametri({ ute: null, da: null, a: null });
+      apriUte({ store, profilo, anno: state.anno, mese: state.mese, festivita, isWeekend, da, a });
     }
 
     // Passando da telefono a schermo largo (o ruotando) ridisegna la mappa

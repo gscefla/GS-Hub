@@ -671,7 +671,7 @@ a.dt-ricevuta:hover { background: var(--bg-3); text-decoration: none; }
 .pc-interruttore input, .pc-check input { width: 16px; height: 16px; accent-color: var(--accent-emphasis); margin: 0; }
 .pc-corpo[hidden] { display: none; }
 .pc-corpo { display: flex; flex-direction: column; gap: 12px; }
-.pc-quando { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pc-quando { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
 .pc-quando .form-group { margin: 0; }
 .pc-controlli { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
 .pc-check { font-weight: 400; white-space: normal; }
