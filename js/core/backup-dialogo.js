@@ -1,4 +1,4 @@
-// Finestra "Ripristina un backup" (Profilo → Backup, dal 1.36.0).
+// Finestra "Ripristina un backup" (Impostazioni → Backup, dal 1.36.0).
 // 1) si sceglie un backup tra quelli su Drive (o un file .json dal dispositivo);
 // 2) anteprima: data, account e quanti elementi ci sono nel backup e adesso, con l'avviso che i dati attuali si sostituiscono;
 // 3) conferma: prima (se si vuole) un backup dei dati attuali, poi il ripristino e la pagina si ricarica.

@@ -432,9 +432,14 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .table td.col-giorno { white-space: nowrap; }
 .table td.col-giorno .Label { margin-left: 4px; vertical-align: 1px; }
 
-/* Profilo: uscita in fondo alla pagina */
-.profilo-esci { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 32px; padding: 16px; border: 1px solid var(--border-default); border-radius: var(--radius); }
+/* Riquadri di Impostazioni (.riquadro) e uscita in fondo al Profilo (.profilo-esci) */
+.profilo-esci, .riquadro { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 32px; padding: 16px; border: 1px solid var(--border-default); border-radius: var(--radius); }
 .profilo-esci .btn svg { vertical-align: text-bottom; }
+.stack > .riquadro { margin-top: 0; }
+.riquadro.profilo-form { display: grid; align-items: start; gap: 0 16px; padding: 16px 16px 20px; }
+.profilo-form .profilo-salva { margin-top: 8px; }
+.imp-ore { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
+.imp-ore .form-control { width: 84px; text-align: right; }
 /* Footer */
 .AppFooter { max-width: 1280px; margin: 0 auto; padding: 24px 24px 32px; display: flex; justify-content: center; gap: 16px; font-size: 12px; color: var(--fg-muted); border-top: 1px solid var(--border-muted); }
 .AppFooter a { color: var(--fg-muted); }

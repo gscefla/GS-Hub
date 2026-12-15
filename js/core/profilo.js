@@ -1,5 +1,6 @@
 // Profilo utente: users/{uid}/profilo/dati
-// Campi standard per ora; si potranno cambiare in futuro.
+// Campi del Profilo (dati del lavoratore). Ore standard, colore e impostazioni stanno nello stesso documento
+// ma si cambiano altrove (Impostazioni, scelta del colore) e si salvano con update.
 
 export const COLL_PROFILO = "profilo";
 export const ID_PROFILO = "dati";
@@ -18,8 +19,6 @@ export const CAMPI_PROFILO = [
   { id: "matricola", label: "Matricola" },
   { id: "sede", label: "Sede di lavoro" },
   { id: "responsabile", label: "Responsabile" },
-  { sezione: "Orario" },
-  { id: "oreGiornaliere", label: "Ore standard giornaliere", type: "number", step: "0.25", min: "0", max: "24", nota: "Usate per calcolare ore previste e saldo nel Timesheet." },
 ];
 
 export const ORE_DEFAULT = 8;
