@@ -83,7 +83,9 @@ export function controlli(m, imp, dati, now = new Date()) {
   const lav = lavorativiTra(m.inizio, m.fine);
   const out = [];
   if (imp.giorni) {
-    const vuoti = lav.filter((k) => k < oggi && (!dati.primoCompilato || k >= dati.primoCompilato) && recordVuoto(dati.records[k]));
+    // tutti i giorni lavorativi del periodo, anche quelli prima del primo giorno mai registrato
+    // (dal 1.34.1: chiudere il mese vuol dire avere il periodo intero compilato)
+    const vuoti = lav.filter((k) => k < oggi && recordVuoto(dati.records[k]));
     const restano = lav.filter((k) => k >= oggi).length;
     out.push({ id: "giorni", label: "Timesheet", fatto: !vuoti.length, vuoti, restano });
   }
