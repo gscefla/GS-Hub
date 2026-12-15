@@ -38,17 +38,57 @@ export function htmlStato(tipo, s) {
     </select>${s.statoData && st.id !== "dainviare" ? `<span class="pr-quando">dal ${quando(s.statoData)}</span>` : ""}</span>`;
 }
 
-/** Barra sopra lo storico: conteggio in sospeso e filtro Tutte / In sospeso. */
-export function htmlFiltro(tipo, storico, filtro) {
-  const n = storico.filter((s) => inSospeso(tipo, s)).length;
-  return `<div class="Box-row pr-barra">
-    <span class="text-small ${n ? "" : "text-muted"}">${n ? `<strong>${n}</strong> in sospeso` : "Niente in sospeso"}</span>
-    <span class="spacer"></span>
-    <span class="BtnGroup">
-      <button type="button" class="btn btn-sm pr-filtro ${filtro === "tutte" ? "is-selected" : ""}" data-filtro="tutte">Tutte</button>
-      <button type="button" class="btn btn-sm pr-filtro ${filtro === "sospeso" ? "is-selected" : ""}" data-filtro="sospeso">In sospeso</button>
-    </span>
-  </div>`;
+const MESI = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+const MESI_APERTI = 3; // nelle concluse, i mesi più recenti aperti; i più vecchi restano chiusi
+
+/**
+ * Storico accorciato: in alto solo le pratiche in corso (stato non finale); quelle concluse (pagate,
+ * approvate, rifiutate) stanno sotto "Concluse (N)", chiuso, raggruppate per mese di creazione dal più recente.
+ * riga(s) = html di una voce. aperti = Map chiave → aperto/chiuso, che conserva le scelte fra un ridisegno e l'altro
+ * (chiavi: "concluse" e "AAAA-MM"). vuoto = testo quando non c'è niente nello storico.
+ */
+export function htmlStorico(tipo, storico, riga, aperti, { vuoto, nessunoInCorso }) {
+  if (!storico.length) return `<div class="Box-body text-small text-muted">${vuoto}</div>`;
+  const inCorso = storico.filter((s) => inSospeso(tipo, s));
+  const concluse = storico.filter((s) => !inSospeso(tipo, s));
+  const n = inCorso.length;
+  let html = `<div class="Box-row pr-barra">
+    <span class="text-small ${n ? "" : "text-muted"}">${n ? `<strong>${n}</strong> in corso` : "Niente in corso"}</span>
+  </div>` + (n ? inCorso.map(riga).join("") : `<div class="Box-body text-small text-muted">${nessunoInCorso}</div>`);
+  if (!concluse.length) return html;
+  const mesi = new Map();
+  for (const s of concluse) {
+    const k = String(s.creato || s.statoData || "").slice(0, 7) || "—";
+    if (!mesi.has(k)) mesi.set(k, []);
+    mesi.get(k).push(s);
+  }
+  const chiavi = [...mesi.keys()].sort().reverse();
+  const etichetta = (k) => /^\d{4}-\d{2}$/.test(k) ? `${MESI[+k.slice(5) - 1]} ${k.slice(0, 4)}` : "Senza data";
+  const aperto = (k, base) => (aperti.has(k) ? aperti.get(k) : base) ? "open" : "";
+  html += `<details class="pr-concluse" data-gruppo="concluse" ${aperto("concluse", false)}>
+    <summary class="Box-row pr-concluse-titolo"><span class="pr-freccia" aria-hidden="true"></span>Concluse <span class="Counter">${concluse.length}</span></summary>
+    ${chiavi.map((k, i) => `<details class="pr-mese" data-gruppo="${esc(k)}" ${aperto(k, i < MESI_APERTI)}>
+      <summary class="Box-row pr-mese-titolo"><span class="pr-freccia" aria-hidden="true"></span>${etichetta(k)} <span class="text-muted">· ${mesi.get(k).length}</span></summary>
+      ${mesi.get(k).map(riga).join("")}
+    </details>`).join("")}
+  </details>`;
+  return html;
+}
+
+/** Ricorda quali gruppi dello storico sono aperti (il ridisegno dopo un cambio di stato li conserva). */
+export function collegaGruppi(contenitore, aperti) {
+  contenitore.addEventListener("toggle", (e) => {
+    const d = e.target;
+    if (d.matches?.("details[data-gruppo]")) aperti.set(d.dataset.gruppo, d.open);
+  }, true);
+}
+
+/** Apre i gruppi che contengono la voce (arrivo dalla ricerca con ?vedi=id); true se ha cambiato qualcosa. */
+export function apriGruppiDi(tipo, voce, aperti) {
+  if (!voce || inSospeso(tipo, voce)) return false;
+  aperti.set("concluse", true);
+  aperti.set(String(voce.creato || voce.statoData || "").slice(0, 7) || "—", true);
+  return true;
 }
 
 /**
