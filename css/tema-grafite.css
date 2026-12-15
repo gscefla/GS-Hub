@@ -166,6 +166,8 @@ h1, h2, h3, .PageHead-title, .dash-title { letter-spacing: -0.02em; }
 @media (min-width: 1000px) and (max-width: 1439px) {
   .container { padding: 28px; }
   .layout { grid-template-columns: 260px minmax(0, 1fr); gap: 20px; }
+  /* colonna stretta a destra (Richieste): prima prendeva la regola sopra e il modulo restava largo 260px */
+  .layout.layout-right { grid-template-columns: minmax(0, 1fr) 296px; }
 }
 
 /* =====================================================================
@@ -689,3 +691,32 @@ a.dt-ricevuta:hover { background: var(--bg-3); text-decoration: none; }
   .pc-quando, .pc-controlli { grid-template-columns: 1fr; }
   .pc-quando .form-control { height: 42px; font-size: 16px; }
 }
+
+/* =====================================================================
+   Rubrica delle destinazioni (Rimborso km, dal 1.35.0)
+   ===================================================================== */
+.rk-da-rubrica { display: flex; align-items: flex-start; gap: 5px; margin-top: 4px; line-height: 1.4; }
+.rk-da-rubrica svg { width: 12px; height: 12px; fill: currentColor; flex: none; margin-top: 2px; }
+.rk-da-rubrica.is-ok { color: var(--success-fg); }
+.rk-da-rubrica .btn-link { padding: 0; border: 0; background: none; font: inherit; color: var(--accent-fg); cursor: pointer; }
+.rk-da-rubrica .btn-link:hover { text-decoration: underline; }
+.rk-rub-voce { display: flex; align-items: flex-start; gap: 4px; padding-right: 8px; }
+.rk-rub-voce:hover { background: var(--canvas-subtle); }
+button.rk-rub-usa {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 0; margin: 0; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 6px;
+}
+button.rk-rub-usa:focus-visible { outline: 2px solid var(--accent-emphasis); outline-offset: 3px; }
+.rk-rub-usa > * { display: block; max-width: 100%; }
+.rk-rub-form { display: flex; flex-direction: column; gap: 8px; background: var(--canvas-subtle); }
+.rk-rub-form .form-control { width: 100%; }
+.rk-rub-km { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rk-rub-voce[hidden] { display: none; }
+.rk-rub-form > label, .rk-rub-km label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--fg-muted); font-weight: 400; }
+.rk-lampo .form-control { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-emphasis) 35%, transparent); transition: box-shadow .3s; }
+@media (max-width: 700px) {
+  .rk-rub-form .form-control { height: 40px; font-size: 16px; }
+  .rk-rub-form .row .btn { flex: 1; height: 40px; }
+}
+#rk-rubrica-box .Box-header { flex-wrap: nowrap; }
+#rk-rubrica-box .Box-title { white-space: nowrap; }

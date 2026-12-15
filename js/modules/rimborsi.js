@@ -5,7 +5,8 @@
 // Dati: users/{uid}/rimborsi/{id} = { dati del modulo, ricevute: [{nome, importo, descrizione, driveId?, url?}],
 //        pdf?: {nome, driveId, url, dimensione, pagine}, drive?: {driveId, url} (cartella) }  ← storico
 
-import { h, esc, flash, icons, nuovoId } from "../core/ui.js";
+import { h, esc, flash, icons, nuovoId, annullabile } from "../core/ui.js";
+import { caricaDestinazioni, trovaDestinazione, salvaDestinazione, rimuoviDestinazione, destinazioneDa } from "../core/destinazioni.js";
 import { PERCORSO_RIMBORSI } from "../core/drive.js";
 import { mostraTrovato } from "../core/ricerca.js";
 import { parametri } from "../core/navigazione.js";
@@ -32,6 +33,9 @@ const ic = {
   copy: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>',
   check: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>',
   trash: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M11 1.75V3h2.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H5V1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75ZM4.496 6.675l.66 6.6a.25.25 0 0 0 .249.225h5.19a.25.25 0 0 0 .249-.225l.66-6.6a.75.75 0 0 1 1.492.149l-.66 6.6A1.748 1.748 0 0 1 10.595 15h-5.19a1.75 1.75 0 0 1-1.741-1.575l-.66-6.6a.75.75 0 1 1 1.492-.15ZM6.5 1.75V3h3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25Z"/></svg>',
+  pencil: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.61Zm.176 4.823L9.75 4.81l-6.286 6.287a.253.253 0 0 0-.064.108l-.558 1.953 1.953-.558a.253.253 0 0 0 .108-.064Zm1.238-3.763a.25.25 0 0 0-.354 0L10.811 3.75l1.439 1.44 1.263-1.263a.25.25 0 0 0 0-.354Z"/></svg>',
+  plus: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>',
+  pin: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="m12.596 11.596-3.535 3.536a1.5 1.5 0 0 1-2.122 0l-3.535-3.536a6.5 6.5 0 1 1 9.192-9.193 6.5 6.5 0 0 1 0 9.193Zm-1.06-8.132v-.001a5 5 0 1 0-7.072 7.072L8 14.07l3.536-3.534a5 5 0 0 0 0-7.072ZM8 9a2 2 0 1 1-.001-3.999A2 2 0 0 1 8 9Z"/></svg>',
   history: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="m.427 1.927 1.215 1.215a8.002 8.002 0 1 1-1.6 5.685.75.75 0 1 1 1.493-.154 6.5 6.5 0 1 0 1.18-4.458l1.358 1.358A.25.25 0 0 1 3.896 6H.25A.25.25 0 0 1 0 5.75V2.104a.25.25 0 0 1 .427-.177ZM7.75 4a.75.75 0 0 1 .75.75v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5A.75.75 0 0 1 7.75 4Z"/></svg>',
 };
 
@@ -67,6 +71,7 @@ export default {
       caricaClienti(store),
     ]);
     storico.sort((a, b) => String(b.creato || "").localeCompare(String(a.creato || "")));
+    let rubrica = await caricaDestinazioni(store, storico);
 
     const nominativo = nomeModuli(profilo);
     const base = { dataCompilazione: oggiIso(), dataIncarico: oggiIso(), dataFine: "", ditta: "", commessa: "", motivo: "",
@@ -90,7 +95,8 @@ export default {
               <div class="form-group"><label for="rk-fine">Fino al <span class="text-muted text-small">(se più giorni)</span></label>
                 <input class="form-control" type="date" id="rk-fine" name="dataFine" value="${esc(dati.dataFine)}"></div>
               <div class="form-group"><label for="rk-ditta">Presso la ditta</label>
-                <input class="form-control" id="rk-ditta" name="ditta" list="rk-elenco-ditte" value="${esc(dati.ditta)}" placeholder="es. Cefla Imola" required></div>
+                <input class="form-control" id="rk-ditta" name="ditta" list="rk-elenco-ditte" value="${esc(dati.ditta)}" placeholder="es. Cefla Imola" required>
+                <span class="note rk-da-rubrica" id="rk-da-rubrica" hidden></span></div>
               <div class="form-group"><label for="rk-commessa">Commessa</label>
                 <input class="form-control" id="rk-commessa" name="commessa" data-commessa="rk-elenco-commesse" autocomplete="off" value="${esc(dati.commessa)}" placeholder="Codice" required></div>
               <div class="form-group rk-largo"><label for="rk-motivo">Indirizzo della visita</label>
@@ -144,12 +150,17 @@ export default {
             <div class="Box-header"><span class="Box-title">${ic.history} Rimborsi generati</span></div>
             <div id="rk-storico"></div>
           </div>
+          <div class="Box" id="rk-rubrica-box">
+            <div class="Box-header"><span class="Box-title">${ic.pin} Rubrica destinazioni</span><span class="spacer"></span>
+              <button class="btn btn-sm" type="button" id="rk-rub-nuova" title="Aggiungi una destinazione">${ic.plus}<span>Nuova</span></button></div>
+            <div id="rk-rubrica"></div>
+          </div>
         </aside>
       </div>
       `));
     root.appendChild(h(`<div>
       <datalist id="rk-elenco-commesse">${elencoCommesse.map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
-      <datalist id="rk-elenco-ditte">${unici("ditta").map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
+      <datalist id="rk-elenco-ditte"></datalist>
       <datalist id="rk-elenco-auto">${unici("autoModello").map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
       <datalist id="rk-elenco-targhe">${unici("autoTarga").map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div>`));
 
@@ -180,6 +191,127 @@ export default {
     const aggiornaKm = () => { $("#rk-km-testo").textContent = testoKm(numero(form.elements.kmAndata.value), numero(form.elements.kmRitorno.value)) || "—"; };
     // (il campo "Altre spese" sta nel riquadro ricevute ma appartiene al form: ascolto sulla radice)
     root.addEventListener("input", (e) => { if (e.target.form === form) { aggiornaKm(); aggiornaStato(); } });
+
+    // ---- Rubrica delle destinazioni (core/destinazioni.js) ----
+    // Scrivendo una ditta che è in rubrica, indirizzo e km si compilano da soli. Si sovrascrivono solo i campi
+    // vuoti o quelli messi dalla rubrica stessa: quello che hai scritto tu resta. Generando il PDF la ditta
+    // entra in rubrica (o la aggiorna) con l'indirizzo e i km del modulo.
+    const CAMPI_RUB = [["motivo", "indirizzo"], ["kmAndata", "kmAndata"], ["kmRitorno", "kmRitorno"]];
+    let auto = {}; // campo → valore messo dalla rubrica
+    const valoreRub = (d, k) => (d[k] ? String(d[k]) : "");
+    const aggiornaNota = () => {
+      const nota = $("#rk-da-rubrica"), ditta = form.elements.ditta.value.trim();
+      const d = trovaDestinazione(rubrica, ditta);
+      if (!ditta) { nota.hidden = true; return; }
+      const uguali = d && CAMPI_RUB.every(([c, k]) => numeroOTesto(form.elements[c].value) === numeroOTesto(valoreRub(d, k)));
+      nota.hidden = false;
+      nota.classList.toggle("is-ok", !!uguali);
+      nota.innerHTML = !d ? `${ic.pin}<span>Nuova ditta: entra in rubrica quando generi il PDF.</span>`
+        : uguali ? `${ic.check}<span>Indirizzo e km dalla rubrica.</span>`
+        : `${ic.pencil}<span>Diversi dalla rubrica: generando il PDF la aggiorno. <button type="button" class="btn-link" id="rk-rub-ripristina">Usa quelli della rubrica</button></span>`;
+    };
+    const numeroOTesto = (v) => { const t = String(v ?? "").trim(); return t && !isNaN(numero(t)) && /^[\d.,\s]+$/.test(t) ? String(numero(t)) : t; };
+    const compilaDaRubrica = (forza = false) => {
+      const d = trovaDestinazione(rubrica, form.elements.ditta.value);
+      let cambiati = 0;
+      for (const [campo, k] of CAMPI_RUB) {
+        const el = form.elements[campo];
+        const libero = forza || !el.value.trim() || el.value === auto[campo];
+        if (!libero) continue;
+        const v = d ? valoreRub(d, k) : ""; // ditta non più in rubrica: si tolgono i valori che aveva messo lei
+        if (el.value !== v) { el.value = v; cambiati++; }
+        if (d) auto[campo] = v; else delete auto[campo];
+      }
+      if (d && forza && form.elements.ditta.value !== d.ditta) form.elements.ditta.value = d.ditta;
+      if (cambiati) { aggiornaKm(); aggiornaStato(); bozza.salva(); }
+      aggiornaNota();
+    };
+    form.elements.ditta.addEventListener("input", () => compilaDaRubrica());
+    // uscendo dal campo, "cefla imola" diventa "Cefla Imola" come in rubrica
+    form.elements.ditta.addEventListener("change", () => {
+      const d = trovaDestinazione(rubrica, form.elements.ditta.value);
+      if (d && form.elements.ditta.value !== d.ditta) { form.elements.ditta.value = d.ditta; bozza.salva(); }
+    });
+    form.addEventListener("input", (e) => { if (e.target.name !== "ditta") aggiornaNota(); });
+    root.addEventListener("click", (e) => { if (e.target.id === "rk-rub-ripristina") compilaDaRubrica(true); });
+
+    const renderRubrica = () => {
+      $("#rk-elenco-ditte").innerHTML = [...rubrica.map((d) => `<option value="${esc(d.ditta)}" label="${esc(d.indirizzo || d.ditta)}">`),
+        ...unici("ditta").filter((x) => !trovaDestinazione(rubrica, x)).map((x) => `<option value="${esc(x)}">`)].join("");
+      $("#rk-rubrica").innerHTML = rubrica.length ? rubrica.map((d) => `
+        <div class="Box-row rk-rub-voce" data-id="${esc(d.id)}">
+          <button type="button" class="rk-rub-usa" title="Usa nel modulo">
+            <strong class="text-truncate">${esc(d.ditta)}</strong>
+            <span class="text-small text-muted text-truncate">${esc(d.indirizzo || "Senza indirizzo")}</span>
+            <span class="text-small text-muted">${d.kmAndata || d.kmRitorno ? esc(testoKm(d.kmAndata, d.kmRitorno)) + " km" : "Km non indicati"}</span>
+          </button>
+          <span class="rk-azioni">
+            <button class="btn btn-sm btn-invisible rk-rub-modifica" type="button" title="Modifica" aria-label="Modifica">${ic.pencil}</button>
+            <button class="btn btn-sm btn-invisible btn-danger rk-rub-elimina" type="button" title="Togli dalla rubrica" aria-label="Togli dalla rubrica">${ic.trash}</button>
+          </span>
+        </div>`).join("")
+        : `<div class="Box-body text-small text-muted">Qui restano le ditte che visiti, con indirizzo e km. Una ditta entra da sola quando generi il PDF; poi, scrivendola nel modulo, indirizzo e km si compilano.</div>`;
+      aggiornaNota();
+    };
+    // Modifica e aggiunta: un piccolo modulo al posto della riga (o in cima, per una nuova)
+    const formRubrica = (d) => h(`
+      <form class="Box-row rk-rub-form" data-id="${esc(d.id || "")}" autocomplete="off">
+        <label><span>Ditta</span><input class="form-control form-control-sm" name="ditta" value="${esc(d.ditta)}" placeholder="es. Cefla Imola" required></label>
+        <label><span>Indirizzo</span><input class="form-control form-control-sm" name="indirizzo" value="${esc(d.indirizzo)}" placeholder="Via, numero, città"></label>
+        <div class="rk-rub-km">
+          <label><span>Km andata</span><input class="form-control form-control-sm" type="number" inputmode="decimal" min="0" step="0.1" name="kmAndata" value="${esc(d.kmAndata || "")}"></label>
+          <label><span>Km ritorno</span><input class="form-control form-control-sm" type="number" inputmode="decimal" min="0" step="0.1" name="kmRitorno" value="${esc(d.kmRitorno || "")}"></label>
+        </div>
+        <div class="row"><button class="btn btn-sm btn-primary" type="submit">Salva</button>
+          <button class="btn btn-sm rk-rub-annulla" type="button">Annulla</button></div>
+      </form>`);
+    const apriFormRubrica = (d, posto) => {
+      $("#rk-rubrica .rk-rub-form")?.remove();
+      $("#rk-rubrica").querySelectorAll(".rk-rub-voce[hidden]").forEach((x) => { x.hidden = false; });
+      const f = formRubrica(d);
+      if (posto) { posto.hidden = true; posto.after(f); } else $("#rk-rubrica").prepend(f);
+      f.elements[d.ditta ? "indirizzo" : "ditta"].focus();
+    };
+    $("#rk-rub-nuova").addEventListener("click", () => {
+      // nuova voce: parte dalla ditta del modulo, se non è già in rubrica
+      const m = leggi();
+      apriFormRubrica(m.ditta && !trovaDestinazione(rubrica, m.ditta) ? destinazioneDa(m) : { ditta: "", indirizzo: "" });
+    });
+    $("#rk-rubrica").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target, id = f.dataset.id || null, el = f.elements;
+      const dati = { ditta: el.ditta.value, indirizzo: el.indirizzo.value, kmAndata: el.kmAndata.value, kmRitorno: el.kmRitorno.value };
+      try {
+        const voce = await salvaDestinazione(store, dati, id);
+        rubrica = rubrica.filter((x) => x.id !== id && x.id !== voce.id).concat(voce).sort((a, b) => a.ditta.localeCompare(b.ditta, "it"));
+        renderRubrica();
+        flash(id ? "Destinazione aggiornata." : "Destinazione aggiunta alla rubrica.", "success", 2200);
+      } catch (err) { console.error(err); flash("Non riesco a salvare: " + (err.code || err.message), "error"); }
+    });
+    $("#rk-rubrica").addEventListener("click", (e) => {
+      if (e.target.closest(".rk-rub-annulla")) { renderRubrica(); return; }
+      const riga = e.target.closest(".rk-rub-voce");
+      const d = riga && rubrica.find((x) => x.id === riga.dataset.id);
+      if (!d) return;
+      if (e.target.closest(".rk-rub-modifica")) { apriFormRubrica(d, riga); return; }
+      if (e.target.closest(".rk-rub-elimina")) {
+        rubrica = rubrica.filter((x) => x !== d); renderRubrica();
+        rimuoviDestinazione(store, d.id).catch((err) => flash("Non riesco a togliere: " + (err.code || err.message), "error"));
+        annullabile(`${d.ditta} tolta dalla rubrica.`, async () => {
+          const { id, ...v } = d; await salvaDestinazione(store, v);
+          rubrica = rubrica.concat(d).sort((a, b) => a.ditta.localeCompare(b.ditta, "it")); renderRubrica();
+        });
+        return;
+      }
+      if (e.target.closest(".rk-rub-usa")) {
+        // usa nel modulo: ditta, indirizzo e km (sovrascrive quelli scritti)
+        form.elements.ditta.value = d.ditta;
+        compilaDaRubrica(true);
+        if (matchMedia("(max-width: 900px)").matches) form.elements.ditta.scrollIntoView({ block: "center", behavior: "smooth" });
+        form.elements.ditta.closest(".form-group").classList.add("rk-lampo");
+        setTimeout(() => form.elements.ditta.closest(".form-group")?.classList.remove("rk-lampo"), 1200);
+      }
+    });
 
     // ---- Ricevute ----
     const renderRicevute = () => {
@@ -272,8 +404,8 @@ export default {
       for (const k of ["dataIncarico", "dataFine", "ditta", "commessa", "motivo", "prestazione", "kmAndata", "kmRitorno", "autoModello", "autoTarga", "dataCompilazione", "nominativo"])
         form.elements[k].value = v[k] ?? "";
       ricevute.forEach((r) => r.anteprima && URL.revokeObjectURL(r.anteprima));
-      ricevute = [];
-      renderRicevute(); aggiornaKm();
+      ricevute = []; auto = {};
+      renderRicevute(); aggiornaKm(); aggiornaNota();
       // aggiornaStato() toglierebbe il PDF appena generato: lo si tiene da parte
       const r = risultato; risultato = null;
       form.elements.commessa.dispatchEvent(new Event("input", { bubbles: true })); // toglie il cliente accanto al codice
@@ -312,6 +444,12 @@ export default {
         const voce = { ...d, ricevute: rics.map((r, i) => ({ nome: ricevute[i].nome, importo: r.importo, descrizione: r.descrizione })),
           totaleSpese: righeSpese(rics).reduce((s, r) => s + r.importo, 0), nomeFile: nome, creato: new Date().toISOString(), stato: "dainviare" };
         const id = nuovoId();
+        salvaDestinazione(store, { ditta: d.ditta, indirizzo: d.motivo, kmAndata: d.kmAndata, kmRitorno: d.kmRitorno }).then((v) => {
+          if (!v) return;
+          rubrica = rubrica.filter((x) => x.id !== v.id).concat(v).sort((a, b) => a.ditta.localeCompare(b.ditta, "it"));
+          CAMPI_RUB.forEach(([c]) => { auto[c] = form.elements[c].value; });
+          renderRubrica();
+        }).catch((e) => console.warn("Rubrica non aggiornata", e));
         const file = [{ nome, bytes, tipo: "application/pdf" }, ...rics.map((r, i) => ({
           nome: nomeRicevuta(nome, i, r.tipo), bytes: r.bytes, tipo: r.tipo === "pdf" ? "application/pdf" : "image/jpeg" }))];
         const pagine = 3 + rics.length;
@@ -421,7 +559,7 @@ export default {
       form.elements.commessa.dispatchEvent(new Event("input", { bubbles: true })); // cliente accanto al codice
       flash("Ho ripreso il rimborso che stavi compilando. Per ricominciare usa Svuota campi.", "info", 5000);
     }
-    renderRicevute(); renderStorico(); aggiornaKm(); aggiornaStato();
+    renderRicevute(); renderStorico(); renderRubrica(); aggiornaKm(); aggiornaStato();
     if (daStorico) flash("Dati ricaricati dal rimborso del " + dataBreve(daStorico.dataIncarico) + ". Aggiungi le ricevute.", "info");
 
     return () => { bozza.subito(); ricevute.forEach((r) => r.anteprima && URL.revokeObjectURL(r.anteprima)); if (risultato) URL.revokeObjectURL(risultato.url); };
