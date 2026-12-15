@@ -40,7 +40,9 @@ function periodoProposto(anno, mese) {
  */
 export function apriUte(o) {
   const { store, profilo } = o;
-  const p = periodoProposto(o.anno, o.mese);
+  // o.da / o.a (dalla chiusura del mese in Dashboard): periodo già scelto, anche a cavallo di due mesi
+  const fisso = /^\d{4}-\d{2}-\d{2}$/.test(o.da || "") && /^\d{4}-\d{2}-\d{2}$/.test(o.a || "") && o.da <= o.a;
+  const p = fisso ? { ...periodoProposto(o.anno, o.mese), da: o.da, a: o.a } : periodoProposto(o.anno, o.mese);
   const nome = nomeModuli(profilo);
   const dlg = document.createElement("dialog");
   dlg.className = "Dettaglio Ute";
@@ -49,6 +51,7 @@ export function apriUte(o) {
   const scorciatoie = [
     { id: "mese", label: `${MESI[o.mese]} ${o.anno}`, da: `${o.anno}-${pad(o.mese + 1)}-01`, a: iso(new Date(o.anno, o.mese + 1, 0)) },
   ];
+  if (fisso && (o.da !== scorciatoie[0].da || o.a !== scorciatoie[0].a)) scorciatoie.unshift({ id: "chiusura", label: `Chiusura ${dataBreve(o.da)} → ${dataBreve(o.a)}`, da: o.da, a: o.a });
   if (p.ultimo) scorciatoie.unshift({ id: "dopo", label: `Dopo l'ultimo UTE (${dataBreve(p.ultimo)})`, da: piuUno(p.ultimo), a: iso(new Date()) });
 
   dlg.innerHTML = `
