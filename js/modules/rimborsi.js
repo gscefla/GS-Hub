@@ -236,7 +236,7 @@ export default {
     root.addEventListener("click", (e) => { if (e.target.id === "rk-rub-ripristina") compilaDaRubrica(true); });
 
     const renderRubrica = () => {
-      $("#rk-elenco-ditte").innerHTML = [...rubrica.map((d) => `<option value="${esc(d.ditta)}" label="${esc(d.indirizzo || d.ditta)}">`),
+      $("#rk-elenco-ditte").innerHTML = [...rubrica.map((d) => `<option value="${esc(d.ditta)}">`),
         ...unici("ditta").filter((x) => !trovaDestinazione(rubrica, x)).map((x) => `<option value="${esc(x)}">`)].join("");
       $("#rk-rubrica").innerHTML = rubrica.length ? rubrica.map((d) => `
         <div class="Box-row rk-rub-voce" data-id="${esc(d.id)}">
