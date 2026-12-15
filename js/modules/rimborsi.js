@@ -202,7 +202,7 @@ export default {
     const aggiornaNota = () => {
       const nota = $("#rk-da-rubrica"), ditta = form.elements.ditta.value.trim();
       const d = trovaDestinazione(rubrica, ditta);
-      if (!ditta) { nota.hidden = true; return; }
+      if (!ditta) { nota.hidden = true; nota.innerHTML = ""; return; }
       const uguali = d && CAMPI_RUB.every(([c, k]) => numeroOTesto(form.elements[c].value) === numeroOTesto(valoreRub(d, k)));
       nota.hidden = false;
       nota.classList.toggle("is-ok", !!uguali);
@@ -236,7 +236,7 @@ export default {
     root.addEventListener("click", (e) => { if (e.target.id === "rk-rub-ripristina") compilaDaRubrica(true); });
 
     const renderRubrica = () => {
-      $("#rk-elenco-ditte").innerHTML = [...rubrica.map((d) => `<option value="${esc(d.ditta)}" label="${esc(d.indirizzo || d.ditta)}">`),
+      $("#rk-elenco-ditte").innerHTML = [...rubrica.map((d) => `<option value="${esc(d.ditta)}">`),
         ...unici("ditta").filter((x) => !trovaDestinazione(rubrica, x)).map((x) => `<option value="${esc(x)}">`)].join("");
       $("#rk-rubrica").innerHTML = rubrica.length ? rubrica.map((d) => `
         <div class="Box-row rk-rub-voce" data-id="${esc(d.id)}">
