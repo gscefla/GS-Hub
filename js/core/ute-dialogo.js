@@ -2,13 +2,14 @@
 // in "GS Hub/Timesheet/UTE". Stesso stile del dettaglio delle pratiche (su telefono a tutto schermo).
 
 import { registraPopup } from "./navigazione.js";
-import { esc, flash, icons } from "./ui.js";
+import { esc, flash, icons, nuovoId } from "./ui.js";
 import { ic, driveDisponibile, salvaSuDrive } from "./dettaglio.js";
 import { DriveScaduto, DrivePermesso, MSG_PERMESSO } from "./drive.js";
 import { creaUte, righeUte, nomeFileUte, PERCORSO_UTE } from "./ute.js";
 import { nomeModuli } from "./profilo.js";
 
 const COLLEZIONE = "presenze";
+const COLL_UTE = "ute";         // report generati { da, a, creato, nome }: li legge la chiusura del mese (core/chiusura.js)
 const ULTIMO = "gs:ute-ultimo"; // ultimo giorno esportato (AAAA-MM-GG), per proporre il periodo successivo
 const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
 const TIPO_XLS = "application/vnd.ms-excel";
@@ -205,6 +206,8 @@ export function apriUte(o) {
     a.href = u; a.download = nomeF; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 4000);
     try { localStorage.setItem(ULTIMO, inA.value); } catch {}
+    // si ricorda nel database, per la chiusura del mese in Dashboard (core/chiusura.js)
+    store.set(COLL_UTE, nuovoId(), { da: inDa.value, a: inA.value, creato: Date.now(), nome: nomeF }).catch((err) => console.warn("UTE non registrato", err));
     const esito = $(".ute-esito");
     const ok = (testo, link) => `<div class="dt-drive"><span class="dt-drive-testo dt-ok">${ic.check}${esc(testo)}</span>${link || ""}</div>`;
     if (!conDrive) { esito.innerHTML = ok("File scaricato"); b.disabled = false; return; }

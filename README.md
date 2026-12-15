@@ -12,6 +12,7 @@ Il mio assistente per il lavoro: web app personale pubblicata su GitHub Pages, c
 - Questa settimana a colonne (un clic apre il giorno nel Timesheet), giorni da compilare, attività in scadenza, ore per commessa del mese.
 - Riquadro **Richieste in sospeso**: lo stato si cambia da qui, i contatori aprono lo storico già filtrato.
 - Promemoria in cima per le attività scadute, in scadenza oggi o domani (si nasconde fino al giorno dopo).
+- **Chiusura del mese**: a cavallo della fine del mese un riquadro dice cosa manca per chiuderlo (giorni vuoti del Timesheet, report UTE, rimborsi km e ferie/permessi ancora da inviare), con il pulsante per sistemare ogni voce. Quando compare (da 0 a 5 giorni lavorativi prima della fine, fino a un giorno del mese dopo) e cosa controlla si sceglie in Profilo → Chiusura del mese. I report UTE generati si ricordano (collezione `ute`); "Già fatto" segna quello fatto fuori dall'app.
 
 ### Timesheet (presenze)
 - Tabella del mese: ore (accetta `8`, `7,5`, `7:30`), tipo (Ufficio, Smart working, Trasferta, Permesso, Ferie, Malattia, Festivo), commessa e note. Salvataggio automatico a ogni modifica.
@@ -94,6 +95,7 @@ js/core/commesse.js        elenco e anagrafica commesse condivisi tra i moduli
 js/core/suggerimenti-commesse.js  suggerimenti nei campi commessa (codice e cliente)
 js/core/profilo.js         campi e lettura del profilo, colori del monogramma
 js/core/promemoria.js      scadenze delle to-do (Dashboard e numero nel menu)
+js/core/chiusura.js        chiusura del mese: quando mostrarla e cosa manca
 js/core/pratiche.js        stato di rimborsi e richieste (da inviare → inviata → …)
 js/core/ferie-timesheet.js ferie approvate segnate nel Timesheet
 js/core/rimborso-pdf.js, richiesta-pdf.js, firma.js   generazione dei PDF
