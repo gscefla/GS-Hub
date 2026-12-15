@@ -601,6 +601,11 @@ export default {
       if (m && +m[2] >= 1 && +m[2] <= 12) await vaiA(+m[1], +m[2] - 1);
       else await vaiA(state.anno, state.mese);
     }
+    // #/presenze?m=AAAA-MM&ute=1 (dalla chiusura del mese in Dashboard): apre subito la finestra UTE di quel mese
+    if (params?.get("ute")) {
+      parametri({ ute: null });
+      apriUte({ store, profilo, anno: state.anno, mese: state.mese, festivita, isWeekend });
+    }
 
     // Passando da telefono a schermo largo (o ruotando) ridisegna la mappa
     const alCambio = () => renderHeatmap();

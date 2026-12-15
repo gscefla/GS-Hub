@@ -4,6 +4,8 @@ import { cancellaBozzeUtente } from "../core/bozze.js";
 import { h, esc, flash, monogramma, icons, titoloPagina } from "../core/ui.js";
 import { statoDrive, iconaDrive } from "../core/stato-sync.js";
 import { onDrive, cartellaPrincipale } from "../core/drive.js";
+import { impostazioni, CONTROLLI, descriviPeriodo } from "../core/chiusura.js";
+import { parametri } from "../core/navigazione.js";
 import { CAMPI_PROFILO, COLL_PROFILO, ID_PROFILO, nomeCompleto, COLORI_MONOGRAMMA, coloreMonogramma } from "../core/profilo.js";
 
 const iconaPersona = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M10.561 8.073a6.005 6.005 0 0 1 3.432 5.142.75.75 0 1 1-1.498.07 4.5 4.5 0 0 0-8.99 0 .75.75 0 0 1-1.498-.07 6.004 6.004 0 0 1 3.431-5.142 3.999 3.999 0 1 1 5.123 0ZM10.5 5a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"/></svg>';
@@ -13,7 +15,7 @@ export default {
   title: "Profilo",
   icon: iconaPersona,
 
-  async render(root, { store, user, profilo, aggiornaProfilo }) {
+  async render(root, { store, user, profilo, aggiornaProfilo, params }) {
     const campo = (c) => {
       if (c.sezione) return `<h3 class="form-section">${esc(c.sezione)}</h3>`;
       const v = profilo[c.id] ?? "";
@@ -60,6 +62,7 @@ export default {
               <option value="light" ${localStorage.getItem("gs:tema") === "light" ? "selected" : ""}>Light</option>
             </select>
           </div>
+          <div class="profilo-esci profilo-chiusura" id="p-chiusura"></div>
           ${typeof store.collegaDrive === "function" ? `<div class="profilo-esci" id="p-drive"></div>` : ""}
           ${store.mode === "firebase" ? `<div class="profilo-esci">
             <div><strong>Esci da GS Hub</strong><div class="text-small text-muted">Connesso come ${esc(user.email || "")}</div></div>
@@ -67,6 +70,49 @@ export default {
           </div>` : ""}
         </section>
       </div>`));
+
+    // Chiusura del mese: quando compare in Dashboard e cosa controlla. Si salva da sola a ogni modifica.
+    const boxChiusura = root.querySelector("#p-chiusura");
+    const disegnaChiusura = () => {
+      const c = impostazioni(profilo);
+      const opz = (val, scelte) => scelte.map(([v, t]) => `<option value="${v}" ${Number(val) === v ? "selected" : ""}>${t}</option>`).join("");
+      boxChiusura.innerHTML = `
+        <div class="pc-testa">
+          <div><strong>Chiusura del mese</strong><div class="text-small text-muted">Promemoria in Dashboard per chiudere il mese: giorni compilati, report UTE, pratiche da inviare.</div></div>
+          <label class="pc-interruttore"><input type="checkbox" id="pc-attiva" ${c.attiva ? "checked" : ""}><span>Mostra</span></label>
+        </div>
+        <div class="pc-corpo" ${c.attiva ? "" : "hidden"}>
+          <div class="pc-quando">
+            <div class="form-group"><label for="pc-da">Compare da</label>
+              <select class="form-control" id="pc-da">${opz(c.giorniPrima, [[5, "5 giorni lavorativi prima della fine"], [4, "4 giorni lavorativi prima della fine"], [3, "3 giorni lavorativi prima della fine"], [2, "2 giorni lavorativi prima della fine"], [1, "l'ultimo giorno lavorativo del mese"], [0, "il primo giorno del mese dopo"]])}</select></div>
+            <div class="form-group"><label for="pc-a">Fino al</label>
+              <select class="form-control" id="pc-a">${opz(c.finoAl, [1, 2, 3, 5, 7, 10, 15].map((g) => [g, `${g} del mese dopo`]))}</select></div>
+          </div>
+          <div class="pc-controlli" role="group" aria-label="Cosa controllare">
+            ${CONTROLLI.map((k) => `<label class="pc-check"><input type="checkbox" data-controllo="${k.id}" ${c[k.id] ? "checked" : ""}><span>${esc(k.label)}</span></label>`).join("")}
+          </div>
+        </div>
+        <div class="text-small text-muted pc-quando-testo">${esc(descriviPeriodo(c))}</div>`;
+    };
+    disegnaChiusura();
+    boxChiusura.addEventListener("change", async () => {
+      const chiusura = {
+        attiva: boxChiusura.querySelector("#pc-attiva").checked,
+        giorniPrima: Number(boxChiusura.querySelector("#pc-da").value),
+        finoAl: Number(boxChiusura.querySelector("#pc-a").value),
+      };
+      boxChiusura.querySelectorAll("[data-controllo]").forEach((x) => { chiusura[x.dataset.controllo] = x.checked; });
+      profilo = { ...profilo, chiusura };
+      aggiornaProfilo(profilo);
+      disegnaChiusura();
+      try { await store.update(COLL_PROFILO, ID_PROFILO, { chiusura }); flash("Chiusura del mese salvata.", "success"); }
+      catch (err) { console.error(err); flash("Impostazione non salvata: " + (err.code || err.message), "error", 6000); }
+    });
+    // #/profilo?sezione=chiusura (dalla Dashboard): porta al riquadro
+    if (params?.get("sezione") === "chiusura") {
+      parametri({ sezione: null });
+      requestAnimationFrame(() => { boxChiusura.scrollIntoView({ block: "center" }); boxChiusura.classList.add("is-evidenziato"); });
+    }
 
     // Google Drive: collega / scollega. Il riquadro si aggiorna da solo (caricamenti, scadenza dell'accesso).
     const boxDrive = root.querySelector("#p-drive");
@@ -169,6 +215,7 @@ export default {
       btn.disabled = true;
       try {
         if (profilo.colore) dati.colore = profilo.colore; // set riscrive tutto: il colore scelto non va perso
+        if (profilo.chiusura) dati.chiusura = profilo.chiusura; // e nemmeno le impostazioni della chiusura del mese
         await store.set(COLL_PROFILO, ID_PROFILO, dati);
         aggiornaProfilo({ ...profilo, ...dati });
         flash("Profilo salvato.", "success");

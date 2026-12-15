@@ -4,6 +4,7 @@ import { apriRimborso, apriRichiesta } from "../core/dettaglio-pratiche.js";
 import { bell, scadenzeVicine, aggiornaBadgeTodo, riassunto, nascostoOggi, nascondiOggi, htmlVoce, chiudi } from "../core/promemoria.js";
 import { h, esc, flash, icons, monogramma, annullabile, nuovoId } from "../core/ui.js";
 import { nomeCompleto, oreStandard } from "../core/profilo.js";
+import { impostazioni, meseDaChiudere, controlli, nascostaOggi, nascondiOggi as nascondiChiusura, MESI as MESI_C, COLL_UTE, lavorativi } from "../core/chiusura.js";
 import { caricaCommesse, registraCommessa, caricaClienti, htmlCommessa, chiaveCommessa } from "../core/commesse.js";
 import {
   TIPI, TIPI_ASSENZA, iso, oggiIso, festivita, settimanaIso, isWeekend,
@@ -43,17 +44,18 @@ export default {
     // Lunedì della settimana corrente
     const lun = new Date(now); lun.setHours(0, 0, 0, 0); lun.setDate(lun.getDate() - ((lun.getDay() + 6) % 7));
 
-    let records = {}, todo = [], commesse = [], rimborsi = [], richieste = [], clienti = new Map();
+    let records = {}, todo = [], commesse = [], rimborsi = [], richieste = [], clienti = new Map(), ute = [];
     try {
-      const [pres, td, cm, rb, rq, cli] = await Promise.all([
+      const [pres, td, cm, rb, rq, cli, ut] = await Promise.all([
         store.listRange("presenze", "data", `${anno - 1}-12-01`, `${anno}-12-31`),
         store.list("todo"),
         caricaCommesse(store),
         store.list("rimborsi").catch(() => []),
         store.list("richieste").catch(() => []),
         caricaClienti(store),
+        store.list(COLL_UTE).catch(() => []),
       ]);
-      clienti = cli;
+      clienti = cli; ute = ut;
       records = Object.fromEntries(pres.map((r) => [r.data, r]));
       todo = td; commesse = cm; rimborsi = rb; richieste = rq;
     } catch (e) {
@@ -105,6 +107,8 @@ export default {
         </div>
         <!-- Promemoria: attività scadute, in scadenza oggi o domani (compare solo se ce ne sono) -->
         <div id="dash-promemoria"></div>
+        <!-- Chiusura del mese: compare a cavallo della fine del mese (quando: Profilo → Chiusura del mese) -->
+        <div id="dash-chiusura"></div>
         <!-- Riepilogo numerico: settimana, mese, saldo e giorni da compilare -->
         <div class="dash-kpi" id="dash-kpi"></div>
         <div class="dash-grid">
@@ -241,6 +245,7 @@ export default {
 
     // Pratiche in sospeso: rimborsi km non pagati/rifiutati, richieste non approvate/rifiutate.
     function renderPratiche() {
+      renderChiusura(); // i rimborsi e le richieste da inviare contano anche nella chiusura del mese
       const fmtB = (k) => (k ? `${k.slice(8, 10)}/${k.slice(5, 7)}/${k.slice(2, 4)}` : "");
       const eur = (n) => "€ " + (Number(n) || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const voci = [
@@ -368,6 +373,57 @@ export default {
               <span class="spacer"></span><strong>${fmtOre(o)}h</strong></div>
             <div class="dash-bar"><span style="width:${((o / tot) * 100).toFixed(0)}%"></span></div>
           </a>`).join("") : `<div class="Box-body text-muted text-small">Nessuna ora assegnata a una commessa questo mese.</div>`}`;
+    }
+
+    // Chiusura del mese: cosa manca per chiudere il mese (giorni vuoti, UTE, pratiche da inviare).
+    // "×" la nasconde fino a domani; "Già fatto" sul report UTE lo segna come generato per quel mese.
+    function renderChiusura() {
+      const box = $("#dash-chiusura");
+      const imp = impostazioni(profilo);
+      const m = meseDaChiudere(imp, now);
+      if (!m || nascostaOggi(oggi)) { box.className = ""; box.innerHTML = ""; return; }
+      const voci = controlli(m.anno, m.mese, imp, { records, ute, rimborsi, richieste, primoCompilato }, now);
+      if (!voci.length) { box.className = ""; box.innerHTML = ""; return; }
+      const nomeMese = MESI_C[m.mese], mm = `${m.anno}-${String(m.mese + 1).padStart(2, "0")}`;
+      const fatte = voci.filter((v) => v.fatto).length, tutto = fatte === voci.length;
+      const ok = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>';
+      const dettaglio = (v) => {
+        if (v.id === "giorni") return v.fatto
+          ? { testo: v.restano ? `Compilato fino a ieri · ancora ${v.restano} ${v.restano === 1 ? "giorno" : "giorni"} nel mese` : "Tutti i giorni lavorativi compilati" }
+          : { testo: `${v.vuoti.length} ${v.vuoti.length === 1 ? "giorno vuoto" : "giorni vuoti"}: ${v.vuoti.slice(0, 3).map(fmtData).join(", ")}${v.vuoti.length > 3 ? "…" : ""}`, href: `#/presenze?g=${v.vuoti[0]}`, azione: "Compila" };
+        if (v.id === "ute") return v.fatto
+          ? { testo: v.ultimo?.manuale ? "Segnato come fatto" : v.ultimo?.creato ? `Generato il ${new Date(v.ultimo.creato).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}` : "Generato" }
+          : { testo: v.scoperti.length < lavorativi(m.anno, m.mese).length ? `Mancano ${v.scoperti.length} giorni dal ${fmtData(v.scoperti[0])}` : `Non ancora generato per ${nomeMese}`,
+              href: `#/presenze?m=${mm}&ute=1`, azione: "Genera", gia: true };
+        const tipo = v.id === "rimborsi" ? "km" : "ferie";
+        return v.fatto ? { testo: "Niente da inviare" } : { testo: `${v.n} da inviare`, href: `#/richieste/${tipo}?filtro=sospeso`, azione: "Apri" };
+      };
+      box.className = `Box chiusura ${tutto ? "is-fatto" : ""}`;
+      box.innerHTML = `
+        <div class="Box-header chiusura-head">
+          <span class="Box-title">${icons.calendar} Chiusura di ${nomeMese}</span>
+          <span class="Label ${tutto ? "Label--success" : "Label--attention"}">${tutto ? "Tutto in regola" : `${fatte} di ${voci.length} fatte`}</span>
+          <span class="spacer"></span>
+          <a class="text-small chiusura-imposta" href="#/profilo?sezione=chiusura" title="Scegli quando mostrarla e cosa controllare">Impostazioni</a>
+          <button type="button" class="promemoria-chiudi" title="Nascondi fino a domani" aria-label="Nascondi fino a domani">${chiudi}</button>
+        </div>
+        <div class="chiusura-voci">
+          ${voci.map((v) => { const d = dettaglio(v); return `
+            <div class="chiusura-voce ${v.fatto ? "is-fatto" : ""}" data-id="${v.id}">
+              <span class="chiusura-segno">${v.fatto ? ok : ""}</span>
+              <div class="chiusura-testo"><strong>${esc(v.label)}</strong><span class="text-small text-muted">${esc(d.testo)}</span></div>
+              ${d.href ? `<div class="chiusura-azioni">${d.gia ? `<button type="button" class="btn btn-sm btn-invisible chiusura-gia" title="Il report di ${nomeMese} l'hai già fatto fuori da GS Hub">Già fatto</button>` : ""}<a class="btn btn-sm" href="${d.href}">${esc(d.azione)}</a></div>` : ""}
+            </div>`; }).join("")}
+        </div>`;
+      box.querySelector(".promemoria-chiudi").addEventListener("click", () => { nascondiChiusura(oggi); renderChiusura(); });
+      box.querySelector(".chiusura-gia")?.addEventListener("click", async () => {
+        const id = nuovoId();
+        const rec = { da: `${mm}-01`, a: iso(new Date(m.anno, m.mese + 1, 0)), creato: Date.now(), manuale: true };
+        try {
+          await store.set(COLL_UTE, id, rec); ute.push({ id, ...rec }); renderChiusura();
+          annullabile(`Report UTE di ${nomeMese} segnato come fatto.`, async () => { await store.remove(COLL_UTE, id); ute = ute.filter((u) => u.id !== id); renderChiusura(); });
+        } catch (err) { console.error(err); flash("Salvataggio non riuscito.", "error"); }
+      });
     }
 
     function aggiornaTutto() { renderPromemoria(); renderKpi(); renderOggi(); renderSettimana(); renderPratiche(); renderTodo(); renderCommesse(); }
