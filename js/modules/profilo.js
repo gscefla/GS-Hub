@@ -6,6 +6,9 @@ import { statoDrive, iconaDrive } from "../core/stato-sync.js";
 import { onDrive, cartellaPrincipale } from "../core/drive.js";
 import { impostazioni, CONTROLLI, descriviPeriodo } from "../core/chiusura.js";
 import { parametri } from "../core/navigazione.js";
+import { impostazioni as impBackup, statoBackup, onBackup, backupOra, salvaImpostazioni, messaggioErrore, copertura,
+  quandoBackup, fmtPeso, giorniDa, caricaStato, SCELTE_FREQUENZA, SCELTE_COPIE, ICONA_BACKUP } from "../core/backup.js";
+import { apriRipristino } from "../core/backup-dialogo.js";
 import { CAMPI_PROFILO, COLL_PROFILO, ID_PROFILO, nomeCompleto, COLORI_MONOGRAMMA, coloreMonogramma } from "../core/profilo.js";
 
 const iconaPersona = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M10.561 8.073a6.005 6.005 0 0 1 3.432 5.142.75.75 0 1 1-1.498.07 4.5 4.5 0 0 0-8.99 0 .75.75 0 0 1-1.498-.07 6.004 6.004 0 0 1 3.431-5.142 3.999 3.999 0 1 1 5.123 0ZM10.5 5a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"/></svg>';
@@ -63,7 +66,8 @@ export default {
             </select>
           </div>
           <div class="profilo-esci profilo-chiusura" id="p-chiusura"></div>
-          ${typeof store.collegaDrive === "function" ? `<div class="profilo-esci" id="p-drive"></div>` : ""}
+          ${typeof store.collegaDrive === "function" ? `<div class="profilo-esci" id="p-drive"></div>
+            <div class="profilo-esci profilo-chiusura profilo-backup" id="p-backup"></div>` : ""}
           ${store.mode === "firebase" ? `<div class="profilo-esci">
             <div><strong>Esci da GS Hub</strong><div class="text-small text-muted">Connesso come ${esc(user.email || "")}</div></div>
             <button class="btn btn-danger" type="button" id="p-esci">${icons.signOut} Esci</button>
@@ -161,6 +165,66 @@ export default {
       }
     });
 
+    // Backup dei dati su Drive (core/backup.js): ultimo backup, Fai ora, Ripristina, ogni quanto e quante copie
+    const boxBackup = root.querySelector("#p-backup");
+    const disegnaBackup = () => {
+      if (!boxBackup) return;
+      const imp = impBackup(profilo), st = statoBackup(), u = st.ultimo;
+      const opz = (val, scelte) => scelte.map(([v, t]) => `<option value="${v}" ${Number(val) === v ? "selected" : ""}>${t}</option>`).join("");
+      const gg = giorniDa(u);
+      const ultimo = st.inCorso ? `<span class="dt-giro"></span> Backup in corso…`
+        : u?.quando ? `Ultimo backup: <strong>${esc(quandoBackup(u.quando))}</strong>${gg >= 1 ? ` (${gg === 1 ? "ieri" : `${gg} giorni fa`})` : ""} · ${fmtPeso(u.dimensione || 0)}`
+        : st.caricato ? "Nessun backup ancora." : "";
+      boxBackup.innerHTML = `
+        <div class="pc-testa">
+          <div><strong class="profilo-drive-tit">${ICONA_BACKUP} Backup dei dati</strong>
+            <div class="text-small text-muted">Una copia di tutti i tuoi dati (Timesheet, commesse, attività, pratiche, rubrica, profilo) nella cartella GS Hub/Backup del tuo Drive.</div></div>
+          <label class="pc-interruttore"><input type="checkbox" id="pb-attivo" ${imp.attivo ? "checked" : ""}><span>Automatico</span></label>
+        </div>
+        <div class="pc-corpo" ${imp.attivo ? "" : "hidden"}>
+          <div class="pc-quando pb-quando">
+            <div class="form-group"><label for="pb-ogni">Quando</label>
+              <select class="form-control" id="pb-ogni">${opz(imp.ogniGiorni, SCELTE_FREQUENZA)}</select></div>
+            <div class="form-group"><label for="pb-copie">Copie da tenere</label>
+              <select class="form-control" id="pb-copie">${opz(imp.copie, SCELTE_COPIE.map((n) => [n, `le ultime ${n}`]))}</select></div>
+          </div>
+          <div class="text-small text-muted">Si fa da solo alla prima apertura dell'app, quando è ora. Con queste scelte puoi tornare indietro di ${copertura(imp)}; le copie più vecchie vanno nel cestino di Drive.</div>
+        </div>
+        <div class="pb-stato">
+          <div class="text-small pb-ultimo">${ultimo}${st.errore && !st.inCorso ? `<div class="pb-errore">${esc(st.errore)}</div>` : ""}</div>
+          <div class="row pb-azioni">
+            ${u?.cartella ? `<a class="btn" href="https://drive.google.com/drive/folders/${esc(u.cartella)}" target="_blank" rel="noopener">Apri cartella</a>` : ""}
+            <button class="btn" type="button" id="pb-ripristina" ${st.inCorso ? "disabled" : ""}>Ripristina…</button>
+            <button class="btn btn-primary" type="button" id="pb-ora" ${st.inCorso ? "disabled" : ""}>Fai il backup ora</button>
+          </div>
+        </div>`;
+    };
+    disegnaBackup();
+    const smettiBackup = onBackup(disegnaBackup);
+    caricaStato(store);
+    boxBackup?.addEventListener("change", async () => {
+      const backup = {
+        attivo: boxBackup.querySelector("#pb-attivo").checked,
+        ogniGiorni: Number(boxBackup.querySelector("#pb-ogni")?.value ?? impBackup(profilo).ogniGiorni),
+        copie: Number(boxBackup.querySelector("#pb-copie")?.value ?? impBackup(profilo).copie),
+      };
+      profilo = { ...profilo, backup };
+      aggiornaProfilo(profilo);
+      disegnaBackup();
+      try { await salvaImpostazioni(store, backup); flash("Impostazioni del backup salvate.", "success"); }
+      catch (err) { console.error(err); flash("Impostazione non salvata: " + (err.code || err.message), "error", 6000); }
+    });
+    boxBackup?.addEventListener("click", async (e) => {
+      if (e.target.closest("#pb-ripristina")) return apriRipristino({ store, profilo });
+      if (!e.target.closest("#pb-ora")) return;
+      try { await backupOra(store, profilo); flash("Backup salvato su Drive.", "success"); }
+      catch (err) { console.error(err); flash("Backup non riuscito: " + messaggioErrore(store, err), "error", 8000); }
+    });
+    if (params?.get("sezione") === "backup" && boxBackup) {
+      parametri({ sezione: null });
+      requestAnimationFrame(() => { boxBackup.scrollIntoView({ block: "center" }); boxBackup.classList.add("is-evidenziato"); });
+    }
+
     // Uscendo, la copia dei dati e le modifiche non ancora inviate si tolgono da questo dispositivo
     root.querySelector("#p-esci")?.addEventListener("click", () => {
       const n = store.statoSync?.().attesa || 0;
@@ -219,6 +283,7 @@ export default {
       try {
         if (profilo.colore) dati.colore = profilo.colore; // set riscrive tutto: il colore scelto non va perso
         if (profilo.chiusura) dati.chiusura = profilo.chiusura; // e nemmeno le impostazioni della chiusura del mese
+        if (profilo.backup) dati.backup = profilo.backup;       // e quelle del backup
         await store.set(COLL_PROFILO, ID_PROFILO, dati);
         aggiornaProfilo({ ...profilo, ...dati });
         flash("Profilo salvato.", "success");
@@ -230,6 +295,6 @@ export default {
       }
     });
 
-    return () => { smettiDrive(); clearInterval(controllo); };
+    return () => { smettiDrive(); smettiBackup(); clearInterval(controllo); };
   },
 };
