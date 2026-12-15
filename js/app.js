@@ -7,6 +7,7 @@ import { h, esc, flash, icons, monogramma } from "./core/ui.js";
 import dashboard from "./modules/dashboard.js";
 import presenze from "./modules/presenze.js";
 import profiloMod from "./modules/profilo.js";
+import impostazioniMod from "./modules/impostazioni.js";
 import todo from "./modules/todo.js";
 import commesse from "./modules/commesse.js";
 import richieste from "./modules/richieste.js";
@@ -26,7 +27,8 @@ attivaNavigazione();
 const versioneEl = document.getElementById("versione");
 versioneEl.textContent = `v${VERSIONE}`;
 
-const MODULES = [dashboard, presenze, todo, commesse, richieste, profiloMod];
+// Il Profilo non sta nel menu (nelMenu: false): si apre dai monogrammi
+const MODULES = [dashboard, presenze, todo, commesse, richieste, impostazioniMod, profiloMod];
 
 const app = document.getElementById("app");
 const nav = document.getElementById("module-nav");
@@ -37,7 +39,7 @@ let cleanup = null;
 let profilo = null;
 
 function renderNav(current) {
-  nav.innerHTML = MODULES.map((m) => `
+  nav.innerHTML = MODULES.filter((m) => m.nelMenu !== false).map((m) => `
     <a class="UnderlineNav-item" href="#/${m.id}" ${m.id === current ? 'aria-current="page"' : ""}>
       ${m.icon || ""}<span>${esc(m.title)}</span>
     </a>`).join("");
@@ -89,6 +91,8 @@ async function route({ stessaPagina = false } = {}) {
   const ripristina = stessaPagina ? () => window.scrollTo(0, y) : inizioPagina();
   // Rimborso km è una scheda della pagina Richieste: i vecchi indirizzi #/rimborsi… restano validi
   if (/^#\/rimborsi(?=[/?]|$)/.test(location.hash)) history.replaceState(history.state, "", location.hash.replace(/^#\/rimborsi\/?/, "#/richieste/km"));
+  // Chiusura del mese e backup sono passati dal Profilo alle Impostazioni (1.38.0): i vecchi indirizzi restano validi
+  if (/^#\/profilo\?(.*&)?sezione=/.test(location.hash)) history.replaceState(history.state, "", location.hash.replace(/^#\/profilo/, "#/impostazioni"));
   const id = (location.hash.match(/^#\/([^/?]+)/) || [])[1] || MODULES[0].id;
   const mod = MODULES.find((m) => m.id === id) || MODULES[0];
   renderNav(mod.id);

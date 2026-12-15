@@ -1,6 +1,6 @@
 // Chiusura del mese (dal 1.33.0): a cavallo della fine del mese la Dashboard mostra cosa manca per chiuderlo
 // (giorni del Timesheet vuoti, report UTE, rimborsi km e richieste ancora da inviare).
-// Quando mostrarlo e cosa controllare si sceglie nel Profilo: profilo.chiusura (salvato nel database).
+// Quando mostrarlo e cosa controllare si sceglie in Impostazioni: profilo.chiusura (salvato nel database).
 // Dal 1.34.0 il mese può chiudersi in un giorno diverso dalla fine (es. il 26): il periodo di dicembre
 // va allora dal 27 novembre al 26 dicembre, e "prima" e "dopo" si contano da quel giorno.
 // I report UTE generati si ricordano in users/{uid}/ute/{id} = { da, a, creato, nome } (core/ute-dialogo.js).

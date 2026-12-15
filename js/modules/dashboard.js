@@ -108,7 +108,7 @@ export default {
         </div>
         <!-- Promemoria: attività scadute, in scadenza oggi o domani (compare solo se ce ne sono) -->
         <div id="dash-promemoria"></div>
-        <!-- Chiusura del mese: compare a cavallo della fine del mese (quando: Profilo → Chiusura del mese) -->
+        <!-- Chiusura del mese: compare a cavallo della fine del mese (quando: Impostazioni → Chiusura del mese) -->
         <div id="dash-chiusura"></div>
         <!-- Backup da fare: il backup automatico non è potuto partire da solo (serve un clic per Drive) -->
         <div id="dash-backup"></div>
@@ -408,7 +408,7 @@ export default {
           ${imp.giorno > 0 ? `<span class="text-small text-muted chiusura-periodo">${fmtData(m.inizio)} → ${fmtData(m.fine)}</span>` : ""}
           <span class="Label ${tutto ? "Label--success" : "Label--attention"}">${tutto ? "Tutto in regola" : `${fatte} di ${voci.length} fatte`}</span>
           <span class="spacer"></span>
-          <a class="text-small chiusura-imposta" href="#/profilo?sezione=chiusura" title="Scegli quando mostrarla e cosa controllare">Impostazioni</a>
+          <a class="text-small chiusura-imposta" href="#/impostazioni?sezione=chiusura" title="Scegli quando mostrarla e cosa controllare">Impostazioni</a>
           <button type="button" class="promemoria-chiudi" title="Nascondi fino a domani" aria-label="Nascondi fino a domani">${chiudi}</button>
         </div>
         <div class="chiusura-voci">
@@ -445,7 +445,7 @@ export default {
         <span class="promemoria-icona">${ICONA_BACKUP}</span>
         <div class="promemoria-corpo">
           <div class="promemoria-titolo"><strong>Backup da fare</strong></div>
-          <div class="text-small text-muted">${esc(quando)} ${esc(perche)} <a href="#/profilo?sezione=backup">Impostazioni</a></div>
+          <div class="text-small text-muted">${esc(quando)} ${esc(perche)} <a href="#/impostazioni?sezione=backup">Impostazioni</a></div>
         </div>
         <button type="button" class="btn btn-sm btn-primary backup-fai" ${st.inCorso ? "disabled" : ""}>${st.inCorso ? '<span class="dt-giro"></span> In corso…' : st.motivo === "drive" ? "Collega Drive e salva" : "Fai il backup"}</button>
         <button type="button" class="promemoria-chiudi" title="Nascondi fino a domani" aria-label="Nascondi fino a domani">${chiudi}</button>`;

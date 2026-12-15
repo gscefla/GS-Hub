@@ -12,7 +12,7 @@ Il mio assistente per il lavoro: web app personale pubblicata su GitHub Pages, c
 - Questa settimana a colonne (un clic apre il giorno nel Timesheet), giorni da compilare, attività in scadenza, ore per commessa del mese.
 - Riquadro **Richieste in sospeso**: lo stato si cambia da qui, i contatori aprono lo storico già filtrato.
 - Promemoria in cima per le attività scadute, in scadenza oggi o domani (si nasconde fino al giorno dopo).
-- **Chiusura del mese**: a cavallo della fine del mese un riquadro dice cosa manca per chiuderlo (giorni vuoti del Timesheet, report UTE, rimborsi km e ferie/permessi ancora da inviare), con il pulsante per sistemare ogni voce. Il **giorno di chiusura** si sceglie (fine mese oppure un giorno fisso, es. il 26: il periodo di dicembre va allora dal 27 novembre al 26 dicembre, e su quel periodo si controllano giorni, UTE e pratiche). Quando compare (da 0 a 5 giorni lavorativi prima della chiusura, fino a 1–15 giorni dopo) e cosa controlla si sceglie in Profilo → Chiusura del mese; "Genera" apre la finestra UTE già sul periodo. I report UTE generati si ricordano (collezione `ute`); "Già fatto" segna quello fatto fuori dall'app.
+- **Chiusura del mese**: a cavallo della fine del mese un riquadro dice cosa manca per chiuderlo (giorni vuoti del Timesheet, report UTE, rimborsi km e ferie/permessi ancora da inviare), con il pulsante per sistemare ogni voce. Il **giorno di chiusura** si sceglie (fine mese oppure un giorno fisso, es. il 26: il periodo di dicembre va allora dal 27 novembre al 26 dicembre, e su quel periodo si controllano giorni, UTE e pratiche). Quando compare (da 0 a 5 giorni lavorativi prima della chiusura, fino a 1–15 giorni dopo) e cosa controlla si sceglie in Impostazioni → Chiusura del mese; "Genera" apre la finestra UTE già sul periodo. I report UTE generati si ricordano (collezione `ute`); "Già fatto" segna quello fatto fuori dall'app.
 
 ### Timesheet (presenze)
 - Tabella del mese: ore (accetta `8`, `7,5`, `7:30`), tipo (Ufficio, Smart working, Trasferta, Permesso, Ferie, Malattia, Festivo), commessa e note. Salvataggio automatico a ogni modifica.
@@ -55,11 +55,18 @@ Una pagina con due schede: **Rimborso km** (`#/richieste/km`) e **Ferie e Permes
 - Quando una richiesta di **ferie** passa ad "Approvata", i giorni lavorativi del periodo (esclusi weekend e festivi) vengono segnati come Ferie nel Timesheet; i giorni già compilati restano come sono. Se lo stato torna indietro o la richiesta viene eliminata, si tolgono solo i giorni messi dalla richiesta e non modificati a mano.
 
 ### Profilo
-- Dati personali e di lavoro, ore standard giornaliere (usate dal Timesheet).
+Si apre toccando il monogramma (in alto a destra o in Dashboard); non sta nel menu.
+- Dati personali e di lavoro.
 - Monogramma con le iniziali di nome e cognome, con il **colore** scelto tra 13 tinte.
+- Il pulsante **Esci** è in fondo alla pagina: toglie dal dispositivo la copia dei dati e la coda delle modifiche, con un avviso se ci sono modifiche non ancora inviate.
+
+### Impostazioni
+Nel menu, dal 1.38.0 (prima erano nel Profilo). Ogni riquadro si salva da solo; i vecchi link `#/profilo?sezione=…` portano qui.
+- **Orario**: ore standard giornaliere (usate dal Timesheet).
 - **Aspetto**: tema Grafite Dark (predefinito) oppure Light. La scelta vale sul dispositivo. Lo stile Classico è stato tolto nella 1.15.0 (resta nel branch `classico-1.12.2`).
 - **Google Drive**: Collega, Apri cartella, Scollega. L'accesso resta salvato sul dispositivo e, quando scade, si rinnova da solo al primo clic che usa Drive (se il rinnovo silenzioso non riesce, compare la finestra normale di Google).
-- Il pulsante **Esci** è in fondo alla pagina: toglie dal dispositivo la copia dei dati e la coda delle modifiche, con un avviso se ci sono modifiche non ancora inviate.
+- **Chiusura del mese**: quando compare il promemoria in Dashboard e cosa controlla (vedi sopra).
+- **Backup dei dati**: copia automatica di tutti i dati nella cartella GS Hub/Backup di Drive (ogni quanto, quante copie), Fai il backup ora e Ripristina.
 
 ### In tutta l'app
 - **Ricerca rapida** (Ctrl+K, o la lente su telefono): commesse (anche referente, contatti, allegati, note), to-do, rimborsi, richieste e date come `12/11`; spiega sotto ogni risultato perché è stato trovato.
@@ -79,7 +86,7 @@ sw.js                      service worker: l'app si apre anche senza rete; cache
 icons/                     icone per la schermata Home
 assets/                    PDF modello (rimborso km, ferie) e caratteri (Inter, firma)
 css/app.css                struttura e componenti (nati in stile GitHub/Primer)
-css/tema-grafite.css       tema Grafite: colori, font, impaginazione; Dark predefinito, Light da Profilo → Aspetto
+css/tema-grafite.css       tema Grafite: colori, font, impaginazione; Dark predefinito, Light da Impostazioni → Aspetto
 js/version.js              numero di versione mostrato in fondo alla pagina
 js/firebase-config.js      configurazione web Firebase (pubblica)
 js/app.js                  avvio, login, menu e routing (#/modulo)
@@ -102,7 +109,7 @@ js/core/rimborso-pdf.js, richiesta-pdf.js, firma.js   generazione dei PDF
 js/core/dettaglio.js, dettaglio-pratiche.js           dettaglio in sola lettura delle pratiche
 js/core/ute.js, ute-dialogo.js, ute-modello.js        report UTE (.xls) dal Timesheet
 js/core/drive.js           caricamento, cestino e accesso a Google Drive
-js/modules/*.js            moduli: dashboard, presenze (Timesheet), todo, commesse, richieste (con rimborsi e ferie), profilo
+js/modules/*.js            moduli: dashboard, presenze (Timesheet), todo, commesse, richieste (con rimborsi e ferie), impostazioni, profilo
 js/vendor/                 pdf-lib e fontkit (librerie esterne)
 database.rules.json        regole di sicurezza di Realtime Database
 tools/versione.py          cambia versione, cache-busting e elenco file del service worker
@@ -113,7 +120,7 @@ Niente build, niente npm: HTML + JavaScript moderno, Firebase 13 caricato dal CD
 I dati di ogni utente stanno in `users/{uid}/<collezione>/{id}`.
 
 ### Aggiungere un modulo
-1. Crea `js/modules/<nome>.js` che esporta `{ id, title, icon, render(container, ctx) }` (`ctx` contiene `store`, `user`, `profilo`).
+1. Crea `js/modules/<nome>.js` che esporta `{ id, title, icon, render(container, ctx) }` (`ctx` contiene `store`, `user`, `profilo`; `nelMenu: false` lo tiene fuori dal menu, `sottopagine` aggiunge voci alla ricerca).
 2. Importalo in `js/app.js` e aggiungilo a `MODULES`.
 3. Salva i dati con `store.set("<collezione>", id, dati)` oppure `store.update(...)` per unire i campi.
 

@@ -1,4 +1,4 @@
-/* Tema "Grafite" di GS Hub (dal 1.13.0; unico stile dal 1.15.0, con variante Dark e Light scelta dal Profilo → Aspetto).
+/* Tema "Grafite" di GS Hub (dal 1.13.0; unico stile dal 1.15.0, con variante Dark e Light scelta da Impostazioni → Aspetto).
    Dark è il predefinito; Light si attiva con <html data-tema="light"> (localStorage gs:tema = "light"), regole in fondo al file.
    Solo presentazione: si carica dopo app.css e ridefinisce colori, font e impaginazione.
    Principi (vedi lo studio):
@@ -667,7 +667,7 @@ a.dt-ricevuta:hover { background: var(--bg-3); text-decoration: none; }
 .chiusura-azioni { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .chiusura-gia { color: var(--fg-muted); font-weight: 400; }
 .profilo-chiusura { flex-direction: column; align-items: stretch; gap: 14px; }
-.profilo-chiusura.is-evidenziato { border-color: var(--accent-fg); box-shadow: 0 0 0 3px var(--accent-subtle); }
+.riquadro.is-evidenziato { border-color: var(--accent-fg); box-shadow: 0 0 0 3px var(--accent-subtle); }
 .pc-testa { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .pc-interruttore, .pc-check { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .pc-interruttore input, .pc-check input { width: 16px; height: 16px; accent-color: var(--accent-emphasis); margin: 0; }
@@ -690,6 +690,7 @@ a.dt-ricevuta:hover { background: var(--bg-3); text-decoration: none; }
   .chiusura-imposta { display: none; }
   .pc-quando, .pc-controlli { grid-template-columns: 1fr; }
   .pc-quando .form-control { height: 42px; font-size: 16px; }
+  .imp-ore .form-control, #i-tema { height: 42px; font-size: 16px; }
 }
 
 /* =====================================================================
